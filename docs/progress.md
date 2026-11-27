@@ -2641,7 +2641,7 @@ as f2fd289; hosted CI and the Pages deploy passed.
   its replacement stopped 11 s after it came up. 26 of seed 42's dev C1
   items failed three times and score `provider_failed`; 370 test items
   stayed pending with two attempts each.
-- 2026-10-18: the University of Adelaide network reset every TLS
+- 2026-10-18: one network reset every TLS
   connection to `*.modal.direct`, so nothing was sent or billed. The
   resume ran from another network under a watchdog, all 370 items on
   their first attempt, for USD 0.26. New rule in `docs/usage.md`: check

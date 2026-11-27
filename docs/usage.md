@@ -267,8 +267,8 @@ Three rules come from the sessions of 2026-10-08, 2026-10-18 and
 
 - Check the network before the deploy. Without the key, `$url/v1/models`
   must return an HTTP status, since Modal's proxy answers 401 itself; a
-  TLS reset or a timeout means the network blocks the server. The
-  University of Adelaide network resets every connection to
+  TLS reset or a timeout means the network blocks the server. One
+  network resets every connection to
   `*.modal.direct` while `api.modal.com` works, so a deploy succeeds there
   and every request fails. Check from PowerShell and from Python's
   `http.client`, the call step's transport, which ignores the Windows

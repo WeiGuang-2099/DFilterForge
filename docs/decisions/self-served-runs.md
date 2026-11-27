@@ -465,7 +465,7 @@ next was ready at 21:58:33. Every request in those gaps got 503 or 502,
 and each spent one attempt, so seed 42's 26 dev C1 items failed three
 times and score `provider_failed` under the rules above, while the 370
 test items left pending kept two attempts each. On 2026-10-18 a first try
-from the University of Adelaide network sent nothing: the network reset
+from one network sent nothing: the network reset
 every TLS connection to `*.modal.direct`, no container started and
 nothing was billed. The third session ran from another network, and
 each call under a watchdog that would have stopped it at its first
