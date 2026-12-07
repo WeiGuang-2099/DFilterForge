@@ -1,26 +1,20 @@
 # Implementation Progress
 
-Last updated: 2026-11-09
+Last updated: 2026-12-07
 
 ## Current slice
 
-Slice 7's PRs #48 and #49 are merged: #48 registered the baseline rows
-and the 1.7B repair round, and #49 published the repair round and
-registered the rows' correction. The branch `baseline-ladder` holds the
-cost ruling of 2026-11-09, the corrected rows' dev and test passes, the
-ladder and the cost. On test C4 strong exact, paired by case, the schema
-row minus the base row is 0.025 [0.000, 0.063] and the few-shot row
-minus the schema row 0.013 [-0.088, 0.100], both inconclusive, and the
-three-seed SFT mean minus the few-shot row is 0.296 [0.196, 0.404], a
-gain; the schema and few-shot rows are post hoc
-([ladder](results/sft-v1/ladder.json)). The three sessions cost USD 1.03
-per 1,000 requests ([cost](results/sft-v1/cost.json)). `/training` now
-shows the ladder in treatment B ("Three questions"), which the owner
-picked on 2026-11-09, the SFT seeds' test repair round and the cost, and
-the README quotes all three; the PR's review fixes are in. Next: the
-push, hosted CI on the PR and the owner's merge. Then slice 8,
-`dpo-prereg`, which merges before any sampling and waits on the owner's
-approval and a November Modal budget of at least USD 15.
+Slice 7's three PRs are merged: #48 and #49, then #50, which merged
+`baseline-ladder` on 2026-11-09. `/training` and the README now show
+the ladder from the base model through the schema and few-shot rows to
+SFT, the SFT seeds' test repair round and the cost ("PR #50 merged"
+below). The branch `network-wording` rewords the Modal network notes in
+three docs and logs PR #50. Next is slice 8, `dpo-prereg`: the dated
+preregistration of the preference stage (verifier-labelled DPO and a
+continued-SFT control, three seeds each, and the GRPO gate), which
+merges before any sampling and waits on the owner's approval. The
+sampling after it is the stage's first Modal session; the owner raises
+the Modal workspace budget before it.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2641,7 +2635,7 @@ as f2fd289; hosted CI and the Pages deploy passed.
   its replacement stopped 11 s after it came up. 26 of seed 42's dev C1
   items failed three times and score `provider_failed`; 370 test items
   stayed pending with two attempts each.
-- 2026-10-18: the University of Adelaide network reset every TLS
+- 2026-10-18: one network reset every TLS
   connection to `*.modal.direct`, so nothing was sent or billed. The
   resume ran from another network under a watchdog, all 370 items on
   their first attempt, for USD 0.26. New rule in `docs/usage.md`: check
@@ -2846,6 +2840,27 @@ gave is in `docs/usage.md` (Each session). The PR was merged within a
 minute of opening; hosted CI, which finished later, passed on the PR and
 on main.
 
+## PR #50 merged: 2026-11-09
+
+PR #50 merged `baseline-ladder` into `main` as 09bb537, slice 7's
+third PR. The corrected schema and few-shot rows, under ids tagged
+`ord`, ran on 2026-11-05, and their dev and test passes are published
+and scored. On test C4 strong exact, paired by case, the schema row
+minus the base row is 0.025 [0.000, 0.063] and the few-shot row minus
+the schema row 0.013 [-0.088, 0.100], both inconclusive, and the
+three-seed SFT mean minus the few-shot row is 0.296 [0.196, 0.404], a
+gain; the schema and few-shot rows are post hoc
+([ladder](results/sft-v1/ladder.json)). Under the protocol's cost
+ruling of 2026-11-09, the sessions of 2026-10-28, 2026-10-31 and
+2026-11-05 cost USD 1.03 per 1,000 requests
+([cost](results/sft-v1/cost.json)). `/training` gained three sections:
+the ladder, drawn as three questions under "Cheaper fixes first" in the
+prototype the owner picked on 2026-11-09, the SFT seeds' test repair
+round and the cost. The README quotes the ladder, the round and the
+cost, and its spend line is now USD 9.64. The PR was merged within a
+minute of opening; hosted CI, which finished later, passed on the PR
+and on main, and the live `/training` serves the three sections.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -2921,8 +2936,8 @@ where an item says it is the maintainer's order.
 
 1. The numbers of `results/locked-test-v1.md` tied to their files by a CI
    check.
-2. New pages (the Reel, `/board`) render every number through the sourced
-   components, so `consistency.spec.ts` checks them.
+2. The README's numbers tied to their files by a CI check; CI checks the
+   files themselves.
 
 ## Web data path: 2026-10-01, branch web-data
 
