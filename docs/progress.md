@@ -2936,8 +2936,8 @@ where an item says it is the maintainer's order.
 
 1. The numbers of `results/locked-test-v1.md` tied to their files by a CI
    check.
-2. New pages (the Reel, `/board`) render every number through the sourced
-   components, so `consistency.spec.ts` checks them.
+2. The README's numbers tied to their files by a CI check; CI checks the
+   files themselves.
 
 ## Web data path: 2026-10-01, branch web-data
 
