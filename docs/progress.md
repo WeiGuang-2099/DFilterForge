@@ -7,14 +7,15 @@ Last updated: 2026-12-10
 Slice 8, `dpo-prereg`: the dated preregistration of the preference
 stage (verifier-labelled DPO and a continued-SFT control, three seeds
 each, and the GRPO gate), merged before any preference-stage request.
-It waits on a free CPU dry run of the training-data builder past v1's
-2,400 candidates, whose yield sets the new pool's candidate budget, and
-on the owner's rulings: the seed guard on the DPO-minus-control reading,
-the pool's frame rule, the sampling and training recipes, the evaluation
-scope, the serving-image rule and the calendar. The sampling after it is
-the stage's first Modal session; the owner raises the Modal workspace
-budget before it. Slice 7 ended with PR #50; PR #51 reworded the Modal
-network notes and the README's registration claims (below).
+The owner ruled every open choice on 2026-12-10, and a free CPU dry run
+of the training-data builder fixed the pool's rule and budget
+([`pool-v1`](decisions/evidence/pool-v1/dry-run.json)). The branch holds
+the [registration](decisions/preference-stage.md) and the [power
+evidence](decisions/evidence/dpo-power.json) and waits on the owner's
+read-through. The sampling after it is the stage's first Modal session,
+under the USD 20 monthly usage limit the owner sets before it. Slice 7
+ended with PR #50; PR #51 reworded the Modal network notes and the
+README's registration claims (below).
 
 ## Completed: pilot oracle, up to 2026-09-14
 
