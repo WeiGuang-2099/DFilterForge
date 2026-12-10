@@ -191,9 +191,11 @@ scales to zero.
 
 ### Once
 
-1. Install the Modal client and log in. Set a workspace budget of USD 10 on
-   https://modal.com/settings/usage (Usage and Billing); the Starter plan's
-   USD 30 monthly credit covers the whole plan.
+1. Install the Modal client and log in. Set the workspace's usage limit to
+   USD 20 a month on https://modal.com/settings/usage (Usage and Billing),
+   on total usage with the monthly credit included (owner ruling of
+   2026-12-10, before the preference stage); the Starter plan's USD 30
+   monthly credit covers the whole plan.
 2. Make the server's key: create a Proxy Auth Token on
    https://modal.com/settings/proxy-auth-tokens and keep its ID (`wk-...`)
    and secret (`ws-...`, shown only once) in your password manager. The key
