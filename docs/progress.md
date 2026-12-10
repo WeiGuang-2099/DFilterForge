@@ -1,20 +1,21 @@
 # Implementation Progress
 
-Last updated: 2026-12-07
+Last updated: 2026-12-10
 
 ## Current slice
 
-Slice 7's three PRs are merged: #48 and #49, then #50, which merged
-`baseline-ladder` on 2026-11-09. `/training` and the README now show
-the ladder from the base model through the schema and few-shot rows to
-SFT, the SFT seeds' test repair round and the cost ("PR #50 merged"
-below). The branch `network-wording` rewords the Modal network notes in
-three docs and logs PR #50. Next is slice 8, `dpo-prereg`: the dated
-preregistration of the preference stage (verifier-labelled DPO and a
-continued-SFT control, three seeds each, and the GRPO gate), which
-merges before any sampling and waits on the owner's approval. The
-sampling after it is the stage's first Modal session; the owner raises
-the Modal workspace budget before it.
+Slice 8, `dpo-prereg`: the dated preregistration of the preference
+stage (verifier-labelled DPO and a continued-SFT control, three seeds
+each, and the GRPO gate), merged before any preference-stage request.
+The owner ruled every open choice on 2026-12-10, and a free CPU dry run
+of the training-data builder fixed the pool's rule and budget
+([`pool-v1`](decisions/evidence/pool-v1/dry-run.json)). The branch holds
+the [registration](decisions/preference-stage.md) and the [power
+evidence](decisions/evidence/dpo-power.json) and waits on the owner's
+read-through. The sampling after it is the stage's first Modal session,
+under the USD 20 monthly usage limit the owner sets before it. Slice 7
+ended with PR #50; PR #51 reworded the Modal network notes and the
+README's registration claims (below).
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2861,6 +2862,22 @@ cost, and its spend line is now USD 9.64. The PR was merged within a
 minute of opening; hosted CI, which finished later, passed on the PR
 and on main, and the live `/training` serves the three sections.
 
+## PR #51 merged: 2026-12-07
+
+PR #51 merged `network-wording` into `main` as 872df85. The Modal
+network notes in `docs/usage.md`, the self-served note and this log now
+describe the network that resets TLS to `*.modal.direct` in general
+terms; the runbook rule is unchanged. The README's Why the numbers hold
+keeps the claim that a rule predates the test requests it reads only for
+what was fixed before any test request, and a new Limits entry names the
+rules and analyses written later; its C4-against-C2 negative result
+gives the registered reading first and marks the interval requirement
+post hoc. This log gained the PR #50 entry, and Next verification now
+names the README's numbers, which no CI step ties to their files. No
+published number changed. The PR was merged two minutes after opening;
+hosted CI, which finished later, passed on the PR and on main, and the
+Pages deploy succeeded.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -2878,13 +2895,15 @@ where an item says it is the maintainer's order.
    by the `pages` job. The receipts and cases pages follow as site work,
    in the maintainer's order; they do not gate item 3.
 3. Qwen/Qwen3-1.7B, the hybrid model with thinking off, through the same
-   scorer, at most 3 USD, only after item 2 is live. GPU work runs on
-   Modal (owner ruling); `main` holds the server, the trainer, the
-   admitted prompt sets and the runbook (PRs #28 and #29). Done: the
+   scorer, first budgeted at 3 USD, only after item 2 is live. GPU work
+   runs on Modal (owner ruling); `main` holds the server, the trainer,
+   the admitted prompt sets and the runbook (PRs #28 and #29). Done: the
    base row (PR #30, test C4 strong exact 0.063) and the three SFT
    seeds' dev and test passes (PR #35, test C4 mean 0.396), for USD
    4.87 of Modal time; seed 2026's test rerun (registered in PR #38)
-   brought Modal's total to USD 5.16.
+   brought Modal's total to USD 5.16, and the schema and few-shot rows
+   and the adapters' repair round (PRs #48 to #50) to USD 6.32 ([Measured
+   in the self-served note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds. Next:
    verifier-labelled DPO and a continued-SFT control, three seeds each,
    and the GRPO gate measured, all registered before any sampling.

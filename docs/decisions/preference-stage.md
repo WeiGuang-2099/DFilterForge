@@ -1,0 +1,639 @@
+# Preference stage
+
+## Question
+
+Does preference training on the verifier's own labels add anything to the
+1.7B SFT adapters? Each seed's SFT adapter samples answers to training
+prompts it never saw, pinned tshark labels them on train-only probes, and
+two arms train from that adapter on the same pairs: DPO, and a control
+that continues SFT on the pairs' chosen answers alone, matched on
+optimizer steps, effective batch and chosen tokens. Three seeds each; the
+reading is DPO minus control on test C4 strong exact. The same samples
+measure, without funding GRPO, how often eight answers to one prompt
+disagree, the signal GRPO would learn from. The protocol's Preference
+stage section makes this note part of the protocol. Both were written on
+2026-12-10, before any preference-stage request. Where this note
+restates the protocol, the protocol holds.
+
+## When this was written
+
+On 2026-12-10 no preference-stage request had been sent, and no sample,
+pair or preference-stage adapter existed; the pool's rows existed only as
+the free dry run's labels (Pool). Every test score in the repository was
+public:
+
+- the four hosted rows, the A/A pair and the hosted repair round, in the
+  [locked test result](../results/locked-test-v1.md);
+- the base row and the three SFT seeds, in the [SFT
+  headline](../results/sft-v1/headline.json): test C4 strong exact of
+  0.063 for the base row and 0.338, 0.375 and 0.475 for seeds 17, 42 and
+  2026, whose mean of 0.396 reads as a gain over base; and their
+  descriptive analyses, in
+  [`analysis.json`](../results/sft-v1/analysis.json);
+- seed 2026's second test pass, in its [pair
+  report](evidence/aa-test-qwen3-1.7b-sft-s2026-2026-10-07.json);
+- the schema and few-shot rows, in the [baseline
+  ladder](../results/sft-v1/ladder.json);
+- the 1.7B repair round, in its
+  [pool](../results/repair-pool/test-qwen3-1.7b-sft.json);
+- the judge study, in its [table](../results/judge-v2/table.json);
+- verifier v1's replay of the Reel pool's test answers, in the
+  [exhibits](evidence/web/exhibits.json).
+
+So the whole stage was designed after them. Its frame is older: since
+2026-09-15, before any test request, the protocol has named
+verifier-labelled DPO against a continued-SFT control matched on
+optimizer steps and tokens, three seeds each, and the GRPO gate (Models,
+Training rules). The protocol's amendment of 2026-10-18 says the
+descriptive analyses "describe; they decide nothing", and that no "later
+design choice changes because of them". No pool rule, pair rule, recipe
+value or reading of this stage was chosen because of an SFT test
+failure. The pool reads the dev and test gold only to keep its keys,
+frames and wordings out, as v1's builder does, and no dev or test
+prompt, answer or card becomes a sample or a pair. No pool rule,
+sampling setting, pair rule or recipe value was computed from a test
+answer or outcome, with one exception: the self-check (Sampling), which
+decides only whether sampling starts. Its parse tolerance comes from the
+answers that stopped parsing between seed 2026's two served test passes
+(owner ruling of 2026-12-10), and its byte threshold was set beside
+their agreement. Neither reads a score, label or pair of this stage, and
+neither is a noise bound on any reading. One more choice was made with
+public test figures in view. The pair rule prefers a silent-wrong
+rejected answer (Pairs) because it is the failure only the verifier's
+frames catch: it compiles and runs, and only the probes show it wrong
+(protocol, Metrics). It is also the commonest failure of the SFT seeds'
+ready test C4 answers, which was public.
+
+Three parts do read test scores. The seed guard (R2) was added because,
+in the committed SFT rows, one seed of one recipe reads as a gain over
+another under the registered rule ([seed-pair
+readings](evidence/dpo-power.json)). It only makes the reading more
+conservative: it can turn a gain or a loss into no conclusion, never the
+reverse, and it changes no data, prompt, checkpoint, seed or recipe. The
+power figures (R3) are simulated from the committed base and SFT rows.
+The memorisation ladder's test rung (R7; Described, never read) cuts the
+published test C4 outcomes of the SFT seeds' 2026-10-07 runs by
+predicate count, a cut chosen on 2026-12-10 that no committed analysis
+holds; it describes and decides nothing. All three are labelled post hoc
+wherever they are shown.
+
+## Decisions
+
+The owner ruled R1 to R11 on 2026-12-10, each as recommended, and the
+same evening let the self-check's parse count fall by up to 4 (R6),
+where the recommendation let it fall by none. The owner's other rulings
+of that day concern operations and a separate held-out set, to be
+registered on its own before its first request. Each ruling below says
+what it rules out.
+
+- R1, the form: this note, the protocol's Preference stage section and
+  the self-served note's Preference stage rows, merged in one pull
+  request before any preference-stage request. Rejected: amending
+  Training rules alone, which would leave the pool, the pairs and the
+  reading to code written later.
+- R2, the seed guard on the primary reading (Rows and reading).
+  Rejected: the registered rule alone, with a note that its interval
+  leaves the training seeds' spread out; requiring the mean to exceed
+  that spread; and a rerun-noise bound from seed 2026's second pass,
+  which flipped none of the 40 ready C4 cases and so bounds nothing.
+- R3, the power figures in a committed script and its JSON, which CI
+  rebuilds (Power). Rejected: a one-off script outside CI, and an
+  analytic approximation alone.
+- R4, the pool's frame rule, its needs_clarification cap and its budget
+  (Pool). Rejected: `v1_frames` without the cap, which at the budget that
+  reaches about 1,000 rows, 4,500, keeps 359 needs_clarification rows of
+  1,065, about a third, where v1 has 211 of 1,299; and a frame rule that
+  also drops needs_clarification rows, against v1's ready rows (the scope
+  of the builder's `dev_test_frames`) or against all of v1's rows. The
+  share enters the gate's denominator and sets both arms' training mix: a
+  needs_clarification pair rejects an answer that did not ask or asked
+  for the wrong slot, which pushes DPO toward asking, and the control
+  feels no such push. Dropping those rows by frames their request leaves
+  open removes them for a reason their label never sees and skews which
+  slots stay: against all of v1's rows, 8 of the 41 rows with the
+  protocol slot open would stay at B = 6,000
+  ([`dry-run.json`](evidence/pool-v1/dry-run.json)).
+- R5, no paraphrase: no model rewrites the pool's requests. Rejected: a
+  hosted teacher's paraphrase, which needs a new model-calling module
+  under its own isolation contract, a check that each rewrite keeps its
+  intent, and one more owner session before sampling. A paraphrased pool
+  would be registered on its own.
+- R6, one sampling session for the three seeds with a self-check in the
+  sampling function (Sampling), and the 100-pair floor with its fallback
+  (Pairs). Rejected: sampling seed 17 first and the other two in a later
+  session, after reading its histogram; and a self-check whose parse
+  count may not fall at all, which at the rate of seed 2026's two served
+  test passes would end the stage about two times in three with no
+  defect.
+- R7, the memorisation ladder decoded offline in the sampling function,
+  marked as a second inference path, with no test prompt on it, and
+  reported by predicate count (Described, never read). Rejected: decoding
+  every training prompt through the server, thousands of requests over
+  several hours of an owner session, or a served subsample of them.
+- R8, C4 alone for the six new rows, on new prepares whose `C4.json`
+  files are byte for byte those of 2026-10-07, the test one admitted in
+  the freeze record (self-served note, Preference stage rows). Rejected:
+  all four conditions, 3,648 requests over two or three sessions instead
+  of 912 in one. The rows' C1 to C3 are left for a later registration.
+- R9, the two recipes (Training). Rejected: the values of TRL's LoRA
+  example for DPO (`trl/scripts/dpo.py`), a learning rate of 5e-6 over
+  1,000 steps, where a seed here takes about 20 to 140 steps: three
+  epochs over its 100 to about 750 pairs, one at most per paired-pool
+  row, at a batch of 16.
+- R10, the GRPO gate's reading (GRPO gate). Rejected: the point estimate
+  against 30 percent, which the first paragraph of Training rules
+  implies.
+- R11, the serving-image rule (self-served note, Preference stage rows).
+  Rejected: running base, SFT and the six new rows again in all four
+  conditions on a new image.
+
+## Pool
+
+The pool's builder imports `scripts/train_data.py` and changes nothing in
+it. It labels candidates 0 to 8,399 of sampler seed 1, numbered from 0 as
+v1's are, on the three train probes with v1's tools, so the gate's seen
+keys, which drop a repeated canonical key, continue from v1's as they did
+in the dry run below. It keeps the rows of candidates 2,400 to 8,399, a
+budget B of 6,000 past v1's 2,400, under these rules:
+
+- every v1 drop rule, in v1's order: `compile`, `dev_test_key`,
+  `duplicate_key`, `shortcut`, `dev_test_text`, `degenerate` and
+  `dev_test_frames`. The 8-word rule (`dev_test_text`) holds against dev
+  and test requests and not against v1's, so the pool reuses v1's
+  handwritten wordings in new compositions: "seen wordings, unseen
+  compositions";
+- `v1_frames`, after them: a ready row whose frames on the three train
+  probes equal those of any of v1's ready rows (615 distinct frame sets)
+  is dropped.
+
+needs_clarification rows are not dropped by `v1_frames`, though every v1
+rule above, `degenerate` and `dev_test_frames` included, applies to them
+as to every candidate. The generator labels the whole composition it
+drew and then opens one slot in the request, so such a row's frames
+belong to a composition its request leaves partly open; its target asks
+for that slot, and its reward reads only its status and missing slot.
+Instead, of the needs_clarification rows the rules keep, floor(ready x
+211 / 1,088) stay, with ready the pool's ready rows and 211 and 1,088
+v1's counts. `random.Random(17).sample` draws them from those rows in
+candidate order, over the whole range and before the split, not the
+first ones by candidate number.
+
+The split groups the kept rows by their frames on the three train
+probes, sorts the groups by those frames, shuffles them with a second
+`random.Random(17)`, and gives groups in that order to the paired pool
+until it holds at least 70 percent of the rows. The other groups are the
+held-out slice. Pairs and the gate read the paired pool. The SFT
+adapters answer the held-out slice as they do the paired pool, for the
+histograms and the memorisation ladder, but it enters no pair, training
+run or gate, so no adapter of this stage trains on it. Reading the DPO
+and control adapters on it would be registered before its first request.
+
+A free CPU dry run fixed the rule and the budget:
+[`dry_run.py`](evidence/pool-v1/dry_run.py) counted the builder's output
+over 10,400 candidates of sampler seed 1, after checking that its first
+1,299 rows are v1's byte for byte, into
+[`dry-run.json`](evidence/pool-v1/dry-run.json) and
+[`dry-run-manifest.json`](evidence/pool-v1/dry-run-manifest.json). At
+B = 6,000 it counts 897 ready rows and 452 needs_clarification rows under
+`v1_frames`, so the cap is 173 and the pool about 1,070 rows. 6,000 is
+the smallest budget, in steps of 500, at which the capped pool reaches
+1,000 rows; 5,500 gives 998. None of the dry run's 3,114 rows past v1
+repeats a v1 request, canonical key or filter, and 1,344 of the 1,349
+rows before the cap at B = 6,000 share an 8-word run with a v1 request.
+The dry run's rows are not the pool. The builder writes the pool under
+`data/train/pool-v1/`; its counts before the cap must equal the dry
+run's at B = 6,000, and a difference stops the stage until a correction
+named here explains it. The leak tests of `tests/test_train_split.py`
+extend to the pool.
+
+## Sampling
+
+A Modal function samples one seed. It runs vLLM 0.21.0's offline engine
+on one L4 in bf16, with Qwen/Qwen3-1.7B at the revision
+`training/train_sft.py` pins and the seed's SFT adapter loaded as a LoRA
+adapter of rank 16: the self-served stack's GPU type, dtype, vLLM version
+and model revision, without its server. It is a second inference path,
+and every place that shows its answers says so.
+
+- Prompts: for a v1 row, its prompt in `data/train/v1/sft.jsonl.gz`; for
+  a pool row, the prompt `scripts/sft_dataset.py` builds the same way,
+  the C4 request scoring's prepare would build, with the same system
+  prompt, the two user assumptions and the top-16 retrieval. The function
+  renders each with the pinned tokenizer's chat template and passes
+  `enable_thinking=False` explicitly, as `render_prompt` in
+  `training/train_sft.py` does: an offline engine has no server default
+  to fall back on.
+- Settings: 8 samples per prompt at temperature 0.8 and top_p 1.0, with
+  no top-k, min-p or repetition penalty; the function passes its sampling
+  parameters explicitly, so the defaults in the model's
+  `generation_config.json` do not apply. At most 2,048 output tokens and
+  JSON mode, as the served rows decode. Each request carries a sampling
+  seed that the code fixes and the output records. Batched GPU sampling
+  is not bitwise reproducible, so the committed samples, not a rerun, are
+  the record.
+- Self-check, before any sample: the function answers the 40 C4 prompts
+  of the committed dev prepare `dev-qwen3-1.7b-2026-10-07` greedily
+  (temperature 0, on the same path with the same settings) and compares
+  them with its seed's committed served dev C4 answers, those of
+  `dev-qwen3-1.7b-sft-s<seed>-2026-10-07`. It stops before sampling
+  unless at most 4 fewer of its 40 answers parse under the C4 contract
+  than of the served answers, no answer holds a think block, its
+  answers are not all one string, and at least 32 of the 40 equal the
+  served answer byte for byte (80 percent). For scale, seed 2026's two
+  served test passes, weeks apart on one stack, differed in 33 of 448
+  answers; 5 of those stopped parsing, 1 of them among the 112 C4
+  answers, and none started ([pair
+  report](evidence/aa-test-qwen3-1.7b-sft-s2026-2026-10-07.json); the
+  [self-served note](self-served-runs.md), Seed 2026's test pass, sent
+  twice). At about 1 percent an answer, a seed's parse count over 40
+  answers falls about one time in three. One stopped seed ends the stage,
+  so a check that stopped on any fall would end it about two times in
+  three with no defect. An offline batch may differ more. The parse count
+  may therefore fall by up to 4 (owner ruling of 2026-12-10), counted
+  net: an answer that starts parsing offsets one that stops. The
+  tolerance gates only whether sampling starts. It is not a noise bound
+  on any reading, and seed 2026's second pass still sets none (protocol,
+  Training rules, amended 2026-10-20). The check catches a wrong template,
+  thinking left on or a broken parser; it does not show that the two
+  paths are equivalent. Its 40 answers are never samples and never enter
+  a pair. A seed that fails it is not sampled until a correction named
+  here fixes a defect the maintainer finds in the pipeline. If the
+  maintainer finds none, no threshold changes and no fallback runs: that
+  seed is not sampled, no preference adapter is trained for any seed, the
+  primary reading is reported not run, and the stage ends at SFT. The
+  failing check's answers are published, and every sample drawn is
+  labelled and published; the histograms and the gate read the first
+  sampling as registered, and the gate's reading is reported not run if a
+  seed has no first sampling.
+- Memorisation ladder: the same function decodes every v1 and pool
+  prompt once greedily, with the same settings at temperature 0, for the
+  memorisation ladder (Described, never read). No test prompt is decoded
+  on this path.
+- Session: one detached session samples the three seeds. The first
+  seed's function starts alone and fills the weight cache before the
+  other two start, and each writes only its own directory. A seed's
+  function that the platform stops, by a preemption, a timeout or a lost
+  container, runs again from scratch, unchanged, in a later session; its
+  partial output is never read.
+- Fallback: if any seed has fewer than 100 pairs (Pairs), the three seeds
+  are sampled again in a second session at temperature 1.0 with 16
+  samples per prompt, every other setting and the self-check unchanged.
+  The gate, the histograms and the memorisation ladder keep reading the
+  first sampling.
+
+## Labels and the verifier
+
+A train-probe scorer, a new module under its own gold-isolation
+contract, scores each sample against its row with the scorer's parser
+and outcome rules (protocol, Metrics), on the three train probes that
+label `data/train/v1`: seeds 7001 to 7003, `PROBES` in
+`scripts/train_data.py`. Each is a benchmark capture followed by the
+33-packet witness tail of `dfilterforge.witnesses`. That is verifier v2,
+the verifier of every published score.
+
+- Ready rows: a sample passes when it is strong exact: it compiles
+  against the frozen catalog, pinned tshark 4.6.8 selects exactly the
+  row's labelled frames on all three probes, and no shortcut rule hits,
+  read against the row's request. Every other outcome fails and keeps its
+  name: silent-wrong, shortcut, invalid, abstained or malformed.
+- needs_clarification rows: a sample passes when its status is
+  needs_clarification and its `missing_slots`, as a set, equal the row's
+  one slot. That is stricter than the protocol's slot match, which needs
+  one gold slot named, so an answer that names every slot does not pass.
+  Its question is not read, and no frame is: a ready answer, a
+  not_expressible answer, the wrong slots or an answer that does not
+  parse fails.
+- Verifier v1: each ready sample also runs on the same three probes cut
+  before the witness tail, as `dfilterforge.witness_replay` cuts the test
+  probes. Per seed, the count of ready samples v1 accepts and v2 rejects
+  is reported. v1 labels nothing.
+- Audit probes: three more probes, seeds 7004 to 7006, are built as the
+  train probes are, with clients no other probe has, and the leak tests
+  extend to them. After pairing, the chosen answer of each ready pair runs
+  on them against the frames its row's gold IR selects there, and the
+  count of chosen answers they reject is reported per seed. They label no
+  pair, reward or gate and drop nothing.
+
+## Pairs
+
+Per seed, from the paired pool alone. A row's group is its samples of
+one sampling, 8, or 16 in the fallback, numbered in the order the engine
+returns them.
+
+- A row gives one pair when, among its samples that finished with
+  `stop`, at least one passes and at least one fails. The chosen is the
+  lowest-numbered passing one; the rejected is the lowest-numbered
+  silent-wrong one, else the lowest-numbered other failing one (When this
+  was written says why silent-wrong comes first). A sample
+  cut at the 2,048-token cap (finish reason `length`) is never chosen or
+  rejected. A row with no such two gives no pair.
+- The pair's prompt is the rendered prompt the sampler used; its chosen
+  and rejected answers are the samples' text verbatim, each ended in
+  training by the stop token, as SFT ends its targets.
+- Each seed needs at least 100 pairs. If any seed has fewer, the fallback
+  under Sampling runs, and every seed's pairs come from it. If a seed
+  still has fewer than 100, no preference adapter is trained for any
+  seed; the histograms and the gate are published, and the stage ends at
+  SFT.
+- Reading the samples, the histograms, the gate or the pairs changes no
+  setting of this stage. The fallback is the only change a sampling
+  result may trigger.
+
+## Training
+
+| | DPO | Control |
+| --- | --- | --- |
+| Start | the seed's SFT adapter, trainable: LoRA r 16, alpha 32, every attention and MLP projection | the same |
+| Reference | a frozen copy of the start, TRL's `ref` adapter | none |
+| Data | the seed's pairs: prompt, chosen, rejected | the same pairs' prompts and chosen answers |
+| Loss | DPO, sigmoid, beta 0.1 | cross-entropy on the chosen tokens only |
+| Learning rate | 5e-5 | 2e-4, SFT's |
+| Schedule | cosine, warmup 0.03 | the same |
+| Epochs | 3 | 3 |
+| Batch | 4 per device, 4 accumulation steps: 16 | the same |
+| Optimizer | adamw_torch, weight decay 0, max_grad_norm 0.3 | the same |
+| Base weights | 4-bit nf4, double quantization, bf16 compute; bf16 training | the same |
+| Gradient checkpointing | on, as in SFT | the same |
+| Dropout | off | off |
+| `max_length` | None | None, no packing |
+| Seed | the adapter's, as `seed` and `data_seed` | the same |
+| Checkpoint | after the final step | after the final step |
+| Logging | the first step, then every 5 | the same |
+| Libraries | the training lock's: TRL 1.14.1, PEFT 0.21.2, transformers 5.18.0 | the same |
+| GPU | one L4 on Modal | the same |
+
+On the same rows, batch and epochs the two arms take the same optimizer
+steps on the same chosen tokens; DPO also sees the rejected answers and
+the reference. Every other field is SFT's (protocol, Training rules,
+amended 2026-10-06, and `RECIPE` in `training/train_sft.py`).
+
+- Reference: DPO passes the seed's SFT adapter to TRL's `DPOTrainer` as
+  a `PeftModel` with no `peft_config`. TRL 1.14.1 then adds an adapter
+  named `ref`, a copy of the trained one, and computes the reference log
+  probabilities with it, so the reference is the SFT adapter, frozen. The
+  first logged step's rewards are therefore 0; a run whose first logged
+  chosen or rejected reward exceeds 0.001 in absolute value stops as a
+  pipeline defect (Failures). Before saving, the `ref` adapter is
+  deleted, so the saved adapter is the trained one alone, and `ref/` is
+  left out of every hash and publication.
+- Lengths: TRL 1.14.1 defaults `max_length` to 1,024 tokens, drops a pair
+  whose prompt alone reaches it and cuts the others there, without an
+  error; the longest SFT row is 1,604 tokens ([run
+  manifest](../results/sft-v1/sft-v1-s17/run_manifest.json)). Its
+  `DPOConfig` has no other length field, no `max_prompt_length` or
+  `max_completion_length`. Both arms
+  set `max_length` to None, and each run stops, as a pipeline defect
+  (Failures), unless the trainer kept every pair or row whole: for DPO,
+  no pair dropped and each one's prompt, chosen and rejected tokens those
+  the pairing encoded; for the control, SFT's `check_prepared`. A parity
+  test checks every pair's prompt tokens against the sampler's render, as
+  `training/tests/test_parity.py` checks the SFT rows against the served
+  one.
+- Dropout: TRL's `disable_dropout`, on by default, zeroes every dropout
+  module in DPO, LoRA's included; the control sets LoRA dropout to 0
+  itself. SFT trained with 0.05.
+- Source: the TRL behaviour these bullets rely on was read in TRL
+  1.14.1's `trl/trainer/dpo_trainer.py`, `dpo_config.py` and `utils.py`;
+  the CPU smoke (Order, step 5) runs it before any paid run.
+- Out of memory: the per-device batch halves, from 4 to 2 to 1, with the
+  accumulation doubling, so the effective batch stays 16 and the steps
+  stay matched; that is not a change of recipe. A run out of memory at
+  batch 1 is a failure. No other library, quantization or model replaces
+  the recipe.
+- Failures: a run the platform stops from outside, by a preemption or a
+  lost container, runs again from scratch, unchanged. A run stopped by
+  the reference check or the length check above shows a pipeline defect,
+  not a result: a correction named here fixes the defect, and the run
+  runs again from scratch with the same recipe, seed and pairs. Any other
+  error, an out-of-memory error at batch 1 included, or a NaN or infinite
+  value in a logged loss or gradient norm or in the saved adapter's
+  weights, makes the run a failure: it is reported as such and is not
+  re-tuned or run again with another setting. Nothing else makes a run a
+  failure; no run is judged from the shape of its loss or reward curves.
+  If any of the six is a failure, the primary reading is reported not
+  run.
+- Records: each run's manifest (recipe, seed, pairs, steps, libraries,
+  device and the pairs' digest), its loss and reward logs, and the
+  SHA-256 of each adapter's weights and config are committed, as SFT's
+  are. The six runs train on one image.
+
+## Rows and reading
+
+The six rows' prepares, settings, order, in-session gate and image rule
+are in the [self-served note](self-served-runs.md), Preference stage
+rows. The primary reading, as the protocol registers it: the three-seed
+mean of DPO minus control on test C4 strong exact, paired by case over
+the 40 ready test cases with the SFT headline's estimator, the mean taken
+inside each resample of `draw_indices(40)` and discordant cases counted
+on the seed-averaged case differences. It reads as a gain or a loss only
+if its interval excludes 0, at least 10 cases are discordant and no
+seed's own difference has the sign opposite to the mean's, 0 not counting
+as opposite. If the first two hold and a seed's difference is opposite,
+it reads "seeds disagree, no conclusion"; otherwise it is inconclusive.
+
+Why the guard: the interval resamples the 40 cases with the adapters
+fixed, so it covers case sampling and not the spread between training
+seeds. Under the registered rule alone, one pair of SFT seeds trained by
+one recipe reads as a gain over the other ([seed-pair
+readings](evidence/dpo-power.json)), so a DPO-minus-control mean could
+pass that rule on the strength of one seed. The guard asks every seed's
+difference not to point against the mean. The plan behind this stage
+also asked the net count to exceed a self-served rerun-noise bound, and
+there is none: seed 2026's second test pass flipped none of the 40 ready
+C4 cases, and the protocol registers that it sets no noise bound
+(Training rules, amended 2026-10-20). The guard takes that place.
+
+Each seed's difference is shown, in seed order, with its interval and
+discordant count, and enters the reading only through the guard. If an
+adapter is not trained, or one of the six test passes is not run, the
+primary reading is reported not run, and the rest is shown as
+description. Code committed before the six test passes are scored
+computes every number of the reading, and CI rebuilds its output with
+`--check`.
+
+## Power
+
+`scripts/dpo_power.py` reads the committed outcomes. It first rebuilds
+the SFT headline's differences to base, each seed's and the mean's, and
+stops unless they equal
+[`headline.json`](../results/sft-v1/headline.json); it then writes the
+readings between each pair of SFT seeds. Last, with a fixed random seed,
+it simulates how often the primary reading reads a gain or a loss at
+true effects on a grid, under two assumed noise models calibrated on the
+SFT seeds' test outcomes. In the matched model both arms start from the
+seed's SFT adapter, and how often an arm keeps that adapter's outcome,
+rho, is assumed rather than measured. In the unmatched model the arms
+differ like independently trained seeds, by a seed-level shift whose
+size, tau, is a point estimate from three seed rates; those rates fit
+both no shift and a much larger one, so that model also runs with none
+and with a larger one, and as tau grows its false conclusions rise and
+its minimum detectable effect grows. The two models therefore do not
+bound the reading's error rates. For each, the JSON gives the primary
+reading's minimum detectable effect, the smallest effect on the grid it
+reads as a gain in at least the share of replicates the JSON names, and
+its rates of false conclusions, beside the same figures for the
+2026-10-18 rule alone and for a strict guard, shown for comparison.
+
+Its output is [`evidence/dpo-power.json`](evidence/dpo-power.json),
+which CI rebuilds with `--check`. The figures are post hoc, since they
+rest on test scores that were public when this was written, and none is
+copied here or into a page by hand. A null result is published beside
+them as measured, with no re-tuning, no further seed and no other recipe.
+
+## GRPO gate
+
+Per seed, over the paired pool's rows: a row's group is its 8 samples of
+the first sampling, and each sample's reward is pass or fail as Labels
+defines it, status and slots for a needs_clarification row, never
+frames.
+
+- Reading: the share of groups with 1 to 7 passing samples, with a
+  Wilson score interval at 95 percent. Go only if every seed's lower
+  bound exceeds 0.30; No-Go only if every seed's upper bound is below
+  0.30; undecided otherwise. The reading is dated when the labels are
+  committed.
+- Beside it, never read: the share split into format-only variance,
+  where every failing sample of the group is malformed, a cut at the
+  token cap included, and semantic variance, where some failing sample
+  parses; the same share on v1's rows, which the adapters trained on and
+  on which the gate is expected, though not bound, to fail; and the
+  held-out slice's share.
+- GRPO training is not funded. The gate is a published measurement of
+  whether GRPO would have a signal on this pool.
+
+## Described, never read
+
+These are shown and never read as a gain or a loss.
+
+- The preference ladder: base, SFT, DPO and control side by side on test
+  C4 strong exact, per seed and as three-seed means. Its steps, SFT minus
+  base and DPO and control each minus SFT, are paired by case with the
+  SFT headline's estimator and shown with their intervals and discordant
+  counts; the primary reading, DPO minus control, stands beside them.
+  Each step takes two runs of one serving image: the base and SFT rows'
+  2026-10-07 runs when the evaluation session reuses the image of
+  2026-10-08, else the base and SFT runs on that session's new image
+  ([self-served note](self-served-runs.md), Preference stage rows). A
+  step without two runs of one image is not shown. On the 2026-10-07 runs
+  its first step is the SFT headline's difference, whose reading stands;
+  on a new image that step is a second measurement and replaces nothing.
+- Per row, its C4 score split by field coverage, as Training rules
+  (amended 2026-10-06) asks of every adapter row.
+- Guardrails, chosen with this note, per row on its 112 test C4 items:
+  the share of answers that parse under the C4 contract; answers cut at
+  the 2,048-token cap; over-abstention, of the 80 ready items; false-ready
+  of the 32 non-ready items, by gold status; slot match, of the 16
+  needs_clarification items; answers holding a think block, expected
+  none; and the mean completion tokens per answer.
+- The training logs: loss, rewards, reward accuracy and margins per
+  logged step, which show whether the recipe moved each adapter.
+- Per seed, the histogram of passing samples per group (0 to 8) on v1,
+  the paired pool and the held-out slice, with pass@1 and pass@8.
+- The verifier v1 count and the audit-probe count (Labels and the
+  verifier).
+- The memorisation ladder, per seed: greedy strong exact on ready items
+  by predicate count, for v1 rows (trained on), for pool rows, the paired
+  pool and the held-out slice apart (never seen), and for the ready items
+  of the SFT seeds' committed served test C4 passes of 2026-10-07,
+  whatever image the evaluation session uses; v1's and the pool's
+  needs_clarification rows are shown apart, by status and slots as Labels
+  defines them. The first two rungs come from the offline path and are
+  labelled on train probes; the test rung is served and labelled on the
+  test probes. The test rung cuts by predicate count test outcomes that
+  were public when this was written, a cut chosen on 2026-12-10, and is
+  labelled post hoc. Every place that shows it says so.
+- No preference-stage row is set against a hosted row or a baseline row.
+
+## Records and checks
+
+- Committed: the pool and its manifest; per seed and sampling, the
+  samples with their labels, finish reasons and both counts' inputs,
+  gzipped without a timestamp as `data/train/v1/sft.jsonl.gz` is, beside
+  a manifest that records the digest of the uncompressed lines; the
+  self-check answers and the memorisation ladder's answers; the pairs;
+  the histograms, the gate and the memorisation ladder's tables; the
+  training records.
+- CI rebuilds the pairs, the histograms, the gate, the memorisation
+  ladder's tables and the two counts from the committed labels with
+  `--check`. It labels again with tshark a subsample of the samples drawn
+  with `random.Random(17)` and compares its labels byte for byte. The
+  subsample's size is fixed in code before the first sampling request,
+  from the time a label takes in CI, so that the Python job stays inside
+  GitHub's six-hour limit; it changes no label or reading. The pool is
+  checked as v1 is: every rule on the committed rows, and a tshark
+  rebuild of a prefix.
+- Every new module that builds the pool, a prompt, a sample, a label or
+  a pair joins its side's gold-isolation contract in `pyproject.toml`.
+- Where that code and this note differ, this note holds.
+
+## Order
+
+1. This note, the protocol's Preference stage section, the self-served
+   note's Preference stage rows and the power script with its JSON are
+   committed and merged before any preference-stage request.
+2. The pool builder and the pool, the leak tests, the audit probes, the
+   train-probe scorer, the sampling function with its self-check and
+   memorisation ladder, and the subsample's size are committed and
+   pushed.
+3. The owner runs the sampling session (paid).
+4. The maintainer labels the samples on CPU in the test image and
+   commits the samples, the labels, the histograms, the dated gate, the
+   memorisation ladder, the two counts and the pairs. If a seed has fewer
+   than 100 pairs, the fallback session runs, and the pairs are made from
+   it.
+5. The pairing, both trainers with their checks and parity test, a CPU
+   smoke and the Modal training app are committed; the owner runs the six
+   training runs (paid), and their records are committed.
+6. The code that computes the reading is committed; the new dev and test
+   prepares are made and seeded, the test one's admission is committed
+   on its own and pushed, and the owner runs the evaluation session
+   (paid) under the self-served note's rules.
+7. The maintainer publishes and scores the runs, and that code writes
+   the reading, which CI rebuilds with `--check`.
+
+Every session of the stage runs under the Modal workspace's usage limit,
+USD 20 a month on total usage with credits included, which the owner
+sets before the first (owner ruling of 2026-12-10).
+
+## Limits
+
+- The stage was designed after every test score was public (When this was
+  written). The protocol's rule keeps test answers and outcomes out of
+  the pool, the pairs and the recipes; it could not keep the people who
+  designed them from knowing the scores. The self-check's parse
+  tolerance was set from seed 2026's two served test passes, and its
+  byte threshold beside them.
+- 40 ready test cases. The interval covers case sampling with the six
+  adapters fixed, and the seed guard is a coarse check over three seeds,
+  not a model of seed variance. The power figures are post hoc and rest
+  on simulated noise: the matched model's rho is assumed and the
+  unmatched model's tau is a loose point estimate, so neither model
+  bounds the reading's error rates.
+- Batched GPU sampling is not bitwise reproducible: the committed samples
+  are the record, and a rerun would draw others.
+- The pool recombines v1's 38 predicates in v1's handwritten wordings:
+  unseen compositions, not unseen fields, operators, values or wordings.
+  What the arms learn from it may not reach the handwritten test
+  requests.
+- Labels come from three train probes. A chosen answer strong exact there
+  can still be wrong on other packets; the audit probes count how often,
+  and the count changes no pair.
+- needs_clarification samples are rewarded on status and slots alone;
+  their question is not read.
+- Neither v1 nor the pool has a not_expressible row, so neither arm sees
+  that status in training; the test's not_expressible items are shown
+  apart, as false-ready per gold status is.
+- The offline path is not the server. The self-check bounds the
+  difference on 40 dev items only, and loosely: up to 8 of the 40 may
+  differ and up to 4 fewer may parse, so offline samples may fail to
+  parse more often than served answers would. The memorisation ladder's
+  first two rungs come from that path, labelled on train probes, while
+  its test rung is served and labelled on test probes.
+- The control matches optimizer steps, effective batch and chosen
+  tokens. DPO also sees the rejected answers and a reference model, and
+  spends more compute per step; the reading asks whether those add
+  anything over more SFT on the same chosen answers, not which arm wins
+  at equal compute.
+- C4 alone: the new rows' C1 to C3 are not run.
+- The gate measures the SFT adapters' samples. It says whether GRPO would
+  have a signal on this pool, not what GRPO would do.
