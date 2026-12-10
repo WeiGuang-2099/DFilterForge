@@ -745,11 +745,16 @@ read. When it was written every test score in the repository was public,
 the pool's rows existed only as a free dry run's labels, and no sample,
 pair or preference-stage adapter existed; the note lists what was public.
 No pool rule, sampling setting, pair rule or recipe value was computed
-from a test answer or outcome, two were chosen with public test figures
-in view, which the note names, and no dev or test prompt, answer or card
-enters the pool, the samples or the pairs. The seed guard, the power
-figures and the memorisation ladder's test rung below read test scores
-and are labelled post hoc wherever they are shown.
+from a test answer or outcome, with one exception: the sampling
+self-check, which decides only whether sampling starts. Its parse
+tolerance was set from the answers that stopped parsing between seed
+2026's two served test passes, and its byte threshold beside their
+agreement. The pair rule's preference for a silent-wrong rejected answer
+was chosen with the SFT seeds' test failures public. The note gives the
+reasons for both. No dev or test prompt, answer or card enters the pool,
+the samples or the pairs. The seed guard, the power figures and the
+memorisation ladder's test rung below read test scores and are labelled
+post hoc wherever they are shown.
 
 The pool, `pool-v1`, holds new training prompts. The training-set
 builder's sampler and gate (`scripts/train_data.py`, imported unchanged)
@@ -779,10 +784,13 @@ served rows' 2,048 output tokens and JSON mode, in offline vLLM 0.21.0 on
 the self-served stack's GPU type, dtype and model revision. That is a
 second inference path beside the server. Before it samples, each seed
 answers the 40 dev C4 prompts greedily on that path and stops unless,
-against its committed served dev C4 answers, its parse rate is not lower,
-no answer holds a think block, the answers are not all one string and at
-least 32 of the 40 are equal byte for byte. This checks the pipeline, not
-that the two paths agree. A seed that stops is sampled only once a
+against its committed served dev C4 answers, at most 4 fewer of its 40
+answers parse under the C4 contract than of theirs (a net count), no
+answer holds a think block, the answers are not all one string and at
+least 32 of the 40 are equal byte for byte. This checks the pipeline,
+not that the two paths agree. Its parse tolerance is not a noise bound
+on any reading, and seed 2026's second pass still sets none (Training
+rules, amended 2026-10-20). A seed that stops is sampled only once a
 correction named in the note fixes a defect the maintainer finds in the
 pipeline. If none is found, no threshold changes and no fallback runs:
 no preference adapter is trained, the stage ends at SFT, and the primary

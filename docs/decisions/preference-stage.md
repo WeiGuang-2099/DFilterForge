@@ -46,19 +46,23 @@ verifier-labelled DPO against a continued-SFT control matched on
 optimizer steps and tokens, three seeds each, and the GRPO gate (Models,
 Training rules). The protocol's amendment of 2026-10-18 says the
 descriptive analyses "describe; they decide nothing", and that no "later
-design choice changes because of them". Nothing in this stage was chosen
-because of an SFT test failure. The pool reads the dev and test gold only
-to keep its keys, frames and wordings out, as v1's builder does; no pool
-rule, sampling setting, pair rule or recipe value was computed from a
-test answer or outcome; and no dev or test prompt, answer or card becomes
-a sample or a pair. Two choices were made with public test figures in
-view. The self-check's thresholds (Sampling) were set beside the
-agreement of seed 2026's two served test passes; they check the pipeline
-and read no outcome. The pair rule prefers a silent-wrong rejected answer
-(Pairs) because it is the failure only the verifier's frames catch: it
-compiles and runs, and only the probes show it wrong (protocol, Metrics).
-It is also the commonest failure of the SFT seeds' ready test C4 answers,
-which was public.
+design choice changes because of them". No pool rule, pair rule, recipe
+value or reading of this stage was chosen because of an SFT test
+failure. The pool reads the dev and test gold only to keep its keys,
+frames and wordings out, as v1's builder does, and no dev or test
+prompt, answer or card becomes a sample or a pair. No pool rule,
+sampling setting, pair rule or recipe value was computed from a test
+answer or outcome, with one exception: the self-check (Sampling), which
+decides only whether sampling starts. Its parse tolerance comes from the
+answers that stopped parsing between seed 2026's two served test passes
+(owner ruling of 2026-12-10), and its byte threshold was set beside
+their agreement. Neither reads a score, label or pair of this stage, and
+neither is a noise bound on any reading. One more choice was made with
+public test figures in view. The pair rule prefers a silent-wrong
+rejected answer (Pairs) because it is the failure only the verifier's
+frames catch: it compiles and runs, and only the probes show it wrong
+(protocol, Metrics). It is also the commonest failure of the SFT seeds'
+ready test C4 answers, which was public.
 
 Three parts do read test scores. The seed guard (R2) was added because,
 in the committed SFT rows, one seed of one recipe reads as a gain over
@@ -75,10 +79,12 @@ wherever they are shown.
 
 ## Decisions
 
-The owner ruled R1 to R11 on 2026-12-10, each as recommended; the
-owner's other rulings of that day concern operations and a separate
-held-out set, to be registered on its own before its first request.
-Each ruling below says what it rules out.
+The owner ruled R1 to R11 on 2026-12-10, each as recommended, and the
+same evening let the self-check's parse count fall by up to 4 (R6),
+where the recommendation let it fall by none. The owner's other rulings
+of that day concern operations and a separate held-out set, to be
+registered on its own before its first request. Each ruling below says
+what it rules out.
 
 - R1, the form: this note, the protocol's Preference stage section and
   the self-served note's Preference stage rows, merged in one pull
@@ -115,7 +121,10 @@ Each ruling below says what it rules out.
 - R6, one sampling session for the three seeds with a self-check in the
   sampling function (Sampling), and the 100-pair floor with its fallback
   (Pairs). Rejected: sampling seed 17 first and the other two in a later
-  session, after reading its histogram.
+  session, after reading its histogram; and a self-check whose parse
+  count may not fall at all, which at the rate of seed 2026's two served
+  test passes would end the stage about two times in three with no
+  defect.
 - R7, the memorisation ladder decoded offline in the sampling function,
   marked as a second inference path, with no test prompt on it, and
   reported by predicate count (Described, never read). Rejected: decoding
@@ -226,25 +235,36 @@ and every place that shows its answers says so.
   of the committed dev prepare `dev-qwen3-1.7b-2026-10-07` greedily
   (temperature 0, on the same path with the same settings) and compares
   them with its seed's committed served dev C4 answers, those of
-  `dev-qwen3-1.7b-sft-s<seed>-2026-10-07`. It stops before
-  sampling unless the share of its answers that parse under the C4
-  contract is not lower than the served answers', no answer holds a think
-  block, its answers are not all one string, and at least 32 of the 40
-  equal the served answer byte for byte (80 percent). For scale, seed
-  2026's two served test passes, weeks apart on one stack, differed in 33
-  of 448 answers ([self-served note](self-served-runs.md), Seed 2026's
-  test pass, sent twice), and an offline batch may differ more. The check
-  catches a wrong template, thinking left on or a broken parser; it does
-  not show that the two paths are equivalent. Its 40 answers are never
-  samples and never enter a pair. A seed that fails it is not sampled
-  until a correction named here fixes a defect the maintainer finds in
-  the pipeline. If the maintainer finds none, no threshold changes and no
-  fallback runs: that seed is not sampled, no preference adapter is
-  trained for any seed, the primary reading is reported not run, and the
-  stage ends at SFT. The failing check's answers are published, and every
-  sample drawn is labelled and published; the histograms and the gate
-  read the first sampling as registered, and the gate's reading is
-  reported not run if a seed has no first sampling.
+  `dev-qwen3-1.7b-sft-s<seed>-2026-10-07`. It stops before sampling
+  unless at most 4 fewer of its 40 answers parse under the C4 contract
+  than of the served answers, no answer holds a think block, its
+  answers are not all one string, and at least 32 of the 40 equal the
+  served answer byte for byte (80 percent). For scale, seed 2026's two
+  served test passes, weeks apart on one stack, differed in 33 of 448
+  answers; 5 of those stopped parsing, 1 of them among the 112 C4
+  answers, and none started ([pair
+  report](evidence/aa-test-qwen3-1.7b-sft-s2026-2026-10-07.json); the
+  [self-served note](self-served-runs.md), Seed 2026's test pass, sent
+  twice). At about 1 percent an answer, a seed's parse count over 40
+  answers falls about one time in three. One stopped seed ends the stage,
+  so a check that stopped on any fall would end it about two times in
+  three with no defect. An offline batch may differ more. The parse count
+  may therefore fall by up to 4 (owner ruling of 2026-12-10), counted
+  net: an answer that starts parsing offsets one that stops. The
+  tolerance gates only whether sampling starts. It is not a noise bound
+  on any reading, and seed 2026's second pass still sets none (protocol,
+  Training rules, amended 2026-10-20). The check catches a wrong template,
+  thinking left on or a broken parser; it does not show that the two
+  paths are equivalent. Its 40 answers are never samples and never enter
+  a pair. A seed that fails it is not sampled until a correction named
+  here fixes a defect the maintainer finds in the pipeline. If the
+  maintainer finds none, no threshold changes and no fallback runs: that
+  seed is not sampled, no preference adapter is trained for any seed, the
+  primary reading is reported not run, and the stage ends at SFT. The
+  failing check's answers are published, and every sample drawn is
+  labelled and published; the histograms and the gate read the first
+  sampling as registered, and the gate's reading is reported not run if a
+  seed has no first sampling.
 - Memorisation ladder: the same function decodes every v1 and pool
   prompt once greedily, with the same settings at temperature 0, for the
   memorisation ladder (Described, never read). No test prompt is decoded
@@ -580,7 +600,9 @@ sets before the first (owner ruling of 2026-12-10).
 - The stage was designed after every test score was public (When this was
   written). The protocol's rule keeps test answers and outcomes out of
   the pool, the pairs and the recipes; it could not keep the people who
-  designed them from knowing the scores.
+  designed them from knowing the scores. The self-check's parse
+  tolerance was set from seed 2026's two served test passes, and its
+  byte threshold beside them.
 - 40 ready test cases. The interval covers case sampling with the six
   adapters fixed, and the seed guard is a coarse check over three seeds,
   not a model of seed variance. The power figures are post hoc and rest
@@ -602,9 +624,11 @@ sets before the first (owner ruling of 2026-12-10).
   that status in training; the test's not_expressible items are shown
   apart, as false-ready per gold status is.
 - The offline path is not the server. The self-check bounds the
-  difference on 40 dev items only, and the memorisation ladder's first
-  two rungs come from that path, labelled on train probes, while its test
-  rung is served and labelled on test probes.
+  difference on 40 dev items only, and loosely: up to 8 of the 40 may
+  differ and up to 4 fewer may parse, so offline samples may fail to
+  parse more often than served answers would. The memorisation ladder's
+  first two rungs come from that path, labelled on train probes, while
+  its test rung is served and labelled on test probes.
 - The control matches optimizer steps, effective batch and chosen
   tokens. DPO also sees the rejected answers and a reference model, and
   spends more compute per step; the reading asks whether those add
