@@ -425,6 +425,127 @@ The 125 test items are 58 distinct items in 36 of the 40 cases.
   interval covers case sampling with the three adapters fixed; the spend
   columns of the repair summaries are nominal, never a cost.
 
+## Preference stage rows
+
+Added 2026-12-10, before their requests (protocol, Preference stage;
+owner rulings of 2026-12-10 in the [preference-stage
+note](preference-stage.md)). Six rows serve the preference stage's
+adapters: for each SFT seed, the adapter after DPO and the adapter after
+continued SFT, the control. When this was written every self-served row
+had been scored on dev and test, the baseline rows and the repair round
+included, so these rules were written after those scores; they change no
+committed row. Where this restates the protocol, the protocol holds.
+
+| Row | Dev run id | Test run id | `model_id` |
+| --- | --- | --- | --- |
+| DPO, seed 17 | `dev-qwen3-1.7b-dpo-s17-<date>` | `test-qwen3-1.7b-dpo-s17-<date>` | `qwen3-1.7b-dpo-s17` |
+| DPO, seed 42 | `dev-qwen3-1.7b-dpo-s42-<date>` | `test-qwen3-1.7b-dpo-s42-<date>` | `qwen3-1.7b-dpo-s42` |
+| DPO, seed 2026 | `dev-qwen3-1.7b-dpo-s2026-<date>` | `test-qwen3-1.7b-dpo-s2026-<date>` | `qwen3-1.7b-dpo-s2026` |
+| Control, seed 17 | `dev-qwen3-1.7b-ctl-s17-<date>` | `test-qwen3-1.7b-ctl-s17-<date>` | `qwen3-1.7b-ctl-s17` |
+| Control, seed 42 | `dev-qwen3-1.7b-ctl-s42-<date>` | `test-qwen3-1.7b-ctl-s42-<date>` | `qwen3-1.7b-ctl-s42` |
+| Control, seed 2026 | `dev-qwen3-1.7b-ctl-s2026-<date>` | `test-qwen3-1.7b-ctl-s2026-<date>` | `qwen3-1.7b-ctl-s2026` |
+
+`<date>` is the day the rows' prepares are made, as 2026-10-07 is for the
+rows above, and the commit that seeds them writes it here. An outage
+re-run adds `-r2` after the tag (`test-qwen3-1.7b-ctl-s42-r2-<date>`).
+
+- Adapters: each seed's DPO and control adapters, each the one after its
+  final step (protocol, Preference stage), trained from that seed's SFT
+  adapter on the stack's GPU type and the nf4-quantized base, as the SFT
+  adapters were, and served on the bf16 base, as they are, under the
+  names above.
+  `modal/serve_vllm.py` gains the six names and nothing else: every flag,
+  `--max-lora-rank 16` included, stays.
+- Prompts: one dev and one test prepare, C4 alone (`prepare --conditions
+  C4`), named after the seed 17 DPO row's run ids, made in the test image
+  and seeded in `docs/results/<id>/`. Each `prepared/C4.json` must be
+  byte for byte its 2026-10-07 counterpart (`7d4c9ec4`, `874e5166`), so
+  these rows answer the prompts the base and SFT rows answered. The test
+  prepare takes one of the admission slots of
+  `src/dfilterforge/held_out_freeze.json`, 27 of whose 32 are used as
+  this is written, in a commit of its own pushed before its first
+  request.
+  The results directory of every run in this section, the four runs on a
+  new image below included, is seeded with the prepare's files and
+  committed before its first call. For these rows and those four runs,
+  these two prepares replace "Every row answers these two prompt sets"
+  (Prompts). Their C1 to C3 are not run; a later pass would be
+  registered here first.
+- Settings: the 2026-10-07 rows' config with the row's adapter name as
+  `model_id`; every setting (temperature 0, seed 17, 2,048 output tokens,
+  JSON mode), call option, nominal cap and the endpoint host as under
+  Settings and caps.
+- Order: in the evaluation session, every dev pass first: on a new image
+  the four runs below, base and then the SFT seeds in turn, and then the
+  six rows, seeds 17, 42 and 2026 in turn, DPO before control; then the
+  gate below; then the test pass of every run that passed it, in the
+  same order.
+- Gate: a run's test pass is sent only if its dev pass settled every
+  item, its 40 dev answers are not all one string, and the census
+  passes: every reply carries the fingerprint the image rule below
+  requires, no reply holds a think block, at least as many of its 40 dev
+  answers parse under the C4 contract as the base row's did on
+  `dev-qwen3-1.7b-2026-10-07`, and `/v1/models` lists all six adapters.
+  A run that fails any of these keeps its test pass for the next
+  session, and the maintainer checks the pipeline first; a defect is
+  fixed by a correction named here, under new run ids. If none is found,
+  the next session first resumes the run's dev pass under Rules, if items
+  are still pending, until it settles every item, and takes the census
+  again on that session's replies and its `/v1/models`. A dev pass not
+  settled, a reply without the required fingerprint or holding a think
+  block, and a `/v1/models` that lacks an adapter hold the test pass back
+  in every session. The parse count and the one-string check hold it back
+  only until the maintainer has found no defect: from then on, the test
+  pass is sent in the first session in which the other items hold,
+  whatever the run's dev answers showed. The gate reads no strong-exact
+  outcome, and it can delay a test pass, never cancel it.
+- Image: when the session's deploy reuses the image of 2026-10-08, which
+  a deploy log with no image build shows, the rules above hold as
+  written: every reply carries `vllm-0.21.0-84f508c7`, and the preference
+  ladder (protocol, Preference stage) takes the base and SFT rows'
+  2026-10-07 runs, served on that image. When the deploy builds a new
+  image instead, two rules under Rules give way, for these six rows and
+  the four runs below and nothing else. The rule added 2026-10-26
+  that the deploy must reuse the image of 2026-10-08 and every reply carry
+  `vllm-0.21.0-84f508c7` becomes: every run of the session uses that
+  session's one image, and every reply carries the fingerprint the
+  session's first reply carries. The rule that a change of image "starts
+  every row again under new run ids, registered here first" becomes: in
+  the same session, the base model and the three SFT adapters answer the
+  new prepares again, dev first and under the gate above, as the runs
+  below, registered now. Their 2026-10-07 runs stay published and
+  unchanged, as does every reading of them, the SFT headline included.
+  The four runs feed the preference ladder alone: on a new image it takes
+  them in place of the 2026-10-07 runs, so that each of its steps pairs
+  two runs of one image, and a step without two such runs is not shown.
+  The baseline ladder and the memorisation ladder's test rung keep the
+  2026-10-07 runs either way. The primary reading needs only the six new
+  rows on one image. A change of GPU type, dtype, vLLM version or model
+  revision is not covered and falls under Rules. If the six test passes
+  cannot all be sent on one image, every run of this section answers
+  again on a later session's image under new run ids registered here
+  first.
+
+| Run on a new image | Dev run id | Test run id |
+| --- | --- | --- |
+| base | `dev-qwen3-1.7b-img-<date>` | `test-qwen3-1.7b-img-<date>` |
+| SFT seed 17 | `dev-qwen3-1.7b-sft-s17-img-<date>` | `test-qwen3-1.7b-sft-s17-img-<date>` |
+| SFT seed 42 | `dev-qwen3-1.7b-sft-s42-img-<date>` | `test-qwen3-1.7b-sft-s42-img-<date>` |
+| SFT seed 2026 | `dev-qwen3-1.7b-sft-s2026-img-<date>` | `test-qwen3-1.7b-sft-s2026-img-<date>` |
+
+The tag `img` names the one change, as `ord` named the corrected client
+(Baseline rows), and `<date>` is the new prepares'.
+
+- Outages: as under Rules. A row lost after its `-r2` is not run, and
+  then the primary reading is reported not run (protocol).
+- Reading (protocol, Preference stage): the three-seed mean of DPO minus
+  control on test C4 strong exact, under the seed guard; each seed's
+  difference is shown and enters only through the guard, and every other
+  comparison, the preference ladder included, describes. The dev passes
+  are pipeline checks.
+- Cost: each session's Modal bill, the sampling and training sessions'
+  included, recorded under Measured.
+
 ## Measured
 
 Each pass and each training run in the first table below ran on
