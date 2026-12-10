@@ -426,6 +426,15 @@ rule fixed before any score. The [self-served note](decisions/self-served-runs.m
 part of this protocol, holds the stack, the run ids and the rules, written
 before the first test request.
 
+Amended 2026-12-10: "written before the first test request" above holds
+for the self-served note as registered on 2026-10-07. What it gained
+later was written after some or all of the self-served test scores were
+known: the records under Measured and the Limits added or revised from
+2026-10-08 on; Seed 2026's test pass, sent twice (2026-10-20); the rule
+that Rules added and the sections Baseline rows and Repair round
+(2026-10-26), with their corrections of 2026-10-31 and 2026-11-09; and
+Preference stage rows (2026-12-10).
+
 ## Training rules
 
 Training data comes from an IR grammar on train-only capture seeds, paraphrased
@@ -686,6 +695,39 @@ that session's bill stays in it. The GPU time sums the latencies the
 committed runs' attempts record, so it leaves those two passes out, and
 the cost says so. The schema probes and the requests that woke the server
 were billed and are not counted. No other row, number or rule changes.
+
+Amended 2026-12-10, before any preference-stage request: the preference
+stage's checkpoints. Each DPO and control adapter of the Preference stage
+below is the adapter after its final optimizer step, for every seed, as
+each SFT adapter is the one after its final epoch, so no checkpoint of
+that stage is chosen on dev or test either. For those adapters this
+replaces "Checkpoints are chosen on dev, never on test" in the first
+paragraph of this section.
+
+Amended 2026-12-10, before any preference-stage request: the GRPO gate's
+reading. The gate in the first paragraph of this section, "the share of
+G=8 groups with non-zero reward variance on train prompts must exceed 30
+percent", is read per seed on the Preference stage's paired pool, whose
+prompts the SFT adapters never trained on, as the share of groups with 1
+to 7 of 8 samples passing, with a Wilson 95 percent interval. It reads Go
+only if every seed's lower bound exceeds 0.30, No-Go only if every seed's
+upper bound is below 0.30, and undecided otherwise. This replaces the
+comparison of a point estimate with 30 percent. A sample's reward is the
+pass or fail the Preference stage defines, status and missing slots for
+a needs_clarification row and never frames. Format-only and semantic
+variance are shown apart and decide nothing. The histogram is published
+whatever the reading, and GRPO stays unfunded.
+
+Amended 2026-12-10, before any preference-stage request: the train
+probes. "Train probes" in this section and in the Preference stage below
+means the three train-only probes on seeds 7001 to 7003 that label
+`data/train/v1`, each a benchmark capture followed by the 33-packet
+witness tail, and only those; "the same verifier" is the scorer on them,
+verifier v2, for a ready row, while a needs_clarification sample is
+labelled by its status and missing slots alone and reads no probe
+(Preference stage). The audit probes on seeds 7004 to 7006, which the
+Preference stage adds, measure only: no label, pair, reward or gate reads
+them.
 
 ## Preference stage
 
