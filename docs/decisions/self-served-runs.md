@@ -546,6 +546,69 @@ The tag `img` names the one change, as `ord` named the corrected client
 - Cost: each session's Modal bill, the sampling and training sessions'
   included, recorded under Measured.
 
+## Field generalization rows
+
+Added 2026-12-19, before their requests (protocol, Field generalization;
+owner rulings of 2026-12-19 in the [field-generalization
+note](field-generalization.md)). The base model and the three SFT adapters
+answer the two field sets, `seenfield` (A) and `newfield` (B), on C4.
+When this was written every self-served row had been scored on dev and
+test, and no model had answered a field case; these rules change no
+committed row. Where this restates the protocol, the protocol holds.
+
+| Row | Set A run id | Set B run id | `model_id` |
+| --- | --- | --- | --- |
+| base | `seenfield-qwen3-1.7b-2026-12-19` | `newfield-qwen3-1.7b-2026-12-19` | `Qwen/Qwen3-1.7B` |
+| SFT seed 17 | `seenfield-qwen3-1.7b-sft-s17-2026-12-19` | `newfield-qwen3-1.7b-sft-s17-2026-12-19` | `qwen3-1.7b-sft-s17` |
+| SFT seed 42 | `seenfield-qwen3-1.7b-sft-s42-2026-12-19` | `newfield-qwen3-1.7b-sft-s42-2026-12-19` | `qwen3-1.7b-sft-s42` |
+| SFT seed 2026 | `seenfield-qwen3-1.7b-sft-s2026-2026-12-19` | `newfield-qwen3-1.7b-sft-s2026-2026-12-19` | `qwen3-1.7b-sft-s2026` |
+
+2026-12-19 is the day both prepares were made. An outage re-run adds
+`-r2` after the tag (`newfield-qwen3-1.7b-sft-s42-r2-2026-12-19`).
+
+- Prompts: one prepare per set, C4 alone (`prepare --split seenfield
+  --conditions C4`, and `newfield`), 256 items each, top-k 16, made in
+  the test image at d3746a4 and named after the base row's run ids;
+  `prepare.json` SHA-256 prefixes `9429278b6e21` (A) and `6c7c43a39ada` (B). Each
+  takes an admission slot of `src/dfilterforge/held_out_freeze.json`, the
+  28th and 29th of 32, in a commit of its own pushed before the first
+  request. Every run's results directory is seeded with its set's prepare
+  and committed before its first call. For these runs, the two prepares
+  replace "Every row answers these two prompt sets" (Prompts).
+- Settings: each row's config of 2026-10-07, so every setting (temperature
+  0, seed 17, 2,048 output tokens, JSON mode, a 120 s timeout), price,
+  call option and the endpoint host are those under Settings and caps,
+  except the nominal cap: USD 0.10 per pass, as for a test pass, above
+  the pre-request bound of every request at three attempts (0.056622 for
+  A and 0.055677 for B), so no pass stops on budget.
+- No dev pass: the four models passed their dev gate on 2026-10-08
+  (Rules), and neither set has a dev part.
+- Order: one session; the base row, then seeds 17, 42 and 2026, each
+  answering A and then B.
+- Gate: once the base row's pass on A is complete, the session goes on
+  only if every reply carries the fingerprint the image rule below
+  requires, no reply holds a think block, and `/v1/models` lists the
+  three adapters. The gate reads no strong-exact outcome. If it fails, no
+  other field pass is sent; the maintainer checks the pipeline, and a
+  defect is fixed by a correction named here, under new run ids.
+- Image: when the deploy reuses the image of 2026-10-08, every reply
+  carries `vllm-0.21.0-84f508c7`, as the rule added 2026-10-26 requires.
+  When it builds a new image, that rule gives way for these eight runs
+  and nothing else: every run uses that session's one image, and every
+  reply carries the fingerprint of the session's first reply. If the
+  eight runs cannot all be sent on one image, all eight answer again on a
+  later session's image under new run ids registered here first. A
+  change of GPU type, dtype, vLLM version or model revision is not
+  covered and falls under Rules.
+- Outages: as under Rules. A run lost after its `-r2` is not run, and its
+  set's reading is reported not run (protocol), the reason recorded in
+  `docs/results/field-v1/not-run.json`, which the reading script reads.
+- Reading (protocol, Field generalization): per set, the three-seed SFT
+  mean minus base on C4 strong exact, under the seed guard; every other
+  comparison describes.
+- Cost: 2,048 requests, an estimated USD 2.1 at the measured USD 1.03 per
+  1,000; the session's Modal bill is recorded under Measured.
+
 ## Measured
 
 Each pass and each training run in the first table below ran on
