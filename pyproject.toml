@@ -56,6 +56,7 @@ include = [
   "scripts/export_web_data.py",
   "scripts/export_web_evidence.py",
   "scripts/field_data.py",
+  "scripts/field_reading.py",
   "scripts/judge_study.py",
   "scripts/model_run.py",
   "scripts/probe_adequacy.py",
