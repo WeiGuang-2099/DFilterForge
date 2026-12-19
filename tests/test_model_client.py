@@ -157,7 +157,10 @@ def _reply(
         handler.wfile.write(f"{len(body):x}\r\n".encode("ascii"))
         handler.wfile.write(body + b"\r\n0\r\n\r\n")
     else:
-        handler.send_header("Content-Length", str(len(body)))
+        # A Content-Length among the headers replaces the body's own: a
+        # reply with two that disagree fails inside http.client itself.
+        if "Content-Length" not in (headers or {}):
+            handler.send_header("Content-Length", str(len(body)))
         handler.end_headers()
         handler.wfile.write(body)
     handler.wfile.flush()
