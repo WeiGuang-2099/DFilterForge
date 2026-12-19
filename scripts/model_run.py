@@ -83,6 +83,7 @@ from dfilterforge.few_shot import RULE
 from dfilterforge.few_shot import select_examples
 from dfilterforge.field_retrieval import FieldRetrievalItemV1
 from dfilterforge.field_retrieval import FieldRetrievalResultV1
+from dfilterforge.field_retrieval import RetrievalLimits
 from dfilterforge.field_retrieval import retrieve_fields
 from dfilterforge.generation import condition_label
 from dfilterforge.generation import ConditionLabel
@@ -101,16 +102,17 @@ from dfilterforge.intent_ir import GenerationStatus
 from dfilterforge.model_client import API_KEY_ENV
 from dfilterforge.model_client import ModelClientError
 from dfilterforge.model_client import OpenAiCompatibleBackend
-from dfilterforge.model_split import generate_model_split
 from dfilterforge.model_split import ModelInputItemV1
 from dfilterforge.model_split import ModelSplit
+from dfilterforge.model_split import split_artifacts
 from dfilterforge.text_limits import validate_text
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 _SOURCE_REVISION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/+:-]{0,127}")
 _IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 _RESULT_DIR = re.compile(
-    r"(dev|test)-[a-z0-9][a-z0-9.-]{0,31}-[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    r"(dev|test|seenfield|newfield)-[a-z0-9][a-z0-9.-]{0,31}"
+    r"-[0-9]{4}-[0-9]{2}-[0-9]{2}"
 )
 _DEFAULT_TOP_K = 16
 _MAX_TOP_K = 32
@@ -150,6 +152,8 @@ _MODEL_SIDE_FILES: tuple[str, ...] = (
     "src/dfilterforge/answer_schema.py",
     "src/dfilterforge/canonical.py",
     "src/dfilterforge/few_shot.py",
+    "src/dfilterforge/field_cases.jsonl",
+    "src/dfilterforge/field_cases.py",
     "src/dfilterforge/field_catalog.py",
     "src/dfilterforge/field_retrieval.py",
     "src/dfilterforge/generation.py",
@@ -276,10 +280,11 @@ def _split_items(
 ) -> tuple[tuple[ModelInputItemV1, ...], str]:
     """Regenerates the split and keeps the model-visible items of one split.
 
-    The evaluator gold contract and the six captures are written into a
+    The evaluator gold contract and the captures are written into a
     temporary directory that is removed before this function returns, and
-    neither is read. The recorded digest covers the parsed items of both
-    splits rather than the file that held them, because the split writer
+    neither is read. Dev and test are written together, and so are the two
+    field sets. The recorded digest covers the parsed items of every split
+    written rather than the file that held them, because the split writer
     uses platform line endings and a file digest would therefore name the
     same split differently on different hosts.
 
@@ -294,7 +299,7 @@ def _split_items(
         RunError: If the regenerated split has no item of that split.
     """
     with TemporaryDirectory(prefix="dfilterforge-model-split-") as staging:
-        artifacts = generate_model_split(Path(staging))
+        artifacts = split_artifacts(Path(staging), split)
         lines = artifacts.inputs_path.read_text(encoding="utf-8").splitlines()
         parsed = tuple(
             ModelInputItemV1.model_validate_json(line)
@@ -314,6 +319,10 @@ def _retrieved(
 ) -> tuple[CatalogIdentityV1, tuple[FieldRetrievalResultV1, ...]]:
     """Runs one retrieval pass and records the catalog that answered it.
 
+    The items are sent in batches of the retrieval module's item limit, in
+    order. Each item is ranked on its own, so a batch boundary changes no
+    result; a field set's 256 items take two batches.
+
     Args:
         catalog: A frozen ``.sqlite3`` inventory or a ``.gz`` archive of one.
         items: The items whose intents are the retrieval queries.
@@ -330,7 +339,14 @@ def _retrieved(
             FieldRetrievalItemV1(item_id=item.item_id, intent=item.intent)
             for item in items
         )
-        results = retrieve_fields(frozen.sqlite_path, queries, top_k=top_k)
+        size = RetrievalLimits().max_items
+        results = tuple(
+            result
+            for start in range(0, len(queries), size)
+            for result in retrieve_fields(
+                frozen.sqlite_path, queries[start : start + size], top_k=top_k
+            )
+        )
         identity = CatalogIdentityV1(
             file_name=frozen.file_name,
             file_sha256=frozen.file_sha256,
@@ -2308,7 +2324,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--source-revision", type=_source_revision, required=True
     )
     prepare.add_argument("--top-k", type=_top_k, default=_DEFAULT_TOP_K)
-    prepare.add_argument("--split", choices=("dev", "test"), default="dev")
+    prepare.add_argument(
+        "--split",
+        choices=("dev", "test", "seenfield", "newfield"),
+        default="dev",
+    )
     prepare.add_argument(
         "--conditions", nargs="+", choices=_LABELS, default=list(_LABELS)
     )

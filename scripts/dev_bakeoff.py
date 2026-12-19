@@ -149,8 +149,10 @@ TOKEN_BOUND_SLACK = 64
 # run of 2026-09-23 (96, 95, 220 and 186); used only for the spend estimate.
 EST_OUTPUT_TOKENS = {"C1": 100, "C2": 100, "C3": 250, "C4": 200}
 EST_TOKENS_PER_BYTE = 0.25
+# The call step's run id pattern, which a test holds this copy to.
 RESULT_DIR = re.compile(
-    r"(dev|test)-[a-z0-9][a-z0-9.-]{0,31}-[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    r"(dev|test|seenfield|newfield)-[a-z0-9][a-z0-9.-]{0,31}"
+    r"-[0-9]{4}-[0-9]{2}-[0-9]{2}"
 )
 SOURCE_REVISION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/+:-]{0,127}")
 # The call step's own classes (scripts/model_run.py): a refused account or

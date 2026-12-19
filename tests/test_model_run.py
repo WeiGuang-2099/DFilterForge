@@ -476,6 +476,46 @@ def test_prepare_writes_only_the_chosen_conditions(
     ).read_bytes()
 
 
+def test_a_field_set_prepares_its_256_items_in_two_retrieval_batches(
+    catalog: _Catalog, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Retrieval takes at most 128 items a call; a field set holds 256."""
+    batches: list[int] = []
+    wrapped = model_run.retrieve_fields
+
+    def _record(
+        path: Path,
+        items: Sequence[FieldRetrievalItemV1],
+        *,
+        top_k: int = 16,
+    ) -> tuple[FieldRetrievalResultV1, ...]:
+        batches.append(len(items))
+        return wrapped(path, items, top_k=top_k)
+
+    monkeypatch.setattr(model_run, "retrieve_fields", _record)
+    output_dir = tmp_path / "newfield-c4"
+
+    assert (
+        _prepare(
+            catalog.path,
+            output_dir,
+            "--split",
+            "newfield",
+            "--conditions",
+            "C4",
+        )
+        == 0
+    )
+
+    manifest = _manifest(output_dir)
+    assert batches == [128, 128]
+    assert manifest.split == "newfield"
+    assert manifest.item_ids == tuple(
+        f"mei-{number}" for number in range(2501, 2757)
+    )
+    assert len(_batch(output_dir, "C4").prompts) == 256
+
+
 def test_prepare_few_shot_shows_eight_examples_on_each_c4_prompt(
     catalog: _Catalog,
     prepared: Path,
@@ -934,7 +974,7 @@ def test_call_sends_each_prompt_once_and_records_raw_batches(
 ) -> None:
     """One pass answers every prepared prompt exactly once."""
     monkeypatch.setenv(API_KEY_ENV, _API_KEY)
-    monkeypatch.setattr(model_run, "generate_model_split", _no_gold)
+    monkeypatch.setattr(model_run, "split_artifacts", _no_gold)
     monkeypatch.setattr(model_run, "open_frozen_catalog", _no_gold)
     prepare_dir = _workspace(prepared, tmp_path)
     config = tmp_path / "call.json"
@@ -1471,7 +1511,7 @@ def test_call_answers_a_test_prompt_set_the_record_admits(
     )
     prepare_dir = _workspace(held_out_prepared, tmp_path)
     record = _write_record(record_path, other, prepare_dir)
-    monkeypatch.setattr(model_run, "generate_model_split", _no_gold)
+    monkeypatch.setattr(model_run, "split_artifacts", _no_gold)
     monkeypatch.setattr(model_run, "open_frozen_catalog", _no_gold)
     config = tmp_path / "call.json"
 
@@ -2710,7 +2750,7 @@ def test_follow_up_prepares_second_turns_without_network_or_gold(
 ) -> None:
     """Two C4 prompts continue the run's own answers, nothing else is read."""
     monkeypatch.setattr(socket.socket, "connect", _no_sockets)
-    monkeypatch.setattr(model_run, "generate_model_split", _no_gold)
+    monkeypatch.setattr(model_run, "split_artifacts", _no_gold)
     monkeypatch.setattr(model_run, "open_frozen_catalog", _no_gold)
     output = tmp_path / "smoke" / _FOLLOW_UP_ID
     output.parent.mkdir()
@@ -3214,7 +3254,7 @@ def test_each_repair_arm_is_prepared_from_a_plan_without_network_or_gold(
     _rewrite_answers(run_dir, {"mei-0003": _TRUNCATED})
     plan = _write_plan(tmp_path / "plan.json", _plan_document(run_dir))
     monkeypatch.setattr(socket.socket, "connect", _no_sockets)
-    monkeypatch.setattr(model_run, "generate_model_split", _no_gold)
+    monkeypatch.setattr(model_run, "split_artifacts", _no_gold)
     monkeypatch.setattr(model_run, "open_frozen_catalog", _no_gold)
     source = _run_manifest_at(run_dir)
     first = {p.item_id: p for p in _batch(run_dir, "C4").prompts}
@@ -4241,13 +4281,16 @@ _REQUEST_BUILDERS = (
     "few_shot",
 )
 _CLOSURE_STOPS = frozenset({"completions", "errors"})
-# The case tables and the split writer decide every intent a prompt holds.
+# The case tables and the split writer decide every intent a prompt holds;
+# the field sets' requests are data their case module reads.
 _CASE_TABLES = (
+    "field_cases",
     "model_cases",
     "model_dev_cases",
     "model_split",
     "model_test_cases",
 )
+_CASE_DATA = ("field_cases.jsonl",)
 _PACKAGE = "dfilterforge"
 _PACKAGE_DIR = Path(__file__).parents[1] / "src" / _PACKAGE
 
@@ -4301,5 +4344,6 @@ def test_model_side_files_are_the_request_builders_import_closure() -> None:
             f"src/dfilterforge/{name}.py"
             for name in closure | set(_CASE_TABLES)
         ),
+        *(f"src/dfilterforge/{name}" for name in _CASE_DATA),
     }
-    assert len(side_files) == len(set(side_files)) == 14
+    assert len(side_files) == len(set(side_files)) == 16
