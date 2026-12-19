@@ -55,6 +55,7 @@ from dfilterforge.canonical import file_sha256
 from dfilterforge.catalog_runtime import bind_catalog
 from dfilterforge.catalog_runtime import tshark_types
 from dfilterforge.compiler import compile_intent
+from dfilterforge.compiler import CompileError
 from dfilterforge.errors import DFilterForgeError
 from dfilterforge.field_atoms import FIELD_ATOMS
 from dfilterforge.field_cases import FIELD_SPLITS
@@ -64,11 +65,13 @@ from dfilterforge.field_cases import PROBES
 from dfilterforge.field_cases import sample_pair
 from dfilterforge.field_cases import SEEN
 from dfilterforge.field_cases import write_probes
+from dfilterforge.field_catalog import CatalogError
 from dfilterforge.field_catalog import FieldCatalogV1
 from dfilterforge.intent_ir import IntentIrV1
 from dfilterforge.intent_ir import walk_predicates
 from dfilterforge.model_split import model_semantic_cases
 from dfilterforge.mutants import single_site_mutants
+from dfilterforge.runner import RunnerError
 from dfilterforge.runner import TsharkRunner
 from dfilterforge.shortcuts import find_shortcuts
 from dfilterforge.shortcuts import references
@@ -95,6 +98,9 @@ DROP_RULES = tuple(
     "quota compile shortcut seen_key duplicate_key degenerate seen_frames"
     " no_mutant".split()
 )
+# The runner codes of a filter tshark refuses; a mutant with one is passed
+# over, while every other runner failure stops the build.
+_REFUSED = frozenset({"filter_rejected", "filter_unknown_field"})
 _MISMATCH = 1
 _FAILURE = 2
 
@@ -227,7 +233,12 @@ class SetBuild:
     def _mutation(
         self, intent: IntentIrV1, frames: Signature
     ) -> tuple[str, str] | None:
-        """The first single-site mutant that selects other frames."""
+        """The first single-site mutant that selects other frames.
+
+        A mutant that does not compile, or whose filter tshark refuses, has
+        no frames and is passed over. Any other failure, a timeout among
+        them, stops the build, so a loaded host cannot pick another mutant.
+        """
         labeller = self.context.labeller
         mutants = single_site_mutants(intent)
         catalog = bind_catalog(
@@ -236,8 +247,13 @@ class SetBuild:
         for mutant in mutants:
             try:
                 mutant_filter = compile_intent(mutant.intent, catalog)
+            except (CompileError, CatalogError):
+                continue
+            try:
                 selected = labeller.frames(self.context.probes, mutant_filter)
-            except DFilterForgeError:
+            except RunnerError as error:
+                if error.code not in _REFUSED:
+                    raise
                 continue
             if selected != frames:
                 return mutant.edit, mutant_filter
@@ -271,7 +287,7 @@ class SetBuild:
         intent = IntentIrV1(expression=candidate.expression)
         try:
             display_filter = compile_intent(intent, context.catalog)
-        except DFilterForgeError:
+        except (CompileError, CatalogError):
             self.dropped["compile"] += 1
             return
         rule = self._static_rule(candidate)
