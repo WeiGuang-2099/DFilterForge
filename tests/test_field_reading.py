@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import sys
 from types import ModuleType
 from typing import Any
@@ -12,6 +13,7 @@ from typing import Any
 import pytest
 
 from dfilterforge.canonical import canonical_json
+from dfilterforge.errors import DFilterForgeError
 from dfilterforge.field_cases import FIELD_SPLITS
 from dfilterforge.field_cases import load_cases
 from dfilterforge.field_cases import NEW
@@ -24,6 +26,8 @@ from dfilterforge.score_summary import summarize
 _ROOT = Path(__file__).resolve().parents[1]
 _CASES = 12
 _FIRST_ITEM = {SEEN: 2001, NEW: 2501}
+_ROWS = ("base", "s17", "s42", "s2026")
+_PRINT = "vllm-0.21.0-84f508c7"
 
 Exact = set[tuple[int, int]]
 
@@ -64,9 +68,39 @@ def _items(split: str, exact: Exact) -> list[ItemOutcomeV1]:
     ]
 
 
-def _write(results: Path, run: str, items: list[ItemOutcomeV1]) -> None:
-    scored = results / run / "scored"
-    scored.mkdir(parents=True)
+def _sent(row: str) -> dict[str, Any]:
+    """What a row's test pass sent, and so what its field runs must send."""
+    return {
+        "settings": {"model_id": f"model-{row}", "temperature": 0.0},
+        "prices": {"usd_per_million_input": 0.01},
+        "endpoint_host": "server.invalid",
+        "max_attempts": 3,
+        "min_interval_seconds": 1.0,
+    }
+
+
+def _write(
+    results: Path,
+    run: str,
+    row: str,
+    items: list[ItemOutcomeV1],
+    fingerprint: str = _PRINT,
+) -> None:
+    """Publishes one run as its row registers it, and scores it."""
+    published = results / run
+    (published / "completions").mkdir(parents=True)
+    (published / "run_manifest.json").write_text(
+        json.dumps(_sent(row)), "utf-8"
+    )
+    replies = [
+        {"status": "completed", "system_fingerprint": fingerprint}
+        for _ in items
+    ]
+    (published / "completions" / "C4.json").write_text(
+        json.dumps({"completions": replies}), "utf-8"
+    )
+    scored = published / "scored"
+    scored.mkdir()
     (scored / "outcomes.jsonl").write_text(
         "".join(canonical_json(item) + "\n" for item in items), "utf-8"
     )
@@ -89,11 +123,18 @@ def _both(cases: range) -> Exact:
 def _tree(
     tmp_path: Path, rows: dict[str, Exact], new_rows: dict[str, Exact]
 ) -> Path:
-    """Writes the eight runs: set A's rows from ``rows``, B's from the other."""
+    """Writes the eight runs: set A's rows from ``rows``, B's from the other.
+
+    Each row's 2026-10-07 test pass is written too, as the runs must match.
+    """
     results = tmp_path / "results"
+    for row in _ROWS:
+        manifest = results / reading.row_test_pass(row) / "run_manifest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps(_sent(row)), "utf-8")
     for split, exact in ((SEEN, rows), (NEW, new_rows)):
         for row, run in reading.run_ids(split).items():
-            _write(results, run, _items(split, exact[row]))
+            _write(results, run, row, _items(split, exact[row]))
     return results
 
 
@@ -145,7 +186,9 @@ def test_one_seed_against_the_mean_stops_the_reading(tmp_path: Path) -> None:
         assert "reading" not in found["seeds"]["s17"]
 
 
-def test_set_b_is_shown_by_coverage_and_by_field(tmp_path: Path) -> None:
+def test_each_set_is_shown_by_coverage_and_set_b_by_field(
+    tmp_path: Path,
+) -> None:
     every = _both(range(_CASES))
     rows = _rows(set(), every, every, every)
     used: dict[str, int] = {}
@@ -164,7 +207,9 @@ def test_set_b_is_shown_by_coverage_and_by_field(tmp_path: Path) -> None:
     for row in new["fields"].values():
         assert row["mean"]["difference"]["value"] == pytest.approx(1.0)
         assert "reading" not in row["mean"]
-    assert "coverage" not in built["sets"][SEEN]
+    seen: dict[str, Any] = built["sets"][SEEN]
+    assert set(seen["coverage"]) == set(new["coverage"])
+    assert "fields" not in seen
 
 
 def test_rows_that_answer_other_items_are_refused(tmp_path: Path) -> None:
@@ -195,3 +240,75 @@ def test_check_passes_only_on_the_written_reading(tmp_path: Path) -> None:
     assert (missing, written, checked) == (1, 0, 0)
     assert document["sets"][SEEN]["cases"] == _CASES
     assert document["sets"][NEW]["items"] == 2 * _CASES
+
+
+def test_an_r2_pass_answers_for_its_row_but_never_beside_it(
+    tmp_path: Path,
+) -> None:
+    every = _both(range(_CASES))
+    rows = _rows(set(), every, every, every)
+    results = _tree(tmp_path, rows, rows)
+    run = reading.run_ids(SEEN)["s42"]
+    rerun = reading.rerun_id(run)
+    (results / run).rename(results / rerun)
+
+    built = reading.build(results)
+    _write(results, run, "s42", _items(SEEN, every))
+    repeated = reading.main(["--results", str(results)])
+
+    assert rerun == f"seenfield-qwen3-1.7b-sft-s42-r2-{reading.PREPARED}"
+    assert built["sets"][SEEN]["runs"]["s42"] == rerun
+    assert built["sets"][SEEN]["registered_reading"] == "gain"
+    assert repeated == 2
+
+
+def test_a_set_with_a_recorded_lost_row_is_reported_not_run(
+    tmp_path: Path,
+) -> None:
+    every = _both(range(_CASES))
+    rows = _rows(set(), every, every, every)
+    results = _tree(tmp_path, rows, rows)
+    lost = reading.run_ids(NEW)["s17"]
+    shutil.rmtree(results / lost)
+    reason = "no complete pass after its -r2"
+
+    unrecorded = reading.main(["--results", str(results)])
+    record = results / reading.NOT_RUN
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(
+        json.dumps(
+            {"schema_version": "field-not-run/1.0", "runs": {lost: reason}}
+        ),
+        "utf-8",
+    )
+    built = reading.build(results)
+
+    assert unrecorded == 2
+    assert built["sets"][NEW]["registered_reading"] == "not run"
+    assert built["sets"][NEW]["not_run"] == {lost: reason}
+    assert built["sets"][SEEN]["registered_reading"] == "gain"
+    assert built["seen_gain_minus_new_gain"] is None
+
+
+@pytest.mark.parametrize("change", ["another_row", "another_image"])
+def test_a_run_not_sent_as_registered_is_refused(
+    tmp_path: Path, change: str
+) -> None:
+    every = _both(range(_CASES))
+    rows = _rows(set(), every, every, every)
+    results = _tree(tmp_path, rows, rows)
+    run = reading.run_ids(NEW)["s42"]
+    if change == "another_row":
+        # Seed 17's adapter and config, sent under seed 42's run id.
+        (results / run / "run_manifest.json").write_text(
+            json.dumps(_sent("s17")), "utf-8"
+        )
+    else:
+        # The image was rebuilt between two runs of the session.
+        shutil.rmtree(results / run)
+        _write(results, run, "s42", _items(NEW, every), "vllm-0.21.0-feedbeef")
+
+    with pytest.raises(DFilterForgeError) as refused:
+        reading.build(results)
+
+    assert refused.value.code == "not_registered"
