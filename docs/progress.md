@@ -7,10 +7,14 @@ Last updated: 2026-12-19
 Slice 8b, `field-gen`: a test of whether the SFT gain carries to fields
 training never used. The training set holds only the 38 predicates of
 the ready dev and test gold, so no other field appears in the three
-adapters' training data. Two new case sets, registered before any model
-answers them, will put the three-seed SFT mean against the base model
-under C4: one built from the 38 seen predicates in combinations training
-never saw, one from unseen fields only. Nothing is retrained. The
+adapters' training answers; other fields reach their prompts only as
+retrieved candidates. Two generated held-out sets of 128 cases each
+are built and registered (protocol, Field generalization, 2026-12-19):
+`seenfield` composes the 38 seen predicates in ways training never saw,
+and `newfield` uses nine fields no training atom uses. The base model and
+the three SFT adapters answer both on C4 in one self-served session, and
+each set's reading is the three-seed SFT mean minus base under the seed
+guard. Nothing is retrained, and no model has answered a field case. The
 preference stage, registered in PR #52 (below), waits for its first
 sampling session.
 
