@@ -65,7 +65,8 @@ _MAX_PROVIDER_ROUTES = 4
 # The published protocol allows three attempts per item in total, so a run
 # that exceeded it cannot be written or published at all.
 _MAX_ATTEMPTS_PER_ITEM = 3
-_MAX_ITEMS_PER_CONDITION = 128
+# A field generalization set holds 256 items, the test split 112.
+_MAX_ITEMS_PER_CONDITION = 256
 _MAX_INVOCATIONS = 32
 
 _PROVIDER_SLUG_PATTERN = re.compile(r"^[a-z0-9-]{1,64}(/[a-z0-9-]{1,64})?$")
@@ -379,12 +380,13 @@ class FewShotSpecV1(FrozenModel):
 class PrepareManifestV1(FrozenModel):
     """Everything the preparation step fixed before any request was sent.
 
-    ``split`` names either split. What keeps a held-out prompt set from a
-    model is no longer this type but the call step, which answers a test
-    manifest only when the committed record in :mod:`dfilterforge.held_out`
-    admits its exact bytes, and checks that before any client exists. Both
-    item bounds are the per-condition census bound of
-    :class:`ConditionRunV1`; the test split holds 112 items.
+    ``split`` names dev, test or a field generalization set. What keeps a
+    held-out prompt set from a model is no longer this type but the call
+    step, which answers a manifest of any split but dev only when the
+    committed record in :mod:`dfilterforge.held_out` admits its exact
+    bytes, and checks that before any client exists. Both item bounds are
+    the per-condition census bound of :class:`ConditionRunV1`; the test
+    split holds 112 items and each field set 256.
     """
 
     schema_version: Literal["model-prepare/1.0"] = "model-prepare/1.0"
@@ -392,7 +394,7 @@ class PrepareManifestV1(FrozenModel):
     created_at: datetime
     source_revision: str
     source_files: dict[str, str]
-    split: Literal["dev", "test"]
+    split: Literal["dev", "test", "seenfield", "newfield"]
     item_ids: tuple[str, ...] = Field(
         min_length=1, max_length=_MAX_ITEMS_PER_CONDITION
     )

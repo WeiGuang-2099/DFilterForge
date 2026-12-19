@@ -27,6 +27,13 @@ The `Dockerfile` verifies the official Wireshark 4.6.8 source archive against
 its published SHA-256 before building a tshark-only runtime. The CLI container
 runs without a network, Linux capabilities, or root privileges.
 
+tshark is compiled from a fixed Ubuntu image digest and the Ubuntu archive's
+snapshot of 2026-12-10 (`TSHARK_BUILD_IMAGE` and `TSHARK_BUILD_SNAPSHOT` in
+the `Dockerfile`). Leave both alone. Every committed receipt records the
+binary's hash, and Ubuntu's compiler and linker updates of December 2026
+compile another binary from the same source, which `score --check` then
+refuses for every committed run.
+
 ## Three local execution cases
 
 Generate nine deterministic captures using seeds 17, 42, and 2026:
@@ -457,6 +464,41 @@ a commit of their own and pushes on the owner's word. The owner then
 pulls, copies them as above (with `test` in the pattern) and sends the
 nine test arm runs in the same order, with `--max-usd 0.10`. If the
 session ends first, the test arms run in a later session.
+
+### Field generalization rows
+
+The note's Field generalization rows register these eight runs, the
+base row and the three SFT adapters on each field set; its Rules hold.
+First, with no key and no GPU, copy each run's prompt set to where the
+call step reads it:
+
+```powershell
+foreach ($id in (Get-ChildItem docs/results -Directory | Where-Object { $_.Name -match '^(seenfield|newfield)-qwen3-1\.7b(-sft-s[0-9]+)?-2026-12-19$' }).Name) { New-Item -ItemType Directory -Force "artifacts/model-eval/$id" | Out-Null; Copy-Item "docs/results/$id/prepare.json", "docs/results/$id/prepared" "artifacts/model-eval/$id" -Recurse -Force }
+```
+
+Then open a session as above, its keyless check covering all eight
+calls, and wait until `$m.data.id` lists `Qwen/Qwen3-1.7B` and the three
+adapters. The base row answers set A first (paid):
+
+```powershell
+uv run --frozen python scripts/model_run.py call --prepare-dir artifacts/model-eval/seenfield-qwen3-1.7b-2026-12-19 --run-id seenfield-qwen3-1.7b-2026-12-19 --config artifacts/modal/qwen3-1.7b.json --max-usd 0.10 --source-revision (git rev-parse --short HEAD) --gate-first --max-attempts 3 --min-interval-seconds 1.0
+```
+
+When it is complete, check the gate before any other call: every answer
+must carry the session's fingerprint, `vllm-0.21.0-84f508c7` on the
+image of 2026-10-08, and none may hold a think block; `$m.data.id` must
+still list the three adapters. This reads no score:
+
+```powershell
+uv run --frozen python -c "import collections, json, sys; c = [x for x in json.load(open(sys.argv[1], encoding='utf-8'))['completions'] if x['status'] == 'completed']; print(collections.Counter(x.get('system_fingerprint') for x in c), sum('<think>' in (x.get('response_text') or '') for x in c), 'think blocks')" artifacts/model-eval/seenfield-qwen3-1.7b-2026-12-19/runs/seenfield-qwen3-1.7b-2026-12-19/completions/C4.json
+```
+
+The other seven calls follow in the note's order, the base row on
+`newfield`, then seeds 17, 42 and 2026, each on `seenfield` and then
+`newfield`, with each run's id, prepare directory and config (as under
+Adapters) and the same cap. Exit 1 with `stop_reason`
+`transient_failure`: wake the server, then the same command with
+`--resume`. Publish and score each complete run as under Base model.
 
 ## Judge study
 

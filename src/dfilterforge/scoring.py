@@ -58,9 +58,9 @@ from dfilterforge.live import evaluate_live
 from dfilterforge.live import LiveEnvironmentV1
 from dfilterforge.live import packet_set_hash
 from dfilterforge.model_cases import ModelNonReadyCaseV1
-from dfilterforge.model_split import generate_model_split
 from dfilterforge.model_split import GoldCase
 from dfilterforge.model_split import ModelGoldCaseV1
+from dfilterforge.model_split import split_artifacts
 from dfilterforge.run_store import check_manifest
 from dfilterforge.run_store import check_prepare
 from dfilterforge.run_store import check_prompts
@@ -867,7 +867,7 @@ def score_run(
                 )
             )
         )
-        artifacts = generate_model_split(base)
+        artifacts = split_artifacts(base, split)
         routes, selected, non_ready = selected_cases(
             prompts, artifacts.gold, split
         )

@@ -325,7 +325,8 @@ class SemanticSpecV1(FrozenModel):
     split: str
     provenance: str
     license: str
-    review_status: Literal["double-reviewed", "reviewed"]
+    # A generated case is labelled by tshark, not by a reviewer.
+    review_status: Literal["double-reviewed", "reviewed", "generated"]
 
     @model_validator(mode="after")
     def validate_probe_ids(self) -> "SemanticSpecV1":

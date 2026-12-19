@@ -1,21 +1,22 @@
 # Implementation Progress
 
-Last updated: 2026-12-10
+Last updated: 2026-12-19
 
 ## Current slice
 
-Slice 8, `dpo-prereg`: the dated preregistration of the preference
-stage (verifier-labelled DPO and a continued-SFT control, three seeds
-each, and the GRPO gate), merged before any preference-stage request.
-The owner ruled every open choice on 2026-12-10, and a free CPU dry run
-of the training-data builder fixed the pool's rule and budget
-([`pool-v1`](decisions/evidence/pool-v1/dry-run.json)). The branch holds
-the [registration](decisions/preference-stage.md) and the [power
-evidence](decisions/evidence/dpo-power.json) and waits on the owner's
-read-through. The sampling after it is the stage's first Modal session,
-under the USD 20 monthly usage limit the owner sets before it. Slice 7
-ended with PR #50; PR #51 reworded the Modal network notes and the
-README's registration claims (below).
+Slice 8b, `field-gen`: a test of whether the SFT gain carries to fields
+training never used. The training set holds only the 38 predicates of
+the ready dev and test gold, so no other field appears in the three
+adapters' training answers; other fields reach their prompts only as
+retrieved candidates. Two generated held-out sets of 128 cases each
+are built and registered (protocol, Field generalization, 2026-12-19):
+`seenfield` composes the 38 seen predicates in ways training never saw,
+and `newfield` uses nine fields no training atom uses. The base model and
+the three SFT adapters answer both on C4 in one self-served session, and
+each set's reading is the three-seed SFT mean minus base under the seed
+guard. Nothing is retrained, and no model has answered a field case. The
+preference stage, registered in PR #52 (below), waits for its first
+sampling session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2878,6 +2879,25 @@ published number changed. The PR was merged two minutes after opening;
 hosted CI, which finished later, passed on the PR and on main, and the
 Pages deploy succeeded.
 
+## PR #52 merged: 2026-12-10
+
+PR #52 merged `dpo-prereg` into `main` as 2bc6399, before any
+preference-stage request. It registers the preference stage: the
+protocol's Preference stage section and four dated amendments, the
+[decision note](decisions/preference-stage.md) with the owner's rulings
+R1 to R11, and the self-served note's Preference stage rows. The primary
+reading, the three-seed mean of DPO minus a continued-SFT control on
+test C4, gained a seed guard, because two seeds of one recipe already
+read as a gain: on the published outcomes, seed 2026 minus seed 17 is
+0.138 [0.025, 0.250] with 14 discordant cases
+([power](decisions/evidence/dpo-power.json), post hoc). A free CPU dry
+run fixed the preference pool at candidates 2,400 to 8,399 of the
+training sampler ([pool-v1](decisions/evidence/pool-v1/dry-run.json)),
+and `docs/usage.md` sets a USD 20 monthly Modal usage limit. No
+published number changed. The PR was merged within a minute of opening;
+hosted CI, which finished later, passed on the PR and on main, and the
+Pages deploy succeeded.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -2904,9 +2924,10 @@ where an item says it is the maintainer's order.
    brought Modal's total to USD 5.16, and the schema and few-shot rows
    and the adapters' repair round (PRs #48 to #50) to USD 6.32 ([Measured
    in the self-served note](decisions/self-served-runs.md#measured)).
-4. Done: the training data and QLoRA-SFT, three seeds. Next:
-   verifier-labelled DPO and a continued-SFT control, three seeds each,
-   and the GRPO gate measured, all registered before any sampling.
+4. Done: the training data and QLoRA-SFT, three seeds, and the
+   registration of verifier-labelled DPO and a continued-SFT control,
+   three seeds each, and the GRPO gate (PR #52), before any sampling.
+   Next: the sampling, the training and the readings it registers.
 
 ## Blocked or unverified
 

@@ -8,12 +8,18 @@ and the non-ready table of :mod:`dfilterforge.model_cases`. Each probe copy
 ends in a tail of witness packets that separate near-miss filters the
 recipes alone cannot. Evaluator gold is written separately from model
 inputs.
+
+The field generalization sets, ``seenfield`` and ``newfield``, are written
+by :func:`generate_field_split` from the committed cases of
+:mod:`dfilterforge.field_cases`, apart from dev and test, so nothing dev or
+test publishes changes with them; :func:`split_artifacts` picks the writer
+a split needs.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 import hashlib
 import json
@@ -28,6 +34,16 @@ from dfilterforge.benchmark import BenchmarkProbe
 from dfilterforge.benchmark import generate_benchmark
 from dfilterforge.evaluation import ProbeExpectationV1
 from dfilterforge.evaluation import SemanticSpecV1
+from dfilterforge.field_cases import FIELD_SPLITS
+from dfilterforge.field_cases import FieldCase
+from dfilterforge.field_cases import FieldCaseError
+from dfilterforge.field_cases import FieldSplit
+from dfilterforge.field_cases import load_cases
+from dfilterforge.field_cases import load_manifest
+from dfilterforge.field_cases import NEW
+from dfilterforge.field_cases import PROBE_IDS
+from dfilterforge.field_cases import SEEN
+from dfilterforge.field_cases import write_probes
 from dfilterforge.intent_ir import FrozenModel
 from dfilterforge.model_cases import model_non_ready_cases
 from dfilterforge.model_cases import ModelNonReadyCase
@@ -39,11 +55,13 @@ from dfilterforge.mutants import MutantWaiver
 from dfilterforge.witnesses import append_witnesses
 from dfilterforge.witnesses import WITNESS_NAMES
 
-ModelSplit = Literal["dev", "test"]
+ModelSplit = Literal["dev", "test", "seenfield", "newfield"]
 
 _CAPTURE_IDS: dict[ModelSplit, tuple[str, ...]] = {
     "dev": ("semantic-11", "semantic-17", "semantic-23"),
     "test": ("semantic-31", "semantic-37", "semantic-43"),
+    "seenfield": PROBE_IDS,
+    "newfield": PROBE_IDS,
 }
 _USER_ASSUMPTIONS = (
     "Interpret the request at packet scope over complete Ethernet/IPv4 "
@@ -73,6 +91,11 @@ _ITEM_BLOCKS: dict[tuple[ModelSplit, bool], int] = {
     ("test", True): 1001,
     ("test", False): 1501,
 }
+# The field sets' blocks follow; every field case is ready.
+_FIELD_BLOCKS: dict[tuple[ModelSplit, bool], int] = {
+    (SEEN, True): 2001,
+    (NEW, True): 2501,
+}
 _BLOCK_ITEMS = 500
 _PROVENANCE = (
     "Model evaluation cases authored as held-out compositions over the same "
@@ -85,6 +108,18 @@ _PROVENANCE = (
     "unseen-recipe or unseen-protocol split. Labels are authored from recipe "
     "and witness membership rather than inferred from display filters, and "
     "scripts/probe_adequacy.py checks them with tshark on all six probes."
+)
+_FIELD_ATOMS: dict[FieldSplit, str] = {
+    SEEN: "the training atoms of dfilterforge.train_atoms",
+    NEW: "the unseen-field atoms of dfilterforge.field_atoms",
+}
+_FIELD_PROVENANCE = (
+    "Field generalization case built by scripts/field_data.py: a "
+    "composition the training grammar of dfilterforge.train_combos drew from "
+    "{atoms}, labelled by pinned tshark on the field probes {probes}: the "
+    "benchmark recipes and the 33 witness packets of dfilterforge.witnesses "
+    "on seeds no other probe uses. The labels are the frames the reference "
+    "filter selects there, not authored apart from it."
 )
 
 
@@ -110,7 +145,7 @@ class ModelGoldCaseV1(FrozenModel):
         if self.spec.task_id != self.case_id:
             raise ValueError("gold case_id must match spec.task_id")
         if self.spec.split not in _CAPTURE_IDS:
-            raise ValueError("gold specifications must use dev or test split")
+            raise ValueError("gold specifications must use a model split")
         expected_probe_ids = _CAPTURE_IDS[self.spec.split]
         if tuple(probe.probe_id for probe in self.spec.probes) != (
             expected_probe_ids
@@ -264,7 +299,7 @@ def _copy_selected_probes(output_dir: Path) -> tuple[BenchmarkProbe, ...]:
 
 
 def _build_gold_case(
-    case: ModelSemanticCase, probes: dict[str, BenchmarkProbe]
+    case: ModelSemanticCase | FieldCase, probes: dict[str, BenchmarkProbe]
 ) -> ModelGoldCaseV1:
     expectations: list[ProbeExpectationV1] = []
     for probe_id in _CAPTURE_IDS[case.split]:
@@ -277,6 +312,13 @@ def _build_gold_case(
                 expected_frames=case.labels(probe),
             )
         )
+    review: Literal["generated", "reviewed"] = "reviewed"
+    provenance = _PROVENANCE
+    if isinstance(case, FieldCase):
+        review = "generated"
+        provenance = _FIELD_PROVENANCE.format(
+            atoms=_FIELD_ATOMS[case.split], probes="/".join(PROBE_IDS)
+        )
     spec = SemanticSpecV1(
         task_id=case.case_id,
         intent=case.paraphrases[0],
@@ -285,9 +327,9 @@ def _build_gold_case(
         reference_filter=case.reference_filter,
         probes=tuple(expectations),
         split=case.split,
-        provenance=_PROVENANCE,
+        provenance=provenance,
         license="MIT",
-        review_status="reviewed",
+        review_status=review,
     )
     return ModelGoldCaseV1(
         case_id=case.case_id,
@@ -297,14 +339,17 @@ def _build_gold_case(
 
 
 def _numbered_items(
-    cases: Sequence[ModelSemanticCase],
+    cases: Sequence[ModelSemanticCase | FieldCase],
     non_ready: Sequence[ModelNonReadyCase],
+    blocks: Mapping[tuple[ModelSplit, bool], int],
 ) -> tuple[list[ModelInputItemV1], dict[str, str]]:
     """Numbers every request in its block and routes it to its case.
 
     Args:
-        cases: The ready cases, dev first.
+        cases: The ready cases, in block order.
         non_ready: The non-ready cases.
+        blocks: The first item number of each split's ready and non-ready
+            block, in the order the blocks are written.
 
     Returns:
         The model items in block order and the item-to-case routing.
@@ -314,7 +359,7 @@ def _numbered_items(
     """
     inputs: list[ModelInputItemV1] = []
     routes: dict[str, str] = {}
-    for (split, ready), first in _ITEM_BLOCKS.items():
+    for (split, ready), first in blocks.items():
         block = [
             case
             for case in (cases if ready else non_ready)
@@ -360,12 +405,22 @@ def generate_model_split(output_dir: Path) -> ModelSplitArtifacts:
     probes_by_id = {probe.probe_id: probe for probe in capture_probes}
     cases = model_semantic_cases()
     non_ready = model_non_ready_cases()
-    inputs, routes = _numbered_items(cases, non_ready)
+    inputs, routes = _numbered_items(cases, non_ready, _ITEM_BLOCKS)
     gold = ModelGoldV1(
         cases=tuple(_build_gold_case(case, probes_by_id) for case in cases),
         non_ready=tuple(case.gold() for case in non_ready),
         item_to_case=routes,
     )
+    return _write_split(output_dir, inputs, gold, capture_probes)
+
+
+def _write_split(
+    output_dir: Path,
+    inputs: Sequence[ModelInputItemV1],
+    gold: ModelGoldV1,
+    capture_probes: tuple[BenchmarkProbe, ...],
+) -> ModelSplitArtifacts:
+    """Writes the model inputs and the gold beside the captures."""
     inputs_path = output_dir / "model_inputs.jsonl"
     encoded_inputs = "".join(
         json.dumps(item.model_dump(mode="json"), sort_keys=True) + "\n"
@@ -384,3 +439,57 @@ def generate_model_split(output_dir: Path) -> ModelSplitArtifacts:
         capture_paths=tuple(probe.capture_path for probe in capture_probes),
         probes=capture_probes,
     )
+
+
+def generate_field_split(output_dir: Path) -> ModelSplitArtifacts:
+    """Writes the field sets' model inputs, evaluator gold and three probes.
+
+    Both sets are written, set A's items numbered from 2001 and set B's
+    from 2501, each case's two requests in turn. The regenerated probes
+    must be the bytes the cases were labelled on.
+
+    Args:
+        output_dir: Destination for the two contracts and the probes.
+
+    Returns:
+        The validated in-memory contracts and their generated paths.
+
+    Raises:
+        FieldCaseError: If the committed cases are unusable or a probe is
+            not the one the build recorded.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    recorded = {
+        probe.probe_id: probe.capture_sha256 for probe in load_manifest().probes
+    }
+    capture_probes = write_probes(output_dir / "captures")
+    for probe in capture_probes:
+        digest = hashlib.sha256(probe.capture_path.read_bytes()).hexdigest()
+        if recorded.get(probe.probe_id) != digest:
+            raise FieldCaseError(
+                "field_probe_drift",
+                f"{probe.probe_id} is not the capture the cases were built on",
+            )
+    probes_by_id = {probe.probe_id: probe for probe in capture_probes}
+    cases = load_cases()
+    inputs, routes = _numbered_items(cases, (), _FIELD_BLOCKS)
+    gold = ModelGoldV1(
+        cases=tuple(_build_gold_case(case, probes_by_id) for case in cases),
+        item_to_case=routes,
+    )
+    return _write_split(output_dir, inputs, gold, capture_probes)
+
+
+def split_artifacts(output_dir: Path, split: str) -> ModelSplitArtifacts:
+    """Writes the split a pass names: the field sets, or dev and test.
+
+    Args:
+        output_dir: Destination for the contracts and the captures.
+        split: The split the prompts or the prepare name.
+
+    Returns:
+        The field sets' artifacts for a field split, else dev and test's.
+    """
+    if split in FIELD_SPLITS:
+        return generate_field_split(output_dir)
+    return generate_model_split(output_dir)

@@ -58,6 +58,13 @@ the record in a commit that says why. Frozen on 2026-09-26 at `7590e4d`;
 digest prefixes: prepare `206599bb67e1`, inputs `9b1e8a83d775`, gold and routing
 `9d10fff42212`, gold hash `a9632daadafe`, feedback labels `c0b30949787e`.
 
+Amended 2026-12-19, before any request it governs: two generated held-out
+splits, `seenfield` and `newfield`, are defined under Field generalization.
+Their items are numbered from mei-2001 and mei-2501, and they are written
+apart from dev and test, so no dev or test item, gold case or digest above
+changes. Like a test prepare, each of their prepares is called only once
+the record admits it.
+
 ## Metrics (per condition, per model)
 
 Every item has exactly one outcome: `provider_failed` (including a provider
@@ -914,6 +921,56 @@ number this section names. CI rebuilds its outputs from the committed
 labels with `--check` and labels a seeded subsample of the samples again
 with tshark; where that code and this text differ, this text holds. No
 mean is quoted before all six test passes are scored.
+
+## Field generalization
+
+Registered 2026-12-19, before any field-set request. The
+[field-generalization note](decisions/field-generalization.md), part of
+this protocol, holds the owner's rulings of that day, how the two sets
+were built, and their limits; the [self-served
+note](decisions/self-served-runs.md), Field generalization rows, holds the
+eight runs' ids and session rules. When it was written every test score in
+the repository was public and no model had answered a field case.
+
+The SFT training set's answers use only the 38 predicates of the ready
+dev and test gold, on 22 fields; other fields reach its prompts only as
+retrieved candidates. Two generated held-out splits ask whether the SFT
+gain carries beyond them. `seenfield`, set A, composes those 38
+predicates in ways training never saw: no canonical key among the
+training sampler's first 8,400 candidates or the ready dev and test gold,
+and no selection, on the train probes, of the frames of a training row or
+of a ready dev or test gold. `newfield`, set B, composes 18 predicates on
+nine fields no training atom uses. Each set holds 128 cases, 64 of two
+predicates and 64 of three, drawn by the training grammar and labelled by
+pinned tshark on three probes of their own, seeds 7101 to 7103, each a
+benchmark capture followed by the witness tail. A case has two requests
+and so two items. Its labels are the frames its reference filter selects
+on the probes, so its gold is marked `generated`, not reviewed.
+`src/dfilterforge/field_cases.jsonl` holds the cases, and
+`scripts/field_data.py` rebuilds it byte for byte.
+
+The base model and the SFT adapters of seeds 17, 42 and 2026 answer each
+set's 256 C4 prompts from one admitted prepare per set. Each set's reading
+is the three-seed mean of SFT minus base on C4 strong exact, paired by
+case, with the SFT headline's estimator (Training rules, amended
+2026-10-18), under the preference stage's rule and seed guard (Preference
+stage): a gain or a loss only if its interval excludes 0, at least 10
+cases are discordant and no seed's own difference has the sign opposite
+to the mean's, a difference of 0 not opposite; "seeds disagree, no
+conclusion" if only the guard fails; otherwise inconclusive. Each seed's
+difference is shown and enters only through the guard. Everything else
+describes and is never read: A's mean gain minus B's, a point since the
+sets share no case; each row's rate; each set by retrieval coverage; and
+set B by field. Neither set is compared with the
+hand-written test split or the SFT headline. `scripts/field_reading.py`,
+committed before the first field-set request, computes every number this
+section names. A row answers through its registered run or that run's
+`-r2` re-run, never both; a row with neither leaves its set's reading
+reported not run, its reason recorded in
+`docs/results/field-v1/not-run.json`. The reading refuses a run not sent
+with its row's registered settings, prices, host and call options, and
+runs answered on more than one image. A null result is published as measured, and no case,
+wording, prompt or rule changes after the first field-set request.
 
 ## Claim boundary
 

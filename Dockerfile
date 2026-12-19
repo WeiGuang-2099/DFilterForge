@@ -2,15 +2,29 @@
 
 ARG UBUNTU_IMAGE=ubuntu:24.04
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.9.28
+# Every receipt records the tshark binary's hash, and a newer compiler or
+# linker builds another binary from the same source. So tshark's build
+# keeps the Ubuntu image and archive it was compiled from on 2026-12-10.
+ARG TSHARK_BUILD_IMAGE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+ARG TSHARK_BUILD_SNAPSHOT=20261210T120000Z
 
-FROM ${UBUNTU_IMAGE} AS tshark-build
+FROM ${TSHARK_BUILD_IMAGE} AS tshark-build
 
+ARG TSHARK_BUILD_SNAPSHOT
 ARG WIRESHARK_VERSION=4.6.8
 ARG WIRESHARK_SHA256=c0f1ccf217bc0d3b51a9c03ea178b0f7df682e475da26a2d21cd4a1bdd9579d0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# The snapshot service answers only over HTTPS, so the certificates come
+# first, from the current archive; they take no part in the compile. The
+# current lists are then dropped, so every other package is the snapshot's.
 RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && echo "APT::Snapshot \"${TSHARK_BUILD_SNAPSHOT}\";" \
+        > /etc/apt/apt.conf.d/50snapshot \
+    && apt-get update \
     && apt-get install --yes --no-install-recommends \
         bison \
         build-essential \
