@@ -8,6 +8,10 @@ nested group holds plain predicates. A seeded share of the candidates
 becomes a needs_clarification target: one atom's wording is replaced by the
 wording that leaves its slot open, as the dev and test non-ready gold does
 with a status and its missing slots. Nothing here reads evaluator gold.
+
+:func:`sample_expression` draws a composition from any atom table, so the
+field generalization sets reuse this grammar on their own atoms; the
+training sampler passes the training table and draws exactly as before.
 """
 
 from __future__ import annotations
@@ -140,7 +144,11 @@ def _negatable(atom: Atom) -> bool:
 
 
 def _build(
-    shape: Shape, rng: random.Random, used: list[Atom], negated: bool = False
+    shape: Shape,
+    rng: random.Random,
+    used: list[Atom],
+    atoms: Sequence[Atom],
+    negated: bool = False,
 ) -> Expression:
     """Builds ``shape`` from atoms on unused fields, appending each to ``used``.
 
@@ -152,7 +160,7 @@ def _build(
         atom = rng.choice(
             [
                 atom
-                for atom in ATOMS
+                for atom in atoms
                 if atom.predicate.field not in fields
                 and (_negatable(atom) or not negated)
             ]
@@ -163,11 +171,33 @@ def _build(
         return atom.predicate
     kind, *parts = shape
     children = tuple(
-        _build(part, rng, used, negated or kind == "not") for part in parts
+        _build(part, rng, used, atoms, negated or kind == "not")
+        for part in parts
     )
     if kind == "not":
         return Not(child=children[0])
     return (All if kind == "all" else AnyOf)(children=children)
+
+
+def sample_expression(
+    rng: random.Random, atoms: Sequence[Atom]
+) -> tuple[Expression, list[Atom]]:
+    """Draws a predicate count, a shape and its atoms from ``atoms``.
+
+    Args:
+        rng: The candidate's own generator; this consumes its first draws.
+        atoms: The atom table to draw from.
+
+    Returns:
+        The composition, in request order, and the atoms it used, in the
+        order they were drawn.
+    """
+    count = rng.choices((1, 2, 3), weights=PREDICATE_WEIGHTS)[0]
+    shapes = [shape for shape, _ in SHAPES[count]]
+    weights = [weight for _, weight in SHAPES[count]]
+    used: list[Atom] = []
+    expression = _build(rng.choices(shapes, weights)[0], rng, used, atoms)
+    return expression, used
 
 
 def _join(parts: list[str], word: str) -> str:
@@ -223,11 +253,7 @@ def sample_combo(seed: int, index: int) -> TrainCombo:
         target.
     """
     rng = random.Random(f"train-combos/{seed}/{index}")
-    count = rng.choices((1, 2, 3), weights=PREDICATE_WEIGHTS)[0]
-    shapes = [shape for shape, _ in SHAPES[count]]
-    weights = [weight for _, weight in SHAPES[count]]
-    atoms: list[Atom] = []
-    expression = _build(rng.choices(shapes, weights)[0], rng, atoms)
+    expression, atoms = sample_expression(rng, ATOMS)
     wording = {atom.predicate: rng.choice(atom.wordings) for atom in atoms}
     frame = rng.choice(FRAMES)
     vague = [atom for atom in atoms if atom.slot is not None]
