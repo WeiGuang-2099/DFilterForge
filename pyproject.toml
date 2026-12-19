@@ -55,6 +55,7 @@ include = [
   "scripts/dpo_power.py",
   "scripts/export_web_data.py",
   "scripts/export_web_evidence.py",
+  "scripts/field_data.py",
   "scripts/judge_study.py",
   "scripts/model_run.py",
   "scripts/probe_adequacy.py",
@@ -171,6 +172,8 @@ forbidden_modules = [
   "dfilterforge.benchmark",
   "dfilterforge.counterexample",
   "dfilterforge.evaluation",
+  "dfilterforge.field_atoms",
+  "dfilterforge.field_cases",
   "dfilterforge.fixtures",
   "dfilterforge.judge",
   "dfilterforge.model_cases",
@@ -186,6 +189,8 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+# The field sets' modules are here too: no field of set B may reach a
+# training composition.
 name = "The training grammar never reads evaluator gold"
 type = "forbidden"
 source_modules = [
@@ -195,6 +200,8 @@ source_modules = [
 forbidden_modules = [
   "dfilterforge.benchmark",
   "dfilterforge.evaluation",
+  "dfilterforge.field_atoms",
+  "dfilterforge.field_cases",
   "dfilterforge.fixtures",
   "dfilterforge.model_cases",
   "dfilterforge.model_dev_cases",
