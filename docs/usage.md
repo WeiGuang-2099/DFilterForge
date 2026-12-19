@@ -27,6 +27,13 @@ The `Dockerfile` verifies the official Wireshark 4.6.8 source archive against
 its published SHA-256 before building a tshark-only runtime. The CLI container
 runs without a network, Linux capabilities, or root privileges.
 
+tshark is compiled from a fixed Ubuntu image digest and the Ubuntu archive's
+snapshot of 2026-12-10 (`TSHARK_BUILD_IMAGE` and `TSHARK_BUILD_SNAPSHOT` in
+the `Dockerfile`). Leave both alone. Every committed receipt records the
+binary's hash, and Ubuntu's compiler and linker updates of December 2026
+compile another binary from the same source, which `score --check` then
+refuses for every committed run.
+
 ## Three local execution cases
 
 Generate nine deterministic captures using seeds 17, 42, and 2026:
