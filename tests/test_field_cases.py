@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator
+import gzip
 import importlib.util
 import json
 from pathlib import Path
@@ -137,6 +138,51 @@ def test_no_training_atom_row_or_gold_uses_an_unseen_field() -> None:
     assert not unseen & trained
     assert row_fields and not unseen & row_fields
     assert not unseen & gold_fields
+
+
+# How many SFT prompts list each unseen field among their retrieved
+# candidates, and how many list at least one, as the field-generalization
+# note's Limits give them.
+_LISTED_IN_SFT_PROMPTS = {
+    "dns.flags": 20,
+    "ip.len": 6,
+    "mdns": 122,
+    "tcp.flags": 66,
+    "udp.length": 42,
+    "udp.port": 644,
+}
+_SFT_PROMPTS_LISTING_ONE = 799
+
+
+def test_unseen_fields_reach_sft_prompts_only_as_unused_candidates() -> None:
+    unseen = {atom.predicate.field for atom in FIELD_ATOMS}
+    listed: Counter[str] = Counter()
+    prompts = 0
+    answered: set[str] = set()
+    path = _ROOT / "data" / "train" / "v1" / "sft.jsonl.gz"
+    with gzip.open(path, "rt", encoding="utf-8") as rows:
+        for line in rows:
+            row = json.loads(line)
+            request = json.loads(
+                row["messages"][1]["content"].removeprefix("INPUT_JSON\n")
+            )
+            names = unseen & {
+                field["abbreviation"] for field in request["retrieved_fields"]
+            }
+            listed.update(names)
+            prompts += bool(names)
+            target = json.loads(row["completion"])["intent_ir"]
+            if target is not None:
+                answered |= {
+                    p.field
+                    for _, p in walk_predicates(
+                        IntentIrV1.model_validate(target).expression
+                    )
+                }
+
+    assert dict(listed) == _LISTED_IN_SFT_PROMPTS
+    assert prompts == _SFT_PROMPTS_LISTING_ONE
+    assert answered and not unseen & answered
 
 
 def test_committed_sets_fill_their_quotas_from_their_own_atoms() -> None:
