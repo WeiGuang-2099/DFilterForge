@@ -13,11 +13,15 @@ registered (protocol, Field generalization, 2026-12-19; PR #53, below):
 `seenfield` composes the 38 seen predicates in ways training never saw,
 and `newfield` uses nine fields no training atom uses. The base model and
 the three SFT adapters answered both on C4 in one self-served session on
-2026-12-19, and all eight runs are complete. This branch publishes and
-scores them; each set's reading, the three-seed SFT mean minus base under
-the seed guard, is not computed yet. Nothing is retrained. The preference
-stage, registered in PR #52 (below), waits for its first sampling
-session.
+2026-12-19. All eight runs are complete, and this branch publishes and
+scores them. By the registered rule both sets read as a gain of the
+three-seed SFT mean over base, C4 strong exact paired by case: on
+`seenfield` 0.988 against 0.039, +0.949 [0.922, 0.973], with 128 cases
+better and none worse; on `newfield` 0.132 against 0.039, +0.092 [0.051,
+0.133], with 37 better and 7 worse ([reading](results/field-v1/reading.json),
+[note](decisions/field-generalization.md#result-2026-12-22)). Nothing was
+retrained. The preference stage, registered in PR #52 (below), waits for
+its first sampling session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 

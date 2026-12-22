@@ -500,6 +500,15 @@ Adapters) and the same cap. Exit 1 with `stop_reason`
 `transient_failure`: wake the server, then the same command with
 `--resume`. Publish and score each complete run as under Base model.
 
+Once all eight are scored, write each set's reading to
+`docs/results/field-v1/reading.json`, then rebuild it and compare it byte
+for byte, as CI does:
+
+```powershell
+uv run --frozen python scripts/field_reading.py
+uv run --frozen python scripts/field_reading.py --check
+```
+
 ## Judge study
 
 The [judge note](decisions/judge-study.md) registers the study and its

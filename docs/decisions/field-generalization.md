@@ -169,6 +169,70 @@ One session: base, then seeds 17, 42 and 2026, each answering A and then
 B. The gate after base's pass on A and the image rule are in the
 self-served note.
 
+## Result, 2026-12-22
+
+Each row answered both sets through its registered run, and all eight are
+complete, so both sets are read. The two tables quote
+[`reading.json`](../results/field-v1/reading.json), which
+`scripts/field_reading.py` wrote.
+
+| C4 strong exact [95% case bootstrap] | Set A, `seenfield` | Set B, `newfield` |
+| --- | --- | --- |
+| **Registered reading** | **gain** | **gain** |
+| SFT mean minus base | +0.949 [0.922, 0.973] | +0.092 [0.051, 0.133] |
+| Cases better / worse | 128 / 0 | 37 / 7 |
+| Seed 17 minus base | +0.945 [0.914, 0.973] | +0.125 [0.074, 0.172] |
+| Seed 42 minus base | +0.949 [0.922, 0.973] | +0.078 [0.035, 0.121] |
+| Seed 2026 minus base | +0.953 [0.926, 0.977] | +0.074 [0.027, 0.121] |
+| Base | 0.039 [0.016, 0.066] | 0.039 [0.016, 0.063] |
+| SFT, mean of three seeds | 0.988 [0.979, 0.996] | 0.132 [0.094, 0.169] |
+| SFT seed 17 | 0.984 [0.965, 1.000] | 0.164 [0.117, 0.207] |
+| SFT seed 42 | 0.988 [0.973, 1.000] | 0.117 [0.078, 0.156] |
+| SFT seed 2026 | 0.992 [0.980, 1.000] | 0.113 [0.070, 0.160] |
+
+Both sets read as a gain, and the seed guard changes neither: no seed's
+difference is below 0. The rest of this section describes and is not read.
+
+A's mean gain minus B's is 0.857. By retrieval coverage, and set B by
+field, where an item counts under each field its case uses:
+
+| Split | Items | Base | SFT mean | Mean minus base | Cases better / worse |
+| --- | ---: | ---: | ---: | --- | ---: |
+| A, every gold field retrieved | 108 | 0.093 | 0.991 | +0.898 [0.835, 0.950] | 68 / 0 |
+| A, a gold field not retrieved | 148 | 0.000 | 0.986 | +0.986 [0.972, 0.998] | 94 / 0 |
+| B, every gold field retrieved | 145 | 0.069 | 0.182 | +0.113 [0.042, 0.184] | 27 / 7 |
+| B, a gold field not retrieved | 111 | 0.000 | 0.066 | +0.066 [0.029, 0.113] | 11 / 0 |
+| B, `ip.len` | 86 | 0.047 | 0.279 | +0.233 [0.143, 0.325] | 24 / 2 |
+| B, `tcp.flags.push` | 74 | 0.068 | 0.189 | +0.122 [0.035, 0.215] | 14 / 3 |
+| B, `frame.len` | 80 | 0.038 | 0.154 | +0.117 [0.039, 0.196] | 14 / 2 |
+| B, `udp.port` | 68 | 0.044 | 0.142 | +0.098 [0.000, 0.192] | 10 / 3 |
+| B, `tcp.flags` | 124 | 0.016 | 0.089 | +0.073 [0.030, 0.122] | 14 / 1 |
+| B, `dns.flags` | 82 | 0.000 | 0.053 | +0.053 [0.015, 0.103] | 7 / 0 |
+| B, `mdns` | 34 | 0.029 | 0.078 | +0.049 [-0.026, 0.130] | 4 / 1 |
+| B, `data` | 28 | 0.000 | 0.048 | +0.048 [0.000, 0.103] | 3 / 0 |
+| B, `udp.length` | 64 | 0.063 | 0.005 | -0.057 [-0.121, -0.005] | 1 / 4 |
+
+Two more facts were looked up after the scores were known, and neither was
+named before the runs:
+
+- The sets differ in wording as well as in fields. Both use the training
+  grammar's sentence frames (The sets, above), but all 76 wordings of the
+  training atoms occur in the training requests, and none of the field
+  atoms' 36 does. Set A therefore asks for new combinations in training's
+  own phrases, and set B changes fields and phrases together.
+- On set B the adapters' most common failure is a field name tshark does
+  not know, `unknown_field` in each run's `scored/summary.json`: 116, 158
+  and 152 of 256 answers for seeds 17, 42 and 2026, against 16 for the
+  base model. On set A no seed has more than one. The most frequent such
+  name under every seed is `udp.len`, where the field is `udp.length`. In
+  61, 85 and 91 of those answers retrieval had put every gold field in the
+  prompt.
+
+One item of set A has no answer, the base row's `mei-2055` ([self-served
+note](self-served-runs.md#field-generalization-rows)). It scores as a
+failure. An exact answer there would have made set A's difference 0.004
+smaller.
+
 ## Limits
 
 - Both sets are worded from templates, in another distribution than the
