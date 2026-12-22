@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"ip.src","kind":"predicate","operator":"in_subnet","value":"10.0.0.0/8"},{"field":"udp.dstport","kind":"predicate","operator":"lt","value":5353},{"field":"ip.ttl","kind":"predicate","operator":"le","value":1}],"kind":"any"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

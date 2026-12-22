@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"dns.resp.ttl","kind":"predicate","operator":"gt","value":1},{"children":[{"field":"dns.flags.rcode","kind":"predicate","operator":"eq","value":3},{"field":"tcp.flags.syn","kind":"predicate","operator":"ne","value":true}],"kind":"any"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

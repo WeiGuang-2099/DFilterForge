@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"raw","kind":"predicate","operator":"eq","value":"raw"},{"field":"udp.length","kind":"predicate","operator":"lt","value":30},{"field":"udp.payload","kind":"predicate","operator":"ne","value":"decoded"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

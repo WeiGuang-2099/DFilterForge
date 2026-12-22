@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"ip.ttl","kind":"predicate","operator":"gt","value":1},{"children":[{"field":"tcp.payload.length","kind":"predicate","operator":"eq","value":0},{"field":"ip.reassembled.length","kind":"predicate","operator":"in_subnet","value":"192.0.2.0/24"}],"kind":"any"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

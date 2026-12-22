@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"ip.ttl","kind":"predicate","operator":"gt","value":1},{"children":[{"field":"tcp.dstport","kind":"predicate","operator":"eq","value":443},{"field":"udp.dstport","kind":"predicate","operator":"in","value":[53,5353]}],"kind":"any"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

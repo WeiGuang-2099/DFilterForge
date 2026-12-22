@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"udp.dstport","kind":"predicate","operator":"in","value":[53,5353]},{"field":"dns.flags.rcode","kind":"predicate","operator":"eq","value":3}],"kind":"any"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

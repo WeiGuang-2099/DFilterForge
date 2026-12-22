@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.flags.ack","kind":"predicate","operator":"eq","value":true},{"field":"tcp.ack","kind":"predicate","operator":"eq","value":60},{"field":"frame.packet_flags","kind":"predicate","operator":"eq","value":60}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

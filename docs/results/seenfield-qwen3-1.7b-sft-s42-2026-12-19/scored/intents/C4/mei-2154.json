@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"dns","kind":"predicate","operator":"exists","value":null},{"field":"udp.dstport","kind":"predicate","operator":"lt","value":5353},{"field":"tcp.flags.fin","kind":"predicate","operator":"eq","value":true}],"kind":"any"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

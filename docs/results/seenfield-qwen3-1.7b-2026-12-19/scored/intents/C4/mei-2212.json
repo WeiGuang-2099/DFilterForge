@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"udp","kind":"predicate","operator":"eq","value":true},{"field":"sip.to.addr","kind":"predicate","operator":"in_subnet","value":"10.0.0.0/8"}],"kind":"all"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}
