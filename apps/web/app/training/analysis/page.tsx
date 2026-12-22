@@ -136,8 +136,8 @@ export default function AnalysisPage(): ReactNode {
           )}
           The loss falls by orders of magnitude, each ruled line a factor of ten below the last:
           the adapters reproduce their training targets almost token for token. That is memory of
-          a closed world, the fields and predicates of the training grammar. Only the test split
-          says how much of it carries over to requests the adapters never saw.
+          a closed world, the fields and predicates of the training grammar. Only requests outside
+          the training set, the test split among them, say how much of it carries over.
         </p>
         <LossChart seeds={analysis.loss} />
         <LossTable seeds={analysis.loss} />
