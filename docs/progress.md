@@ -1,22 +1,23 @@
 # Implementation Progress
 
-Last updated: 2026-12-19
+Last updated: 2026-12-22
 
 ## Current slice
 
-Slice 8b, `field-gen`: a test of whether the SFT gain carries to fields
-training never used. The training set holds only the 38 predicates of
-the ready dev and test gold, so no other field appears in the three
+Slice 8b, `field-results`: a test of whether the SFT gain carries to
+fields training never used. The training set holds only the 38 predicates
+of the ready dev and test gold, so no other field appears in the three
 adapters' training answers; other fields reach their prompts only as
-retrieved candidates. Two generated held-out sets of 128 cases each
-are built and registered (protocol, Field generalization, 2026-12-19):
+retrieved candidates. Two generated held-out sets of 128 cases each are
+registered (protocol, Field generalization, 2026-12-19; PR #53, below):
 `seenfield` composes the 38 seen predicates in ways training never saw,
 and `newfield` uses nine fields no training atom uses. The base model and
-the three SFT adapters answer both on C4 in one self-served session, and
-each set's reading is the three-seed SFT mean minus base under the seed
-guard. Nothing is retrained, and no model has answered a field case. The
-preference stage, registered in PR #52 (below), waits for its first
-sampling session.
+the three SFT adapters answered both on C4 in one self-served session on
+2026-12-19, and all eight runs are complete. This branch publishes and
+scores them; each set's reading, the three-seed SFT mean minus base under
+the seed guard, is not computed yet. Nothing is retrained. The preference
+stage, registered in PR #52 (below), waits for its first sampling
+session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2897,6 +2898,33 @@ and `docs/usage.md` sets a USD 20 monthly Modal usage limit. No
 published number changed. The PR was merged within a minute of opening;
 hosted CI, which finished later, passed on the PR and on main, and the
 Pages deploy succeeded.
+
+## PR #53 merged: 2026-12-20
+
+PR #53 merged `field-gen` into `main` as d6c2770. It registers the field
+generalization test: the protocol's Field generalization section and
+Splits amendment, the [decision
+note](decisions/field-generalization.md) with the owner's rulings of
+2026-12-19, and the self-served note's Field generalization rows. Two
+generated held-out sets of 128 cases each, `seenfield` (the 38 training
+predicates in compositions training never saw) and `newfield` (18
+predicates on nine fields no training answer uses), are labelled by
+pinned tshark on three probes of their own. Their prepares are admitted
+28th and 29th, and `scripts/field_reading.py`, which computes every
+number of the reading, was committed before any field-set request. The
+registration was on GitHub before the first request: hosted CI started on
+the admission commit 9638c30 at 08:37:48 UTC on 2026-12-19, and the first
+request went at 08:44:28 UTC. The eight runs were sent that evening,
+before the merge. Ubuntu updates since main's CI run of 2026-12-10 had
+broken two things the PR also fixes. A client test's reply carried two
+Content-Length values that disagree, which Ubuntu's newer `python3.12`
+refuses, so the test now sends the invalid one alone. A newer compiler
+and linker built another tshark binary than the one every receipt
+records, so the build stage now keeps that day's Ubuntu image and archive
+snapshot and compiles the recorded binary again. No published number
+changed. Hosted CI passed on the PR before the merge and on main after
+it, the re-score of every committed run included, and the Pages deploy
+succeeded.
 
 ## Planned next
 
