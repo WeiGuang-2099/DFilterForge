@@ -2949,9 +2949,11 @@ where an item says it is the maintainer's order.
    base row (PR #30, test C4 strong exact 0.063) and the three SFT
    seeds' dev and test passes (PR #35, test C4 mean 0.396), for USD
    4.87 of Modal time; seed 2026's test rerun (registered in PR #38)
-   brought Modal's total to USD 5.16, and the schema and few-shot rows
-   and the adapters' repair round (PRs #48 to #50) to USD 6.32 ([Measured
-   in the self-served note](decisions/self-served-runs.md#measured)).
+   brought Modal's total to USD 5.16, the schema and few-shot rows and
+   the adapters' repair round (PRs #48 to #50) to USD 6.32, and the base
+   row's and the seeds' answers to the two field sets (registered in PR
+   #53) to USD 8.06 ([Measured in the self-served
+   note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds, and the
    registration of verifier-labelled DPO and a continued-SFT control,
    three seeds each, and the GRPO gate (PR #52), before any sampling.
@@ -2989,10 +2991,11 @@ where an item says it is the maintainer's order.
   row's dev and test passes, three SFT seeds, the six adapter passes and
   seed 2026's test rerun. It ran again on 2026-10-28, 2026-10-31 and
   2026-11-05: the baseline rows' passes, before and after their
-  correction, and the 1.7B repair round's dev and test arms. Every bill
-  is in the [self-served note](decisions/self-served-runs.md) (Measured),
-  USD 6.32 in all, an app of 2026-10-29 that sent none of these requests
-  included; `docs/usage.md` keeps the estimates. Not observed: a request
+  correction, and the 1.7B repair round's dev and test arms; and on
+  2026-12-19: the eight field runs. Every bill is in the [self-served
+  note](decisions/self-served-runs.md) (Measured), USD 8.06 in all, an
+  app of 2026-10-29 that sent none of these requests included;
+  `docs/usage.md` keeps the estimates. Not observed: a request
   without the token, which should get 401, and scale to zero, since each
   session was stopped by hand. `tests/test_modal_glue.py` checks only the
   glue's plain functions and constants, the server's flags and the call

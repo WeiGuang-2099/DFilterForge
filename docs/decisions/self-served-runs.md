@@ -609,6 +609,27 @@ committed row. Where this restates the protocol, the protocol holds.
 - Cost: 2,048 requests, an estimated USD 2.1 at the measured USD 1.03 per
   1,000; the session's Modal bill is recorded under Measured.
 
+Sent 2026-12-19. The registration and both admissions were on GitHub
+first: hosted CI started on the admission commit 9638c30 at 08:37:48 UTC,
+and the first field request went at 08:44:28 UTC. One session sent the
+eight runs in the registered order, the last ending at 10:49:31 UTC, each
+as one invocation at source revision 9638c30, and each of the 2,048
+requests settled on its first attempt. The deploy printed no image build,
+so it reused the image of 2026-10-08. One item was lost: the base row's
+reply to `mei-2055` on `seenfield` came back with HTTP 200 after 33.6 s
+but was larger than the 64 KiB the client accepts (`response_too_large`),
+which is not retried and scores `provider_failed`. The other 2,047 replies
+carry the fingerprint `vllm-0.21.0-84f508c7`, and none holds a think
+block. A refused reply records no fingerprint, so the gate and the image
+rule were applied to the completed replies only. The gate command in
+`docs/usage.md` and `scripts/field_reading.py`, both committed before the
+session, do the same, and so did the [baseline
+ladder](../results/sft-v1/ladder.json) for the two rows of 2026-11-05,
+which lost one item and two items this way under the same image rule. The
+gate passed after the base row's pass on A, with the three adapters
+listed. No pass met an outage, none was resumed or sent again, and no
+`docs/results/field-v1/not-run.json` is written.
+
 ## Measured
 
 Each pass and each training run in the first table below ran on
@@ -699,6 +720,22 @@ GPU time the committed runs' latencies sum to are in
 | 2026-10-28, `ap-gCT9ocTQKMTfTF5SLJER4I` | The nine dev repair arm runs (138 requests), the two 2026-10-26 dev passes (80) and the two 2026-10-26 test passes reported not run (224, their prompt count): 442 requests | 0.27 | 0.25 (19 min) |
 | 2026-10-31, `ap-GP0X6i9el6rilY602ncFdg` | The nine test repair arm runs: 375 requests | 0.27 | 0.25 (19 min) |
 | 2026-11-05, `ap-SQliMSGAdrKbVcwmGYI84B` | The corrected baseline rows' dev passes (40 requests each) and test passes (112 each): 304 requests | 0.61 | 0.56 (42 min) |
+
+The field generalization rows took one session, 2026-12-19, whose app was
+up from 19:08:14 to 21:19:42 local time. Its bill was read with
+`modal billing report` (hourly, local time, by resource) on 2026-12-22,
+and its rows are in
+[`evidence/self-served/modal-billing-2026-12-19.json`](evidence/self-served/modal-billing-2026-12-19.json);
+a daily report showed nothing else billed from 2026-11-10 to 2026-12-21.
+Modal billed USD 1.74, against the registered estimate of USD 2.1. The
+requests that woke the server were billed too and are not among the 2,048.
+This bill charges the L4 at USD 0.74 an hour, not the USD 0.80 of the
+tables above: the hour from 19:30, with requests in flight for 59.7 of its
+60 minutes, cost USD 0.740. The minutes below use 0.74.
+
+| Session | Work | Total, USD | L4, USD (about) |
+| --- | --- | ---: | ---: |
+| 2026-12-19, `ap-7KuopOdIV4NkNoDB8lmxHs` | The eight field generalization runs, the base model and SFT seeds 17, 42 and 2026 on each set: 2,048 requests | 1.74 | 1.60 (130 min) |
 
 ## Limits
 
