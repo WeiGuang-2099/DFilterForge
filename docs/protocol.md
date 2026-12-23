@@ -922,6 +922,59 @@ labels with `--check` and labels a seeded subsample of the samples again
 with tshark; where that code and this text differ, this text holds. No
 mean is quoted before all six test passes are scored.
 
+Amended 2026-12-23, before any preference-stage request (owner rulings of
+that day): reworded requests and a secondary reading. The
+[note](decisions/preference-stage.md#reworded-requests-amendment-of-2026-12-23)
+holds the rulings, the rules in full, the order and the limits. When this
+was written no sample, pair or preference-stage adapter existed, and every
+test score and both field sets' readings were public. The reading of
+`seenfield` prompted the change: its requests are worded as the pool's
+are, and the SFT seeds answer 0.988 of them strong exact, so a pool worded
+that way alone would probably leave a seed short of its 100 pairs. That is
+a judgement, not a measurement. The change is post hoc to that set, and no
+preference-stage adapter is read on it. What the change does rests on dev,
+where in 3 of the 12 ready cases every seed answers one wording and misses
+the other, on the wording the pool shares with v1, and on the paraphrase by
+a hosted model that Training rules planned before any test request, that v1
+never got and that this stage's registration of 2026-12-10 turned down (R5
+in the note). No test answer or score chose any part of it.
+
+`pool-v1` stays as registered above. A second pool, `pool-v2`, holds new
+wordings of its requests. One hosted model, the teacher, sees a row's request
+and three styles from a fixed list, never the filter, the label or a dev or
+test text, and writes three rewordings. Another, the checker, sees one
+rewording and answers it as a C1 request. A rewording is kept when it passes
+the note's text rules and the checker's answer is the row's: for a ready row,
+a filter that breaks no shortcut rule and selects the row's frames on all
+three train probes; for a needs_clarification row, that status with exactly
+the row's open slot. It takes its row's target, frames and side of the 70/30
+split, and needs_clarification rewordings are capped at v1's ratio, as above.
+No target or label comes from either model. A pilot on 30 rows outside the
+pool goes first and must pass conditions the note fixes. If it fails, one
+correction and a second pilot are allowed; the correction may change the
+teacher's prompt or styles or put right a field name the checker gets wrong.
+If that pilot fails too, or if more than 5 of 50 kept rows prove wrong when
+read against their filters, `pool-v2` is not used and the stage runs as
+registered on 2026-12-10.
+
+Both pools are sampled in the first session and in a fallback, and pairs
+come from the paired side of both, at most one per seed and row. The
+sampling settings, the self-check, the labels, the pair rule, the 100-pair
+floor, both recipes, the six served rows, the primary reading and its seed
+guard do not change. The GRPO gate still reads the paired side of
+`pool-v1` alone.
+
+The secondary reading is the three-seed mean of DPO minus control on the
+ready rows of `pool-v2`'s held-out side, which no adapter trains on. After
+the evaluation session the sampling function decodes those prompts
+greedily with each adapter, on the offline path, and strong exact on the
+train probes scores them. It is paired by composition, a composition's
+kept rewordings averaged, and uses the primary's estimator, rule and seed
+guard. It is run whatever the primary reads and never stands in for it:
+the primary asks about handwritten requests, this one about requests by
+the model that worded `pool-v2`'s training prompts. It is the one
+exception to "everything else describes" above.
+
 ## Field generalization
 
 Registered 2026-12-19, before any field-set request. The
