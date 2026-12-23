@@ -1,27 +1,15 @@
 # Implementation Progress
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 ## Current slice
 
-Slice 8b, `field-results`: a test of whether the SFT gain carries to
-fields training never used. The training set holds only the 38 predicates
-of the ready dev and test gold, so no other field appears in the three
-adapters' training answers; other fields reach their prompts only as
-retrieved candidates. Two generated held-out sets of 128 cases each are
-registered (protocol, Field generalization, 2026-12-19; PR #53, below):
-`seenfield` composes the 38 seen predicates in ways training never saw,
-and `newfield` uses nine fields no training atom uses. The base model and
-the three SFT adapters answered both on C4 in one self-served session on
-2026-12-19. All eight runs are complete, and this branch publishes and
-scores them. By the registered rule both sets read as a gain of the
-three-seed SFT mean over base, C4 strong exact paired by case: on
-`seenfield` 0.988 against 0.039, +0.949 [0.922, 0.973], with 128 cases
-better and none worse; on `newfield` 0.132 against 0.039, +0.092 [0.051,
-0.133], with 37 better and 7 worse ([reading](results/field-v1/reading.json),
-[note](decisions/field-generalization.md#result-2026-12-22)). Nothing was
-retrained. The preference stage, registered in PR #52 (below), waits for
-its first sampling session.
+Slice 9, `dpo-sampling`: what the preference stage's first sampling
+session needs, before any of its samples exists. The stage was registered
+in PR #52 (below): each SFT seed answers new training prompts eight times,
+pinned tshark labels the answers, and DPO and a continued-SFT control train
+on the same pairs, three seeds each. This branch builds its prompt pool
+([note](decisions/preference-stage.md#pool)).
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2929,6 +2917,20 @@ snapshot and compiles the recorded binary again. No published number
 changed. Hosted CI passed on the PR before the merge and on main after
 it, the re-score of every committed run included, and the Pages deploy
 succeeded.
+
+## PR #54 merged: 2026-12-23
+
+PR #54 merged `field-results` into `main` as 4ad2db5. It publishes, scores
+and reads the eight field generalization runs. By the registered rule both
+sets read as a gain of the three-seed SFT mean over base, C4 strong exact
+paired by case: `seenfield`, the training predicates in new compositions,
+0.988 against 0.039, +0.949 [0.922, 0.973]; `newfield`, fields no training
+answer uses, 0.132 against 0.039, +0.092 [0.051, 0.133]
+([reading](results/field-v1/reading.json),
+[note](decisions/field-generalization.md#result-2026-12-22)). CI rebuilds
+the reading and re-scores the eight runs. The session cost USD 1.74 of
+Modal time, which brings the project's total to USD 11.38. No earlier
+number changed. Hosted CI passed on the PR before the merge.
 
 ## Planned next
 
