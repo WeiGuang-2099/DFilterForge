@@ -9,7 +9,11 @@ session needs, before any of its samples exists. The stage was registered
 in PR #52 (below): each SFT seed answers new training prompts eight times,
 pinned tshark labels the answers, and DPO and a continued-SFT control train
 on the same pairs, three seeds each. This branch builds its prompt pool
-([note](decisions/preference-stage.md#pool)).
+([note](decisions/preference-stage.md#pool)) and, prompted by field set A's
+result, registers a second pool that rewords the first: one hosted model
+writes the rewordings, another checks them, and a pilot on 30 other rows
+goes first
+([amendment](decisions/preference-stage.md#reworded-requests-amendment-of-2026-12-23)).
 
 ## Completed: pilot oracle, up to 2026-09-14
 
