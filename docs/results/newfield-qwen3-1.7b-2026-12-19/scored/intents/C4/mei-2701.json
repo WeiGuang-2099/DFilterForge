@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.flags","kind":"predicate","operator":"eq","value":0},{"field":"stun.tcp_frame_length","kind":"predicate","operator":"eq","value":60}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

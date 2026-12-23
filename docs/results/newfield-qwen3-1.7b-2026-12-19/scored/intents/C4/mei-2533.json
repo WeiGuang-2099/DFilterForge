@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.len","kind":"predicate","operator":"eq","value":60},{"field":"tcp.segment_data","kind":"predicate","operator":"contains","value":"60-byte frames on the wire"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

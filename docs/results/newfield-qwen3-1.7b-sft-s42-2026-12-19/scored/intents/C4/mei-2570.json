@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"ip.len","kind":"predicate","operator":"eq","value":40},{"children":[{"field":"tcp.flags.ack","kind":"predicate","operator":"eq","value":0},{"field":"tcp.flags.ps","kind":"predicate","operator":"eq","value":false}],"kind":"any"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

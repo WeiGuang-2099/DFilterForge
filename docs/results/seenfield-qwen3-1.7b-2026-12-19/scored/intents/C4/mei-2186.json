@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"dns.flags.rcode","kind":"predicate","operator":"eq","value":0},{"field":"msdp.not.source_address","kind":"predicate","operator":"ne","value":"TEST-NET-1"}],"kind":"all"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

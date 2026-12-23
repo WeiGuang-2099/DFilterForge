@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.payload","kind":"predicate","operator":"eq","value":0},{"field":"tcp.flags.cwr","kind":"predicate","operator":"ne","value":false}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

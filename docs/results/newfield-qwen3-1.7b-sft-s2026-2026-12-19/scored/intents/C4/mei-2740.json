@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"tcp.len","kind":"predicate","operator":"exists","value":null},{"field":"tcp.flags.syn","kind":"predicate","operator":"eq","value":true}],"kind":"any"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

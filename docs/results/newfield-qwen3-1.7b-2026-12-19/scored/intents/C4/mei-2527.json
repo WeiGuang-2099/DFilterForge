@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"udp.length","kind":"predicate","operator":"ge","value":46},{"field":"frame.len","kind":"predicate","operator":"gt","value":80},{"field":"udp.srcport","kind":"predicate","operator":"eq","value":5353},{"field":"udp.dstport","kind":"predicate","operator":"eq","value":5353}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

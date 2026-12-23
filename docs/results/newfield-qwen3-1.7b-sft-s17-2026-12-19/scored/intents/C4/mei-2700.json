@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"udp.length","kind":"predicate","operator":"lt","value":30},{"field":"dns.flags","kind":"predicate","operator":"eq","value":0}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

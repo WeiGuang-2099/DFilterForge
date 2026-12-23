@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"ip.len","kind":"predicate","operator":"gt","value":60},{"field":"udp.srcport","kind":"predicate","operator":"eq","value":53},{"field":"tcp.flags.0x02","kind":"predicate","operator":"eq","value":2}],"kind":"any"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

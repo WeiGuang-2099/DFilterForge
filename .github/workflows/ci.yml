@@ -164,6 +164,18 @@ jobs:
           --volume "$PWD/docs:/workspace/docs:ro"
           test sh -c 'test -d /workspace/docs/results
           && python scripts/dpo_power.py --check'
+      - name: Rebuild the field reading from the committed scores
+        # After the re-score above, so the reading uses field scores CI has
+        # just reproduced, and after the headline and the power evidence,
+        # whose estimator and seed guard it loads by path. It refuses a run
+        # not sent as its row's 2026-10-07 test pass and runs answered on
+        # more than one image; the committed reading must equal its rebuild
+        # byte for byte.
+        run: >-
+          docker compose --profile dev run --rm
+          --volume "$PWD/docs:/workspace/docs:ro"
+          test sh -c 'test -d /workspace/docs/results
+          && python scripts/field_reading.py --check'
       - name: Rebuild the SFT analyses from the committed scores
         # After the headline, which names the rows and whose coverage split
         # and mean the analyses must reproduce; the training set is in the

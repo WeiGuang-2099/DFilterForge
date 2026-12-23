@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"cflow.ip_total_length","kind":"predicate","operator":"gt","value":60},{"field":"tcp.flags","kind":"predicate","operator":"in","value":[0,12]},{"field":"frame.packet_flags_fcs_length","kind":"predicate","operator":"gt","value":80}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

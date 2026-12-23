@@ -1,0 +1,1 @@
+{"expression":{"children":[{"children":[{"field":"tcp.flags.reset","kind":"predicate","operator":"eq","value":true},{"field":"tcp.dstport","kind":"predicate","operator":"gt","value":5353}],"kind":"any"},{"field":"dns.flags.rcode","kind":"predicate","operator":"eq","value":0}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

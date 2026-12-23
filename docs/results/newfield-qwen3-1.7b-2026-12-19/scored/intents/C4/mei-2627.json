@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"docsis.len","kind":"predicate","operator":"gt","value":80},{"children":[{"field":"udp.length","kind":"predicate","operator":"ge","value":46},{"field":"tcp.analysis.push_bytes_sent","kind":"predicate","operator":"eq","value":1}],"kind":"any"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

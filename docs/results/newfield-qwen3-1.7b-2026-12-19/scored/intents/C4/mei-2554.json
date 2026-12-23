@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.ack_raw","kind":"predicate","operator":"eq","value":0},{"field":"udp.length","kind":"predicate","operator":"ge","value":46}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

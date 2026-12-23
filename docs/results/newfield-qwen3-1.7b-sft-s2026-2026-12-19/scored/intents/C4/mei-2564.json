@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"tcp.flags.0x10","kind":"predicate","operator":"eq","value":true},{"field":"mdns","kind":"predicate","operator":"exists","value":null}],"kind":"any"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

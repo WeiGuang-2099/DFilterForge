@@ -1,0 +1,107 @@
+{
+  "commands": [
+    "modal billing report --start 2026-12-19 --end 2026-12-20 -r h --tz local --show-resources --json",
+    "modal billing report --start 2026-11-10 --end 2026-12-10 -r d --show-resources --json",
+    "modal billing report --start 2026-12-10 --end 2026-12-22 -r d --show-resources --json"
+  ],
+  "note": "Read on 2026-12-22. Costs are USD, before credits. The first command is hourly in local time (+10:30), and these rows are every row it returned: ap-7KuopOdIV4NkNoDB8lmxHs is the session of 2026-12-19 (the eight field generalization runs). The other two, daily in UTC, returned rows of this app alone from 2026-11-10 to 2026-12-21, each within USD 0.00000001 of its hourly rows for that resource summed, so nothing else was billed in that range.",
+  "retrieved": "2026-12-22",
+  "rows": [
+    {
+      "cost": "0.01483193",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T18:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "CPU"
+    },
+    {
+      "cost": "0.24502235",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T18:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "L4"
+    },
+    {
+      "cost": "0.00021745",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T18:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "Network Egress"
+    },
+    {
+      "cost": "0.00847072",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T18:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "Memory"
+    },
+    {
+      "cost": "0.03935405",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T19:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "CPU"
+    },
+    {
+      "cost": "0.74000303",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T19:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "L4"
+    },
+    {
+      "cost": "0.00082424",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T19:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "Network Egress"
+    },
+    {
+      "cost": "0.02736525",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T19:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "Memory"
+    },
+    {
+      "cost": "0.02833637",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T20:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "CPU"
+    },
+    {
+      "cost": "0.61287826",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T20:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "L4"
+    },
+    {
+      "cost": "0.00069396",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T20:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "Network Egress"
+    },
+    {
+      "cost": "0.02265370",
+      "description": "dfilterforge-vllm",
+      "environment": "main",
+      "interval_start": "2026-12-19T20:30:00+10:30",
+      "object_id": "ap-7KuopOdIV4NkNoDB8lmxHs",
+      "resource": "Memory"
+    }
+  ]
+}

@@ -1,22 +1,27 @@
 # Implementation Progress
 
-Last updated: 2026-12-19
+Last updated: 2026-12-22
 
 ## Current slice
 
-Slice 8b, `field-gen`: a test of whether the SFT gain carries to fields
-training never used. The training set holds only the 38 predicates of
-the ready dev and test gold, so no other field appears in the three
+Slice 8b, `field-results`: a test of whether the SFT gain carries to
+fields training never used. The training set holds only the 38 predicates
+of the ready dev and test gold, so no other field appears in the three
 adapters' training answers; other fields reach their prompts only as
-retrieved candidates. Two generated held-out sets of 128 cases each
-are built and registered (protocol, Field generalization, 2026-12-19):
+retrieved candidates. Two generated held-out sets of 128 cases each are
+registered (protocol, Field generalization, 2026-12-19; PR #53, below):
 `seenfield` composes the 38 seen predicates in ways training never saw,
 and `newfield` uses nine fields no training atom uses. The base model and
-the three SFT adapters answer both on C4 in one self-served session, and
-each set's reading is the three-seed SFT mean minus base under the seed
-guard. Nothing is retrained, and no model has answered a field case. The
-preference stage, registered in PR #52 (below), waits for its first
-sampling session.
+the three SFT adapters answered both on C4 in one self-served session on
+2026-12-19. All eight runs are complete, and this branch publishes and
+scores them. By the registered rule both sets read as a gain of the
+three-seed SFT mean over base, C4 strong exact paired by case: on
+`seenfield` 0.988 against 0.039, +0.949 [0.922, 0.973], with 128 cases
+better and none worse; on `newfield` 0.132 against 0.039, +0.092 [0.051,
+0.133], with 37 better and 7 worse ([reading](results/field-v1/reading.json),
+[note](decisions/field-generalization.md#result-2026-12-22)). Nothing was
+retrained. The preference stage, registered in PR #52 (below), waits for
+its first sampling session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2898,6 +2903,33 @@ published number changed. The PR was merged within a minute of opening;
 hosted CI, which finished later, passed on the PR and on main, and the
 Pages deploy succeeded.
 
+## PR #53 merged: 2026-12-20
+
+PR #53 merged `field-gen` into `main` as d6c2770. It registers the field
+generalization test: the protocol's Field generalization section and
+Splits amendment, the [decision
+note](decisions/field-generalization.md) with the owner's rulings of
+2026-12-19, and the self-served note's Field generalization rows. Two
+generated held-out sets of 128 cases each, `seenfield` (the 38 training
+predicates in compositions training never saw) and `newfield` (18
+predicates on nine fields no training answer uses), are labelled by
+pinned tshark on three probes of their own. Their prepares are admitted
+28th and 29th, and `scripts/field_reading.py`, which computes every
+number of the reading, was committed before any field-set request. The
+registration was on GitHub before the first request: hosted CI started on
+the admission commit 9638c30 at 08:37:48 UTC on 2026-12-19, and the first
+request went at 08:44:28 UTC. The eight runs were sent that evening,
+before the merge. Ubuntu updates since main's CI run of 2026-12-10 had
+broken two things the PR also fixes. A client test's reply carried two
+Content-Length values that disagree, which Ubuntu's newer `python3.12`
+refuses, so the test now sends the invalid one alone. A newer compiler
+and linker built another tshark binary than the one every receipt
+records, so the build stage now keeps that day's Ubuntu image and archive
+snapshot and compiles the recorded binary again. No published number
+changed. Hosted CI passed on the PR before the merge and on main after
+it, the re-score of every committed run included, and the Pages deploy
+succeeded.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -2921,9 +2953,11 @@ where an item says it is the maintainer's order.
    base row (PR #30, test C4 strong exact 0.063) and the three SFT
    seeds' dev and test passes (PR #35, test C4 mean 0.396), for USD
    4.87 of Modal time; seed 2026's test rerun (registered in PR #38)
-   brought Modal's total to USD 5.16, and the schema and few-shot rows
-   and the adapters' repair round (PRs #48 to #50) to USD 6.32 ([Measured
-   in the self-served note](decisions/self-served-runs.md#measured)).
+   brought Modal's total to USD 5.16, the schema and few-shot rows and
+   the adapters' repair round (PRs #48 to #50) to USD 6.32, and the base
+   row's and the seeds' answers to the two field sets (registered in PR
+   #53) to USD 8.06 ([Measured in the self-served
+   note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds, and the
    registration of verifier-labelled DPO and a continued-SFT control,
    three seeds each, and the GRPO gate (PR #52), before any sampling.
@@ -2961,10 +2995,11 @@ where an item says it is the maintainer's order.
   row's dev and test passes, three SFT seeds, the six adapter passes and
   seed 2026's test rerun. It ran again on 2026-10-28, 2026-10-31 and
   2026-11-05: the baseline rows' passes, before and after their
-  correction, and the 1.7B repair round's dev and test arms. Every bill
-  is in the [self-served note](decisions/self-served-runs.md) (Measured),
-  USD 6.32 in all, an app of 2026-10-29 that sent none of these requests
-  included; `docs/usage.md` keeps the estimates. Not observed: a request
+  correction, and the 1.7B repair round's dev and test arms; and on
+  2026-12-19: the eight field runs. Every bill is in the [self-served
+  note](decisions/self-served-runs.md) (Measured), USD 8.06 in all, an
+  app of 2026-10-29 that sent none of these requests included;
+  `docs/usage.md` keeps the estimates. Not observed: a request
   without the token, which should get 401, and scale to zero, since each
   session was stopped by hand. `tests/test_modal_glue.py` checks only the
   glue's plain functions and constants, the server's flags and the call
