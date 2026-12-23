@@ -64,6 +64,8 @@ include = [
   "scripts/provider_reply_replay.py",
   "scripts/repair_arms.py",
   "scripts/retrieval_recall.py",
+  "scripts/reword_data.py",
+  "scripts/reword_pool.py",
   "scripts/session_cost.py",
   "scripts/sft_analysis.py",
   "scripts/sft_dataset.py",
@@ -169,6 +171,7 @@ source_modules = [
   "dfilterforge.generation",
   "dfilterforge.held_out",
   "dfilterforge.model_client",
+  "dfilterforge.reword",
 ]
 forbidden_modules = [
   "dfilterforge.benchmark",
@@ -196,6 +199,7 @@ forbidden_modules = [
 name = "The training grammar never reads evaluator gold"
 type = "forbidden"
 source_modules = [
+  "dfilterforge.reword",
   "dfilterforge.train_atoms",
   "dfilterforge.train_combos",
 ]
