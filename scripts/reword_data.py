@@ -1,15 +1,15 @@
-"""Apply the rewording rules to a published run, and build pool-v2 from it.
+"""Apply the rewording rules to a pilot's published replies.
 
 ``docs/decisions/preference-stage.md`` (Reworded requests) registers the
 rules, the readings and what they decide; where this file and that note
 differ, the note holds.
 
-From a run's committed replies in docs/results/reword/<run>/ it writes
+From a pilot's committed replies in docs/results/reword/<run>/ it writes
 ``outcomes.jsonl``, each rewording with the first rule it breaks, and
-``summary.json``, the counts and what the reading decides; from the pool's
-run also data/train/pool-v2/. The one file made by hand is
-``reading.json``: a verdict on each rewording ``--sheet`` prints beside its
-row's filter. Until it exists the summary decides nothing.
+``summary.json``, the counts and what the reading decides. The one file made
+by hand is ``reading.json``: a verdict on each rewording ``--sheet`` prints
+beside its row's filter. Until it exists the summary decides nothing. Both
+pilots failed, so no pool was built from rewordings.
 
 ``--check`` rebuilds a run's files and compares them byte for byte. Exit 0
 on success, 1 on a mismatch, 2 on an execution failure.
@@ -26,10 +26,8 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
-import hashlib
 import importlib.util
 from pathlib import Path
-import random
 import sys
 from tempfile import TemporaryDirectory
 from types import ModuleType
@@ -57,7 +55,6 @@ from dfilterforge.shortcuts import references
 
 ROOT = Path(__file__).resolve().parents[1]
 POOL_V1 = ROOT / "data" / "train" / "pool-v1"
-POOL_V2 = ROOT / "data" / "train" / "pool-v2"
 RESULTS = ROOT / "docs" / "results" / "reword"
 OUTCOMES = "outcomes.jsonl"
 READING = "reading.json"
@@ -66,11 +63,9 @@ _FAILURE = 2
 # The style of a pilot row's own request, which the checker answers too.
 GRAMMAR = "grammar"
 # A pilot passes with this many rewordings kept and at most one in this many
-# of them wrong; the pool is read on a draw, with a limit of its own.
+# of them wrong.
 PILOT_KEPT = 45
 PILOT_WRONG = 20
-POOL_READ = 50
-POOL_WRONG = 5
 # What tshark says of a filter it refuses, not of a limit it ran into.
 _REFUSED = CANDIDATE_ERROR_CODES - CANDIDATE_RESOURCE_CODES
 
@@ -179,8 +174,7 @@ class Run:
         """
         styles = reword.draw_styles(len(self.rows), self.manifest.version)
         for row, drawn in zip(self.rows.values(), styles, strict=True):
-            if self.name in reword_pool.PILOTS:
-                yield row, 0, GRAMMAR, row["request"]
+            yield row, 0, GRAMMAR, row["request"]
             texts = reword.parse_rewordings(self.teacher.get(row["id"]))
             for number, style in enumerate(drawn, 1):
                 yield row, number, style, texts[number - 1] if texts else None
@@ -284,7 +278,7 @@ def _check_rule(
 def apply_rules(run: Run, runner: TsharkRunner) -> list[Row]:
     """Lists every rewording of a run with the first rule it breaks.
 
-    A row's own request, in a pilot, meets the checker's rules alone.
+    A row's own request meets the checker's rules alone.
     """
     answers = {name: _answer(reply) for name, reply in run.checker.items()}
     filters = {
@@ -317,37 +311,9 @@ def apply_rules(run: Run, runner: TsharkRunner) -> list[Row]:
     return found
 
 
-def used(run: Run, found: Sequence[Row]) -> list[Row]:
-    """Returns the kept rewordings, in the pool's run under the cap."""
-    kept = [
-        row
-        for row in found
-        if row["dropped_by"] is None and row["style"] != GRAMMAR
-    ]
-    if run.name in reword_pool.PILOTS:
-        return kept
-    capped = pool_data.cap(
-        [row | {"target": run.rows[row["source"]]["target"]} for row in kept]
-    )
-    names = {row["id"] for row in capped}
-    return [row for row in kept if row["id"] in names]
-
-
-def to_read(name: str, rows: Sequence[Row]) -> list[Row]:
-    """Returns the rewordings a run's reading covers.
-
-    That is every kept one of a pilot, and a draw of the pool's.
-    """
-    if name in reword_pool.PILOTS or len(rows) <= POOL_READ:
-        return list(rows)
-    return random.Random(reword.SEED).sample(list(rows), POOL_READ)
-
-
-def decide(name: str, kept: int, wrong: int) -> bool:
-    """Whether a run's counts let the note's next step follow."""
-    if name in reword_pool.PILOTS:
-        return kept >= PILOT_KEPT and PILOT_WRONG * wrong <= kept
-    return wrong <= POOL_WRONG
+def decide(kept: int, wrong: int) -> bool:
+    """Whether a pilot's counts meet both of the note's conditions."""
+    return kept >= PILOT_KEPT and PILOT_WRONG * wrong <= kept
 
 
 def _census(rows: Sequence[Row]) -> Row:
@@ -396,15 +362,13 @@ def _summary(run: Run, found: Sequence[Row], kept: Sequence[Row]) -> Row:
         }
         | {"field": by_field},
         "used": len(kept),
-        "checker_on_own_requests": _census(own) if own else None,
+        "checker_on_own_requests": _census(own),
         "reading": None,
         "passed": None,
     }
     if run.reading is None:
         return summary
-    if run.reading.verdicts.keys() != {
-        r["id"] for r in to_read(run.name, kept)
-    }:
+    if run.reading.verdicts.keys() != {row["id"] for row in kept}:
         raise RewordingError(
             "reading_incomplete", "The reading covers other rewordings"
         )
@@ -418,37 +382,7 @@ def _summary(run: Run, found: Sequence[Row], kept: Sequence[Row]) -> Row:
             "wrong": verdicts["wrong"],
             "ambiguous": verdicts["ambiguous"],
         },
-        "passed": decide(run.name, census["kept"], verdicts["wrong"]),
-    }
-
-
-def _pool_v2(run: Run, kept: Sequence[Row]) -> dict[Path, bytes]:
-    """Encodes pool-v2: each rewording with its row's id, and the counts."""
-    fields = ("id", "source", "style", "request")
-    rows = "".join(
-        canonical_json({name: row[name] for name in fields}) + "\n"
-        for row in kept
-    ).encode("utf-8")
-    golds = [run.rows[row["source"]] for row in kept]
-    sides = {
-        side: [row for row in golds if row["side"] == side]
-        for side in ("paired", "held_out")
-    }
-    manifest = {
-        "schema_version": "pool-set/1.0",
-        "source_sha256": run.manifest.rows_sha256,
-        "pool": pool_data.tally(golds),
-        "style": dict(sorted(Counter(row["style"] for row in kept).items())),
-        "sides": {
-            side: pool_data.tally(members)
-            | {"compositions": len({row["id"] for row in members})}
-            for side, members in sides.items()
-        },
-        "files": {pool_data.POOL: hashlib.sha256(rows).hexdigest()},
-    }
-    return {
-        POOL_V2 / pool_data.POOL: rows,
-        POOL_V2 / pool_data.MANIFEST: _line(manifest),
+        "passed": decide(census["kept"], verdicts["wrong"]),
     }
 
 
@@ -461,7 +395,7 @@ def _line(document: Row) -> bytes:
 def _sheet(run: Run, kept: Sequence[Row]) -> str:
     """Sets each rewording to be read beside its row's request and gold."""
     lines: list[str] = []
-    for row in to_read(run.name, kept):
+    for row in kept:
         source = run.rows[row["source"]]
         slots = source["target"]["missing_slots"]
         lines += [
@@ -482,13 +416,15 @@ def rebuild(name: str, runner: TsharkRunner) -> tuple[dict[Path, bytes], str]:
     """
     run = Run.read(name)
     found = apply_rules(run, runner)
-    kept = used(run, found)
+    kept = [
+        row
+        for row in found
+        if row["dropped_by"] is None and row["style"] != GRAMMAR
+    ]
     files = {
         RESULTS / name / OUTCOMES: b"".join(map(_line, found)),
         RESULTS / name / reword_pool.SUMMARY: _line(_summary(run, found, kept)),
     }
-    if name not in reword_pool.PILOTS:
-        files |= _pool_v2(run, kept)
     return files, _sheet(run, kept)
 
 
@@ -507,7 +443,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         for path, data in files.items():
             if not args.check:
-                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
             elif not path.is_file() or path.read_bytes() != data:
                 print(f"{path.name} differs from its rebuild", file=sys.stderr)

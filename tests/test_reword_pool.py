@@ -1,8 +1,8 @@
 """The rewording runner, against a fake provider on 127.0.0.1.
 
-A private tree holds three pilot rows, two pool rows and a config for each
-model with the note's settings and prices, whose endpoint is the fake. Waits
-are recorded instead of slept, and nothing leaves the machine.
+A private tree holds each pilot's three rows and a config for each model with
+the note's settings and prices, whose endpoint is the fake. Waits are recorded
+instead of slept, and nothing leaves the machine.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from http.server import ThreadingHTTPServer
 import importlib.util
 import json
 from pathlib import Path
-import shutil
 import socket
 import sys
 import threading
@@ -70,7 +69,7 @@ class Bench:
         self.waits: list[float] = []
         rows = root / rp.ROWS
         rows.mkdir(parents=True)
-        for run, count in (("pilot-1", 3), ("pilot-2", 3), ("pool", 2)):
+        for run in rp.CAPS:
             (rows / f"{run}.jsonl").write_text(
                 "".join(
                     json.dumps(
@@ -81,7 +80,7 @@ class Bench:
                         }
                     )
                     + "\n"
-                    for number in range(count)
+                    for number in range(3)
                 ),
                 encoding="utf-8",
             )
@@ -276,6 +275,12 @@ def test_a_pilot_is_sent_resumed_and_published(
             patch.setitem(reword.VERSIONS, reword.VERSION, _OTHER)
             assert rp.main([*call, "--resume"]) == 2
         assert _refusal(capsys) == "settings_changed"
+        with monkeypatch.context() as patch:
+            other = ("z-ai/other", "alibaba", 1.0, 3.0)
+            patch.setitem(_MODELS, "checker", other)
+            bench.point(url)
+            assert rp.main([*call, "--resume"]) == 2
+        assert _refusal(capsys) == "settings_changed"
     with _provider([503] * 3) as (url, _):
         bench.point(url)
         assert rp.main([*call, "--resume"]) == 1
@@ -385,17 +390,13 @@ _GO = "api_key_missing"
 @pytest.mark.parametrize(
     ("pilots", "turns"),
     [
-        ({}, (_GO, "not_its_turn", "not_its_turn")),
-        ({"pilot-1": None}, ("not_its_turn",) * 3),
-        ({"pilot-1": False}, ("not_its_turn", _GO, "not_its_turn")),
-        ({"pilot-1": True}, ("not_its_turn", "not_its_turn", _GO)),
+        ({}, (_GO, "not_its_turn")),
+        ({"pilot-1": None}, ("not_its_turn", "not_its_turn")),
+        ({"pilot-1": False}, ("not_its_turn", _GO)),
+        ({"pilot-1": True}, ("not_its_turn", "not_its_turn")),
         (
             {"pilot-1": False, "pilot-2": False},
-            ("not_its_turn",) * 3,
-        ),
-        (
-            {"pilot-1": False, "pilot-2": True},
-            ("not_its_turn", "not_its_turn", _GO),
+            ("not_its_turn", "not_its_turn"),
         ),
     ],
 )
@@ -415,39 +416,6 @@ def test_a_run_waits_for_the_pilots_before_it(
     for run, code in zip(rp.CAPS, turns, strict=True):
         assert rp.main(["call", "--run", run]) == 2
         assert _refusal(capsys) == code
-
-
-def test_the_pool_goes_once_as_the_pilot_that_passed_went(
-    bench: Bench,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Another prompt or another model is refused, and so is a second run."""
-    call = ["call", "--run", "pool"]
-    bench.publish("pilot-1", True, reword.version_sha256())
-    with monkeypatch.context() as patch:
-        patch.setitem(reword.VERSIONS, reword.VERSION, _OTHER)
-        assert rp.main(call) == 2
-    assert _refusal(capsys) == "settings_changed"
-    with monkeypatch.context() as patch:
-        patch.setitem(_MODELS, "checker", ("z-ai/other", "alibaba", 1.0, 3.0))
-        bench.point(_NOWHERE)
-        assert rp.main(call) == 2
-    assert _refusal(capsys) == "settings_changed"
-
-    with _provider([]) as (url, received):
-        bench.point(url)
-        assert rp.main(call) == 0
-        # Two rows and their six rewordings, but not the rows' own requests.
-        assert Counter(body["model"] for body in received) == {
-            _MODELS["teacher"][0]: 2,
-            _MODELS["checker"][0]: 6,
-        }
-        assert rp.main(["publish", "--run", "pool"]) == 0
-        shutil.rmtree(bench.root / "artifacts")
-        capsys.readouterr()
-        assert rp.main(call) == 2
-    assert _refusal(capsys) == "not_its_turn"
 
 
 def test_a_second_pilot_needs_a_corrected_version(

@@ -1,8 +1,10 @@
-"""Owner runner that has the pool's requests reworded, then checked.
+"""Owner runner that had two pilots' requests reworded, then checked.
 
 ``docs/decisions/preference-stage.md`` (Reworded requests) registers the two
-models, the runs, their caps and their order; where this file and that note
-differ, the note holds. :mod:`dfilterforge.reword` builds the requests.
+models, the pilots, their caps and their order; where this file and that note
+differ, the note holds. :mod:`dfilterforge.reword` builds the requests. Both
+pilots failed on 2026-12-25, so the full run was never sent and ``call`` now
+refuses both. Pilot 1 was sent from commit efeef77f, pilot 2 from d780a612.
 
 ``dry-run`` prints how many requests a run sends and what they may cost. It
 needs no key, opens no socket and writes nothing.
@@ -80,8 +82,7 @@ MODELS = {
     "checker": _CONFIGS / "glm-5.2_alibaba-fp8_enabled-false.json",
 }
 # Each run's cap in USD. A run's rows are the file of its name.
-CAPS = {"pilot-1": 0.30, "pilot-2": 0.30, "pool": 3.40}
-PILOTS = ("pilot-1", "pilot-2")
+CAPS = {"pilot-1": 0.30, "pilot-2": 0.30}
 MANIFEST = "manifest.json"
 SUMMARY = "summary.json"
 WORKERS = 4
@@ -557,9 +558,8 @@ def _previous(plan: _Plan, resume: bool) -> RewordRunV1 | None:
 def _require_turn(plan: _Plan) -> None:
     """Refuses a run that the published ones do not call for.
 
-    Each run goes once: pilot 1 first, pilot 2 only after pilot 1 failed and
-    the version was corrected, and the pool only after a pilot passed with
-    the version, models and settings the pool would be sent with.
+    Each goes once: pilot 1 first, and pilot 2 only after pilot 1 failed and
+    the version was corrected.
 
     Raises:
         DFilterForgeError: It is not this run's turn.
@@ -580,25 +580,14 @@ def _require_turn(plan: _Plan) -> None:
             if summary.is_file()
             else None
         )
-    turn = {
-        "pilot-1": not passed,
-        "pilot-2": passed == {"pilot-1": False},
-        "pool": "pool" not in passed and any(passed.values()),
-    }
+    turn = {"pilot-1": not passed, "pilot-2": passed == {"pilot-1": False}}
     if not turn[plan.run]:
         raise DFilterForgeError(
             "not_its_turn", f"The published runs do not call for {plan.run}"
         )
-    if last is None:
-        return
-    same = last.version_sha256 == reword.version_sha256()
-    if plan.run in PILOTS and same:
+    if last is not None and last.version_sha256 == reword.version_sha256():
         raise DFilterForgeError(
             "not_corrected", "Pilot 1 failed with this version"
-        )
-    if plan.run not in PILOTS and not (same and _same_models(last, plan)):
-        raise DFilterForgeError(
-            "settings_changed", "The pilot that passed was sent otherwise"
         )
 
 
@@ -627,7 +616,8 @@ def _dry_run(arguments: argparse.Namespace) -> int:
     """Prints a run's request counts and cost; sends and writes nothing."""
     plan = _plan(arguments.run)
     prompts = reword.teacher_batch(plan.rows).prompts
-    texts = reword.REWORDINGS + (plan.run in PILOTS)
+    # Each row's own request is asked beside its rewordings.
+    texts = reword.REWORDINGS + 1
     requests = {"teacher": len(prompts), "checker": texts * len(plan.rows)}
     sizes = [_prompt_bytes(prompt) for prompt in prompts]
     config = plan.configs["teacher"]
@@ -713,7 +703,7 @@ def _call(arguments: argparse.Namespace) -> int:
         sender.sweeps(teacher, clients["teacher"])
         if sender.stop is None:
             asked = reword.checker_requests(
-                plan.rows, replies(teacher.attempts()), plan.run in PILOTS
+                plan.rows, replies(teacher.attempts())
             )
             checker.load(reword.checker_batch(asked) if asked else None)
             sender.sweeps(checker, clients["checker"])

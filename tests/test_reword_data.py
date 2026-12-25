@@ -6,7 +6,6 @@ so that each rewording meets one rule.
 
 from __future__ import annotations
 
-from collections import Counter
 import importlib.util
 import json
 from pathlib import Path
@@ -319,95 +318,26 @@ def test_a_pilots_rewordings_meet_the_rules_and_its_reading_decides(
 
     _write_reading(directory, dict.fromkeys(kept[1:], "right"))
     assert rd.main(["--run", "pilot-1"]) == 2
-    _write_reading(directory, dict.fromkeys(kept, "right"))
+    verdicts = dict.fromkeys(kept, "right") | {kept[0]: "ambiguous"}
+    _write_reading(directory, verdicts)
     assert rd.main(["--run", "pilot-1", "--check"]) == 1
     assert rd.main(["--run", "pilot-1"]) == 0
     summary = json.loads((directory / "summary.json").read_text("utf-8"))
-    # Every kept rewording is right, but too few are kept.
-    assert summary["reading"]["right"] == len(kept)
-    assert summary["passed"] is False
+    # None is wrong, but too few are kept.
+    reading = summary["reading"]
+    assert (reading["right"], reading["ambiguous"]) == (len(kept) - 1, 1)
+    assert (reading["wrong"], summary["passed"]) == (0, False)
     assert rd.main(["--run", "pilot-1", "--check"]) == 0
 
 
-@_LINUX
-def test_the_pool_run_builds_pool_v2_from_what_is_kept(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Four ready rows and one with an open slot, every rewording right.
-
-    Twelve ready rewordings allow two needs_clarification ones of three.
-    """
-    monkeypatch.setattr(rd, "RESULTS", tmp_path / "results")
-    monkeypatch.setattr(rd, "POOL_V2", tmp_path / "pool-v2")
-    rows = rd.pool_data.read_rows(rd.POOL_V1 / rd.pool_data.POOL)
-    # A gold that tests an address needs a request that states it.
-    plain = [row for row in rows if "ip." not in row["filter"]]
-    ready = [row for row in plain if rd.pool_data.is_ready(row)][:4]
-    clarify = [row for row in plain if not rd.pool_data.is_ready(row)][:1]
-    cases: _Cases = {
-        row["id"]: [
-            (
-                f"Wanted {word} item {row['id'][-4:]}",
-                _asks(*row["target"]["missing_slots"])
-                if row in clarify
-                else _ready(row["filter"]),
-                None,
-            )
-            for word in ("first", "second", "third")
-        ]
-        for row in (*ready, *clarify)
-    }
-    directory = _publish(tmp_path / "results", "pool", *_replies(cases))
-
-    assert rd.main(["--run", "pool"]) == 0
-    built = rd.pool_data.read_rows(tmp_path / "pool-v2" / "pool.jsonl")
-    manifest = json.loads((tmp_path / "pool-v2" / "manifest.json").read_text())
-    sources = Counter(row["source"] for row in built)
-    assert sources == {row["id"]: 3 for row in ready} | {clarify[0]["id"]: 2}
-    assert set(built[0]) == {"id", "source", "style", "request"}
-    assert manifest["pool"]["rows"] == 14
-    sides = [manifest["sides"][side]["rows"] for side in ("paired", "held_out")]
-    assert sum(sides) == 14
-
-    # Ambiguous ones are counted apart and decide nothing.
-    verdicts = {
-        row["id"]: "ambiguous" if number < 6 else "right"
-        for number, row in enumerate(built)
-    }
-    _write_reading(directory, verdicts)
-    assert rd.main(["--run", "pool"]) == 0
-    summary = json.loads((directory / "summary.json").read_text("utf-8"))
-    assert (summary["kept"], summary["used"], summary["passed"]) == (
-        15,
-        14,
-        True,
-    )
-
-
 @pytest.mark.parametrize(
-    ("run", "kept", "wrong", "passes"),
-    [
-        ("pilot-1", 45, 2, True),
-        ("pilot-1", 44, 0, False),
-        ("pilot-1", 60, 3, True),
-        ("pilot-1", 59, 3, False),
-        ("pool", 2000, 5, True),
-        ("pool", 2000, 6, False),
-    ],
+    ("kept", "wrong", "passes"),
+    [(45, 2, True), (44, 0, False), (60, 3, True), (59, 3, False)],
 )
 def test_the_limits_a_reading_must_meet(
-    run: str, kept: int, wrong: int, passes: bool
+    kept: int, wrong: int, passes: bool
 ) -> None:
-    assert rd.decide(run, kept, wrong) is passes
-
-
-def test_the_pools_reading_covers_a_fixed_draw_of_fifty() -> None:
-    rows = [{"id": str(number)} for number in range(200)]
-    drawn = rd.to_read("pool", rows)
-
-    assert [row["id"] for row in drawn[:3]] == ["133", "106", "77"]
-    assert len({row["id"] for row in drawn}) == 50
-    assert rd.to_read("pilot-1", rows) == rows
+    assert rd.decide(kept, wrong) is passes
 
 
 @_LINUX

@@ -199,7 +199,6 @@ forbidden_modules = [
 name = "The training grammar never reads evaluator gold"
 type = "forbidden"
 source_modules = [
-  "dfilterforge.reword",
   "dfilterforge.train_atoms",
   "dfilterforge.train_combos",
 ]

@@ -74,19 +74,14 @@ def test_the_checker_answers_a_c1_request_for_each_readable_rewording() -> None:
     rewrites = ["DNS from UDP port 53", "two\nlines", " Which packets? "]
     replies = {"pool-0001": _reply(json.dumps({"rewrites": rewrites}))}
 
-    asked = reword.checker_requests(rows, replies, with_sources=False)
-    own = reword.checker_requests(rows, replies, with_sources=True)
+    asked = reword.checker_requests(rows, replies)
     batch = reword.checker_batch(asked)
 
     assert asked == [
+        ("pool-0001-0", _SOURCE),
         ("pool-0001-1", "DNS from UDP port 53"),
         ("pool-0001-3", "Which packets?"),
-    ]
-    assert [name for name, _ in own] == [
-        "pool-0001-0",
-        "pool-0001-1",
-        "pool-0001-3",
-        "pool-0002-0",
+        ("pool-0002-0", "Show UDP packets."),
     ]
     assert batch == prepare_batch(
         [

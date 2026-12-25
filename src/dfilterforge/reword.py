@@ -1,10 +1,11 @@
-"""Requests that reword the preference pool, and the text rules on the result.
+"""The two rewording pilots' requests, and the text rules on the result.
 
 ``docs/decisions/preference-stage.md`` (Reworded requests) registers both;
 where this file and that note differ, the note holds. A hosted teacher
-writes three rewordings of a pool row's request, each in a style drawn for
+writes three rewordings of a pilot row's request, each in a style drawn for
 it. A hosted checker then answers each rewording as a C1 request, so a
-rewording whose meaning moved shows as a different answer.
+rewording whose meaning moved shows as a different answer. Both pilots
+failed, so the preference pool's own requests were never reworded.
 
 Nothing here opens a socket or reads dev or test gold. A caller passes the
 word runs a rewording may not repeat, and ``scripts/reword_data.py`` applies
@@ -318,20 +319,19 @@ def well_formed(text: str) -> bool:
 def checker_requests(
     rows: Sequence[tuple[str, str]],
     replies: Mapping[str, CompletionV1],
-    with_sources: bool,
 ) -> list[tuple[str, str]]:
     """Lists what the checker answers, as (rewording id, text) pairs.
+
+    A row's own request is asked too, as its number 0.
 
     Args:
         rows: The rows' ids and requests, in file order.
         replies: The teacher's reply for each row id that has one.
-        with_sources: Whether each row's own request is asked too.
     """
     asked: list[tuple[str, str]] = []
     for row_id, request in rows:
         texts = parse_rewordings(replies.get(row_id)) or ()
-        if with_sources:
-            asked.append((rewording_id(row_id, 0), request))
+        asked.append((rewording_id(row_id, 0), request))
         asked += [
             (rewording_id(row_id, number), text)
             for number, text in enumerate(texts, 1)

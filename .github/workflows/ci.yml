@@ -228,11 +228,10 @@ jobs:
           --volume "$PWD/docs:/workspace/docs:ro"
           test sh -c 'test -d /workspace/docs/results
           && python scripts/judge_study.py table --check'
-      - name: Check the rewording runs against their committed replies
-        # Applies the note's rules to each published run again, with the
-        # image's tshark and the reading as it was committed, and compares
-        # what is kept, the counts and, once it is built, pool-v2 byte for
-        # byte.
+      - name: Check the rewording pilots against their committed replies
+        # Applies the note's rules to each pilot again, with the image's
+        # tshark and the reading as it was committed, and compares what is
+        # kept and the counts byte for byte.
         run: >-
           docker compose --profile dev run --rm
           --volume "$PWD/docs:/workspace/docs:ro"
