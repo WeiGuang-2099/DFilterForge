@@ -16,7 +16,9 @@ stage section makes this note part of the protocol. Both were written on
 restates the protocol, the protocol holds. (Amended 2026-12-23, still
 before any such request: a second pool of reworded requests and a
 secondary reading; see [Reworded
-requests](#reworded-requests-amendment-of-2026-12-23).)
+requests](#reworded-requests-amendment-of-2026-12-23). Both of its pilots
+failed on 2026-12-25, so there is no second pool and no secondary reading,
+and the stage runs as registered on 2026-12-10.)
 
 ## When this was written
 
@@ -121,7 +123,7 @@ what it rules out.
   under its own isolation contract, a check that each rewrite keeps its
   intent, and one more owner session before sampling. A paraphrased pool
   would be registered on its own. (Registered 2026-12-23 beside this
-  pool: R12.)
+  pool: R12. Its pilots failed, so it was never built.)
 - R6, one sampling session for the three seeds with a self-check in the
   sampling function (Sampling), and the 100-pair floor with its fallback
   (Pairs). Rejected: sampling seed 17 first and the other two in a later
@@ -649,6 +651,12 @@ R12 to R15, below). The stage gains a second prompt pool, `pool-v2`, new
 wordings of `pool-v1`'s requests, and one secondary reading. Everything
 above still holds except where What changes, below, says otherwise.
 
+Ended 2026-12-25, before any sampling request: both pilots failed (Results
+and corrections, below). As The pilot registers for that case, `pool-v2` is
+not built and the secondary reading is not run. What changes no longer
+applies, and everything above this section holds as registered on
+2026-12-10.
+
 ### Why, and what was known
 
 On 2026-12-23, before this section was written, no sample, pair or
@@ -1056,3 +1064,29 @@ and its partial output is never read.
   nothing those models wrote is kept. The two hosted models, their
   settings, the checker's prompt, the other rules, the caps and both
   conditions stay, and pilot 2 must pass on its own rows.
+- 2026-12-25, pilot 2, sent with `reword-v2`: failed on both conditions.
+  Of its 90 rewordings 43 were kept, where 45 are needed, and 3 of the 43
+  are wrong, where at most 2 may be. The reader, an AI agent, found 39
+  right and 1 ambiguous, and two more, not told which rewordings were
+  kept, gave the same verdict on every one. The 3 wrong ones exclude "a DNS
+  query for AAAA records" or "DNS requests for AAAA" where the filter
+  excludes every packet with that question, replies too. The text rules
+  dropped 19: 12 as `template_text` and 7 as `dev_test_text`. The checker's
+  rules dropped 28: 20 as `check_frames` and 8 as `check_status`. The
+  checker answered 26 of the 30 requests the grammar wrote as their rows.
+  The run sent 150 requests, none of which failed, for USD 0.10
+  ([counts](../results/reword/pilot-2/summary.json),
+  [reading](../results/reword/pilot-2/reading.json)).
+
+  Rule 5 does not say what a word is. The code takes every run of letters
+  or digits, as v1's check does, so an address is four words or more. Two
+  of the 7 `dev_test_text` drops, pilot-0057-1 and pilot-0057-3, share only
+  the end of an address and the "and" after it with a dev request. With an
+  address counted as one word both would be kept, 45 in all, and the first
+  condition would hold; the 3 wrong ones would still fail the second.
+- 2026-12-25, what follows: the one correction is used, so the rewording
+  ends here. The full run is not sent, and the USD 3.79 of the USD 4 that
+  the pilots left is not spent. The stage goes on from step 2 of Order with
+  `pool-v1` alone. Its first sampling may still leave a seed short of 100
+  pairs, as Why, and what was known expected; the registered fallback is
+  then the only second try.

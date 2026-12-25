@@ -975,6 +975,11 @@ the primary asks about handwritten requests, this one about requests by
 the model that worded `pool-v2`'s training prompts. It is the one
 exception to "everything else describes" above.
 
+Ended 2026-12-25, before any sampling request: both pilots failed their
+conditions ([results](decisions/preference-stage.md#results-and-corrections)),
+so `pool-v2` is not built, the secondary reading is not run, and the stage
+runs as registered on 2026-12-10.
+
 ## Field generalization
 
 Registered 2026-12-19, before any field-set request. The
