@@ -425,6 +425,32 @@ def test_a_run_is_read_with_the_version_it_was_sent(
     assert "run_mismatch" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"rows_sha256": "0" * 64},
+        {"status": "incomplete"},
+        {"checker.jsonl": "{}"},
+    ],
+)
+def test_a_run_its_manifest_does_not_record_is_refused(
+    change: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rd, "RESULTS", tmp_path)
+    directory = _publish(tmp_path, "pilot-1", {}, {})
+    manifest = directory / rd.reword_pool.MANIFEST
+    sent = json.loads(manifest.read_text("utf-8"))
+
+    assert not rd.Run.read("pilot-1").checker
+    for name, value in change.items():
+        if name in sent:
+            manifest.write_text(json.dumps(sent | {name: value}), "utf-8")
+        else:
+            (directory / name).write_text(value, "utf-8")
+    with pytest.raises(rd.RewordingError, match="another run"):
+        rd.Run.read("pilot-1")
+
+
 @_LINUX
 def test_a_limit_tshark_runs_into_is_no_answer_of_the_checkers(
     tmp_path: Path,

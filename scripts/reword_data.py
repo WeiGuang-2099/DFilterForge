@@ -124,7 +124,8 @@ class Run:
         """Reads one run from docs/results/reword/.
 
         Raises:
-            RewordingError: If it answers another prompt or other rows.
+            RewordingError: If it answers another prompt or other rows, or is
+                not the complete run its manifest records.
         """
         directory = RESULTS / name
         path = POOL_V1 / f"{name}.jsonl"
@@ -132,20 +133,29 @@ class Run:
             (directory / reword_pool.MANIFEST).read_bytes()
         )
         version = manifest.version
-        if version not in reword.VERSIONS or (
-            (manifest.version_sha256, manifest.rows_sha256)
-            != (reword.version_sha256(version), file_sha256(path))
+        logs = [
+            directory / reword_pool.log_name(role)
+            for role in reword_pool.MODELS
+        ]
+        recorded = (
+            manifest.status,
+            manifest.rows_sha256,
+            manifest.teacher.attempts_sha256,
+            manifest.checker.attempts_sha256,
+        )
+        if (
+            version not in reword.VERSIONS
+            or manifest.version_sha256 != reword.version_sha256(version)
+            or recorded != ("complete", *map(file_sha256, (path, *logs)))
         ):
             raise RewordingError(
-                "run_mismatch", "The run answers other requests"
+                "run_mismatch",
+                "The run answers other requests, or its manifest records "
+                "another run",
             )
         teacher, checker = (
-            reword_pool.replies(
-                reword_pool.attempt_records(
-                    (directory / reword_pool.log_name(role)).read_bytes()
-                )
-            )
-            for role in reword_pool.MODELS
+            reword_pool.replies(reword_pool.attempt_records(log.read_bytes()))
+            for log in logs
         )
         reading = directory / READING
         return cls(
