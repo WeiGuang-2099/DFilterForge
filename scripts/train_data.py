@@ -64,6 +64,13 @@ PROBES: tuple[tuple[int, int, bool, int], ...] = (
     (7002, 13, False, 0),
     (7003, 3, False, 6),
 )
+# Three more, built alike, that label nothing: the preference stage counts
+# on them what PROBES let through (docs/decisions/preference-stage.md).
+AUDIT_PROBES: tuple[tuple[int, int, bool, int], ...] = (
+    (7004, 5, False, 4),
+    (7005, 17, True, 1),
+    (7006, 11, True, 5),
+)
 DROP_RULES = tuple(
     "compile dev_test_key duplicate_key shortcut dev_test_text degenerate"
     " dev_test_frames".split()
@@ -72,11 +79,14 @@ _FILES = ("train.jsonl", "manifest.json")
 Signature = tuple[tuple[int, ...], ...]
 
 
-def write_probes(directory: Path) -> tuple[BenchmarkProbe, ...]:
+def write_probes(
+    directory: Path,
+    specs: Sequence[tuple[int, int, bool, int]] = PROBES,
+) -> tuple[BenchmarkProbe, ...]:
     """Writes the three train probes, each with the witness tail."""
     directory.mkdir(parents=True, exist_ok=True)
     probes: list[BenchmarkProbe] = []
-    for seed, offset, backwards, repeats in PROBES:
+    for seed, offset, backwards, repeats in specs:
         recipes = RECIPES[offset:] + RECIPES[:offset]
         recipes = tuple(reversed(recipes)) if backwards else recipes
         recipes += recipes[:repeats]

@@ -60,6 +60,8 @@ include = [
   "scripts/judge_study.py",
   "scripts/model_run.py",
   "scripts/pool_data.py",
+  "scripts/pool_labels.py",
+  "scripts/preference_readings.py",
   "scripts/probe_adequacy.py",
   "scripts/provider_reply_replay.py",
   "scripts/repair_arms.py",
@@ -197,12 +199,14 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 # The field sets' modules are here too: no field of set B may reach a
 # training composition.
-name = "Training data is built without evaluator gold"
+name = "Training data is built and labelled without evaluator gold"
 type = "forbidden"
 source_modules = [
+  "dfilterforge.preference_pairs",
   "dfilterforge.self_check",
   "dfilterforge.train_atoms",
   "dfilterforge.train_combos",
+  "dfilterforge.train_labels",
 ]
 forbidden_modules = [
   "dfilterforge.benchmark",

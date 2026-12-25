@@ -22,7 +22,7 @@ jobs:
       - run: docker compose --profile dev build test
       - run: docker compose --profile dev run --rm test pyink --check src tests scripts modal
       - run: docker compose --profile dev run --rm test isort --check-only src tests scripts modal
-      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py
+      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py scripts/pool_labels.py scripts/preference_readings.py
       - run: docker compose --profile dev run --rm test pyright
       - run: docker compose --profile dev run --rm test lint-imports --no-cache
       - run: docker compose --profile dev run --rm test
@@ -41,9 +41,10 @@ jobs:
         # Modal glue, the judge study's tests of the committed answer sets,
         # pins and requests against its note (the system prompts byte for
         # byte, no reference filter in a primary request), the preference
-        # stage's self-check against the served dev answers, the replay of
-        # every committed few-shot prompt's examples from the training pool,
-        # and the frozen-prompt guard, so a commit that lets the note and the
+        # stage's self-check and label rules against the served dev answers
+        # and their published outcomes, the replay of every committed
+        # few-shot prompt's examples from the training pool, and the
+        # frozen-prompt guard, so a commit that lets the note and the
         # registry drift fails here.
         # The guard fails a branch that edits a prepare-hashed file while a
         # prompt set still awaits its call, rather than at the call step's
@@ -69,6 +70,7 @@ jobs:
           tests/test_held_out.py tests/test_modal_glue.py
           tests/test_judge.py
           tests/test_self_check.py
+          tests/test_train_labels.py::test_dev_answers_get_the_outcomes_scoring_published
           tests/test_few_shot.py::test_committed_few_shot_prompts_replay_from_the_pool'
       - name: Re-count the committed A/A reruns with the pair report
         # The suite above skips these tests for the same missing docs/

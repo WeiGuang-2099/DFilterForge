@@ -4,6 +4,10 @@ One command trains a QLoRA adapter for Qwen/Qwen3-1.7B, thinking off, on
 the frozen training set, and writes the adapter, its training log and a run
 manifest. The same script runs unchanged on any CUDA machine.
 
+`sample_pool.py` beside it trains nothing: it draws the preference stage's
+samples from a trained adapter
+([commands](../docs/usage.md#preference-stage-sampling)).
+
 ## What a run does
 
 - Reads `data/train/v1/sft.jsonl.gz`: 1,299 rows (1,088 ready, 211

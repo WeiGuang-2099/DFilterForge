@@ -191,7 +191,8 @@ def test_clarification_wordings_share_no_4_word_run_with_non_ready() -> None:
 def test_probe_seeds_clients_and_packets_are_disjoint_from_others(
     tmp_path: Path,
 ) -> None:
-    seeds = {seed for seed, *_ in train_data.PROBES}
+    specs = train_data.PROBES + train_data.AUDIT_PROBES
+    seeds = {seed for seed, *_ in specs}
     others = copy_with_witnesses(
         [f"semantic-{index:02}" for index in range(1, 51)], tmp_path / "others"
     )
@@ -200,17 +201,23 @@ def test_probe_seeds_clients_and_packets_are_disjoint_from_others(
         for probe in others.values()
         for packet in _packets(probe.capture_path.read_bytes())
     }
-    probes = train_data.write_probes(tmp_path / "train")
+    probes = train_data.write_probes(tmp_path / "train", specs)
 
+    assert len({s % 200 for s in seeds}) == len(specs)
     assert not seeds & _OTHER_SEEDS
     assert not {s % 200 for s in seeds} & {s % 200 for s in _OTHER_SEEDS}
-    assert [row["seed"] for row in _manifest()["probes"]] == sorted(seeds)
-    for probe, row in zip(probes, _manifest()["probes"]):
+    listed = _manifest()["probes"]
+    assert [row["seed"] for row in listed] == [
+        seed for seed, *_ in train_data.PROBES
+    ]
+    for probe, row in zip(probes, listed):
         assert file_sha256(probe.capture_path) == row["capture_sha256"]
+    for probe in probes:
         assert set(RECIPES) <= set(probe.recipes)
         packets = set(_packets(probe.capture_path.read_bytes()))
         assert len(packets) == len(probe.recipes)
         assert not packets & other_packets
+        other_packets |= packets
 
 
 @_LINUX

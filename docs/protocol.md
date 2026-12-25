@@ -978,7 +978,11 @@ exception to "everything else describes" above.
 Ended 2026-12-25, before any sampling request: both pilots failed their
 conditions ([results](decisions/preference-stage.md#results-and-corrections)),
 so `pool-v2` is not built, the secondary reading is not run, and the stage
-runs as registered on 2026-12-10.
+runs as registered on 2026-12-10, with two changes, dated 2026-12-25 and also
+made before any sampling request. The fallback answers the paired pool's
+prompts alone, since its pairs come from no others. The self-check also fails
+if the engine reads another number of tokens in a dev prompt than the server
+did.
 
 ## Field generalization
 

@@ -509,6 +509,101 @@ uv run --frozen python scripts/field_reading.py
 uv run --frozen python scripts/field_reading.py --check
 ```
 
+### Preference-stage sampling
+
+The [preference-stage note](decisions/preference-stage.md#sampling) registers
+this session: each SFT seed answers 2,369 training and pool prompts, once
+greedily and eight times at temperature 0.8. It needs no deploy, no key and no
+call config, since `modal/sample_pool.py` runs vLLM's offline engine in a
+function of its own, on the served rows' image, GPU and volumes. Run it at the
+root of a checkout of `dpo-sampling` at its pushed head, until that branch
+merges.
+
+At about 1,500 tokens a second a seed takes about 45 minutes, and the three
+cost USD 1.50 to 2. No session has measured that pace, so seed 17 goes first,
+alone, and its log decides.
+
+First, free: the volume must hold the three `sft-v1-s<seed>` directories, no
+app may be running, and the month's total on
+https://modal.com/settings/usage must leave room under the USD 20 limit.
+
+```powershell
+modal volume ls dfilterforge-adapters
+modal app list
+```
+
+Then seed 17 (paid):
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+modal run --detach modal/sample_pool.py --seed 17
+"exit code: $LASTEXITCODE"
+```
+
+The engine starts in about five minutes. The log then shows `self-check
+passed` and, every 512 prompts, the minutes to go, first at temperature 0.0
+and then at 0.8, which has eight times the answers. Three things end the
+session, the last two by `modal app stop -y <app id>`:
+
+- `self-check FAILED`: the function ends by itself, and its 40 answers stay on
+  the volume. Start no other seed. A rerun needs a correction in the note
+  first; until `sampling-1-s17` is off the volume, the same line finds a
+  finished run there and does nothing. Before it goes, copy it out as below
+  and rename the copy: the note has a failed check's answers published.
+- A greedy pass that would take more than 30 minutes: the seed would then take
+  about four and a half hours and cost USD 3.70, six times what is expected.
+  A stopped seed keeps nothing, so stop it early.
+- No new line for an hour once the first has come: if the engine's process is
+  killed, the function waits for it until its six-hour limit.
+
+A seed is complete when the volume lists its `samples.jsonl` and its
+`run_manifest.json` (free):
+
+```powershell
+modal volume ls dfilterforge-adapters sampling-1-s17
+```
+
+The exit code does not tell. It is the client's: a lost connection gives 1,
+Ctrl+C gives 0, and the function goes on after both, as it does when the
+terminal closes. `modal app list` then shows its app id and whether it still
+runs, and `modal app logs -f <app id>` follows it. Never start a seed again
+while it runs, since the second start would delete the first one's files. Once
+it has ended, the same line starts a stopped seed over and leaves a finished
+one as it is.
+
+Once seed 17 is complete, the other two (paid):
+
+```powershell
+foreach ($s in 42, 2026) { modal run --detach modal/sample_pool.py --seed $s; "seed $s exit code: $LASTEXITCODE"; if ($LASTEXITCODE) { break } }
+```
+
+Once all three are complete, copy them out (free), and check that no app is
+left:
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/sampling | Out-Null
+foreach ($s in 17, 42, 2026) { modal volume get dfilterforge-adapters "sampling-1-s$s" artifacts/sampling }
+modal app list
+```
+
+The maintainer labels the runs with tshark in the test image, makes the pairs
+and the readings under `docs/results/preference/`, and checks both:
+
+```powershell
+docker compose --profile dev build test
+foreach ($s in 17, 42, 2026) { docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/artifacts:/workspace/artifacts:ro" test python scripts/pool_labels.py --source "artifacts/sampling/sampling-1-s$s" }
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" test python scripts/preference_readings.py
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs:ro" test python scripts/pool_labels.py --check
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs:ro" test python scripts/preference_readings.py --check
+```
+
+If every seed was sampled and `readings.json` says `"enough_pairs":false`, the
+registered fallback follows, once: every line above again, with `--fallback`
+on the `modal run` lines, `sampling-2` for `sampling-1`, and `--sampling 2` on
+the `preference_readings.py` lines. It answers the 749 paired prompts 16 times
+each, for about USD 1. A line of its log then stands for twice the answers, so
+wait two hours for one before you stop a seed.
+
 ## Judge study
 
 The [judge note](decisions/judge-study.md) registers the study and its

@@ -9,17 +9,16 @@ session needs, before any of its samples exists. The stage was registered
 in PR #52 (below): each SFT seed answers new training prompts eight times,
 pinned tshark labels the answers, and DPO and a continued-SFT control train
 on the same pairs, three seeds each. This branch builds its prompt pool
-([note](decisions/preference-stage.md#pool)) and, prompted by field set A's
-result, registers a second pool that rewords the first: one hosted model
-writes the rewordings, another checks them, and a pilot on 30 other rows
-goes first
-([amendment](decisions/preference-stage.md#reworded-requests-amendment-of-2026-12-23)).
-Pilot 1 ran on 2026-12-25 and failed both of its conditions: 32 of its 90
-rewordings were kept, where 45 are needed, and 3 of the 32 are wrong
-([counts](results/reword/pilot-1/summary.json)). The one correction the
-amendment allows is registered
-([note](decisions/preference-stage.md#results-and-corrections)), and pilot 2
-is next. If it fails too, the stage goes on with the first pool alone.
+([note](decisions/preference-stage.md#pool)), the sampler and its
+self-check, and the code that labels the samples and makes the pairs
+([commands](usage.md#preference-stage-sampling)). It also registered a
+second pool that would have reworded the first
+([amendment](decisions/preference-stage.md#reworded-requests-amendment-of-2026-12-23)),
+and both of its pilots failed on 2026-12-25: 32 and then 43 of 90
+rewordings were kept, where 45 are needed, and 3 of each are wrong (counts
+of [pilot 1](results/reword/pilot-1/summary.json) and
+[pilot 2](results/reword/pilot-2/summary.json)). So there is no second pool.
+The owner's sampling session, on the first pool alone, is next.
 
 ## Completed: pilot oracle, up to 2026-09-14
 

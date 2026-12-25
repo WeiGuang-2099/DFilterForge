@@ -18,7 +18,8 @@ before any such request: a second pool of reworded requests and a
 secondary reading; see [Reworded
 requests](#reworded-requests-amendment-of-2026-12-23). Both of its pilots
 failed on 2026-12-25, so there is no second pool and no secondary reading,
-and the stage runs as registered on 2026-12-10.)
+and the stage runs as registered on 2026-12-10, with the two changes that
+[Results and corrections](#results-and-corrections) dates to that day.)
 
 ## When this was written
 
@@ -655,7 +656,8 @@ Ended 2026-12-25, before any sampling request: both pilots failed (Results
 and corrections, below). As The pilot registers for that case, `pool-v2` is
 not built and the secondary reading is not run. What changes no longer
 applies, and everything above this section holds as registered on
-2026-12-10.
+2026-12-10, but for two changes to Sampling that Results and corrections
+dates to 2026-12-25.
 
 ### Why, and what was known
 
@@ -1090,3 +1092,35 @@ and its partial output is never read.
   `pool-v1` alone. Its first sampling may still leave a seed short of 100
   pairs, as Why, and what was known expected; the registered fallback is
   then the only second try.
+- 2026-12-25, the code of Order's step 2, before any sampling request. It
+  makes two changes to Sampling:
+  - Fallback: the second sampling answers the paired pool's 749 prompts
+    alone, not all 2,369. The gate, the histograms and the memorisation
+    ladder keep reading the first sampling, so nothing would read the other
+    answers, which would triple the session's cost. Its v1 count is
+    therefore over the paired pool's ready samples.
+  - Self-check: it also fails if the engine reads another number of tokens
+    in a dev prompt than the server did, which means a prompt rendered
+    otherwise.
+
+  It also settles what the sections above leave open:
+  - The sampler refuses an adapter whose two files do not have their
+    published digests ([list](../results/sft-v1/adapters.sha256)).
+  - The pair's prompt: every sample's line records the SHA-256 of the token
+    ids the engine read, and the pair carries it, so that training can show
+    it renders the same prompt.
+  - The engine's fingerprint is recorded beside the server's. A difference
+    stops nothing; the self-check decides.
+  - Modal starts a preempted function again by itself, in the same session.
+    The seed then runs again from scratch, as Session has it for a later
+    one.
+  - The audit probes are a second list in `scripts/train_data.py`. The
+    builders of v1 and the pool read the first one, as before.
+  - Verifier v1 cannot judge a sample of a row that selects no packet before
+    the witness tail, as 38 of the 1,985 ready rows do. The silent-wrong
+    samples of those rows are counted beside its count.
+  - A filter that meets a time or output bound runs once more, alone, before
+    the answer is charged with it, because eight run side by side.
+  - CI labels 400 samples of each seed again. A label takes 0.16 s in the
+    test image on two CPUs, so that adds about three minutes a sampling. It
+    also runs the audit probes again on every pair's chosen answer.
