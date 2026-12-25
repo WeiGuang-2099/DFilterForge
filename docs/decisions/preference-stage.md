@@ -1001,3 +1001,17 @@ and its partial output is never read.
   their difference isolates the preference signal.
 - `pool-v2` holds at most `pool-v1`'s 38 predicates on 22 fields. It adds
   wordings, not fields, operators or values.
+
+### Results and corrections
+
+- 2026-12-25, pilot 1, sent with `reword-v1`: failed on both conditions.
+  Of its 90 rewordings 32 were kept, where 45 are needed, and 3 of the 32
+  are wrong, where at most 1 may be. The reader, an AI agent, found 27
+  right and 2 ambiguous. The text rules dropped 24: 15 as
+  `template_text`, and 9 as `filter_syntax`, all in the engineers' style.
+  The checker's rules dropped 34: 24 as `check_frames`, 9 as
+  `check_status` and 1 as `no_check`. The checker answered 22 of the 30
+  requests the grammar wrote as their rows. The run sent 150 requests,
+  none of which failed, for USD 0.11
+  ([counts](../results/reword/pilot-1/summary.json),
+  [reading](../results/reword/pilot-1/reading.json)).
