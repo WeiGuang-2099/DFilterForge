@@ -1015,3 +1015,44 @@ and its partial output is never read.
   none of which failed, for USD 0.11
   ([counts](../results/reword/pilot-1/summary.json),
   [reading](../results/reword/pilot-1/reading.json)).
+- 2026-12-25, the one correction, before any request of pilot 2:
+  `reword-v2`, beside `reword-v1` in
+  [`reword.py`](../../src/dfilterforge/reword.py).
+  - Prompt, `TEACHER_PROMPT_V2`, on what a request asks for: pilot 1's
+    wrong rewordings, kept and dropped alike, mostly call a DNS question a
+    query or change what a "not" leaves out. All six rewordings of "have
+    the DNS response flag clear" said "not a DNS response" in some form,
+    which takes packets that are not DNS too. So the new prompt sets a
+    right wording beside each usual mistake. It quotes the grammar's
+    phrases, and, the DNS response flag aside, the values in them are in
+    no row.
+  - The same prompt, on wording: a rewording repeats no three words in a
+    row from the request, names and numbers apart, and does not open with
+    "Show packets that", "Which packets" or "Packets that", because
+    `template_text` counts three-word runs.
+  - The same prompt, for the checker's sake: in 13 of the 24
+    `check_frames` drops the checker had written `ip.dst in 10.0.0.0/8`,
+    which tshark refuses, or a bare flag such as `!tcp.flags.ack`, which
+    tshark reads as "has no such field". The first came mostly after the
+    short form 10/8. The second came in 5 of the 6 rewordings that said
+    TCP "without" a flag, against 3 of the 13 that said it was off or not
+    set. So the teacher now writes a network in full and says that a flag
+    is off, and `pool-v2` leans that much further toward requests the
+    checker can answer.
+  - Styles, `STYLES_V2`: the same five names, so each row draws the same
+    three, in more exact words. The engineers' one now asks for words, not
+    symbols.
+  - Rule 9: `dns.rcode` in the checker's filters is read as
+    `dns.flags.rcode`. The checker wrote it once in pilot 1, in a
+    rewording that `filter_syntax` drops.
+
+  Whoever wrote it had read pilot 1's rewordings and the checker's
+  answers. Both pilots' requests were read while `reword-v1` was being
+  written. Pilot 2's were not read again, but a script listed the
+  four-word runs each draft shares with them. Drafts were tried on two
+  other models in the teacher's place, with pilot 1's requests and 90 of
+  the grammar's that are in no pool or pilot, and AI agents judged the
+  results. That chose the wording; it measures neither hosted model, and
+  nothing those models wrote is kept. The two hosted models, their
+  settings, the checker's prompt, the other rules, the caps and both
+  conditions stay, and pilot 2 must pass on its own rows.

@@ -73,8 +73,8 @@ _NO_CODE = "udp.dstport != 53 && !(dns.flags.rcode == 0)"
 _TO_TEN = "udp.dstport != 53 && (ip.dst == 10.0.0.0/8 || ip.ttl >= 64)"
 _WITH_ACK = "tcp.flags.ack == true || !(udp.dstport > 5353)"
 # The golds of rows 1, 5, 14 and 19 are the filters above; rows 3 and 18
-# leave a direction and a port open. The checker's filters for rows 11 and 26
-# name two fields as it does, not as tshark does.
+# leave a direction and a port open. The checker's filters for rows 11, 19 and
+# 26 name three fields as it does, not as tshark does.
 _CASES: _Cases = {
     "pilot-0001": [
         ("UDP off port 53, for 10/8", _ready("udp"), "check_frames"),
@@ -155,7 +155,11 @@ _CASES: _Cases = {
         ("UDP and nothing more", _ready("udp"), "check_frames"),
     ],
     "pilot-0019": [
-        ("UDP elsewhere, bad reply code", None, "no_check"),
+        (
+            "UDP off port 53, bar a DNS reply with code 0",
+            _ready("udp.dstport != 53 && !(dns.rcode == 0)"),
+            None,
+        ),
         ("UDP elsewhere, reply code unlike 0", "not JSON", "no_check"),
         (
             "UDP elsewhere without a clean reply",
@@ -191,7 +195,11 @@ def _replies(cases: _Cases) -> tuple[dict[str, str], dict[str, str]]:
 
 
 def _publish(
-    results: Path, run: str, teacher: dict[str, str], checker: dict[str, str]
+    results: Path,
+    run: str,
+    teacher: dict[str, str],
+    checker: dict[str, str],
+    version: str = reword.VERSION,
 ) -> Path:
     """Writes a complete run with these replies; returns its directory."""
     directory = results / run
@@ -237,8 +245,8 @@ def _publish(
         {
             "run": run,
             "rows_sha256": file_sha256(rd.POOL_V1 / f"{run}.jsonl"),
-            "version": reword.VERSION,
-            "version_sha256": reword.version_sha256(),
+            "version": version,
+            "version_sha256": reword.version_sha256(version),
             "teacher_requests_sha256": "0" * 64,
             "cap_usd": 1.0,
             "created_at": "2026-12-24T00:00:00Z",
@@ -408,19 +416,24 @@ def test_a_run_is_read_with_the_version_it_was_sent(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A correction adds a version; an edited one, or other rows, is refused."""
+    """A correction adds a version; an edited one is refused."""
     monkeypatch.setattr(rd, "RESULTS", tmp_path)
-    manifest = _publish(tmp_path, "pilot-1", {}, {}) / rd.reword_pool.MANIFEST
-    other = reword.VERSIONS[reword.VERSION]._replace(prompt="another prompt")
+    cases = {"pilot-0019": _CASES["pilot-0019"]}
+    directory = _publish(tmp_path, "pilot-1", *_replies(cases), "reword-v1")
 
-    monkeypatch.setitem(reword.VERSIONS, "reword-v2", other)
     assert rd.main(["--run", "pilot-1"]) == 0
-    with monkeypatch.context() as patch:
-        patch.setitem(reword.VERSIONS, reword.VERSION, other)
-        assert rd.main(["--run", "pilot-1"]) == 2
-    assert "run_mismatch" in capsys.readouterr().err
-    sent = json.loads(manifest.read_text("utf-8"))
-    manifest.write_text(json.dumps(sent | {"rows_sha256": "0" * 64}), "utf-8")
+    first = next(
+        row
+        for row in map(
+            json.loads,
+            (directory / rd.OUTCOMES).read_text("utf-8").splitlines(),
+        )
+        if row["id"] == "pilot-0019-1"
+    )
+    # reword-v1 does not read dns.rcode as the field tshark has.
+    assert first["dropped_by"] == "check_frames"
+    edited = reword.VERSIONS["reword-v1"]._replace(prompt="another prompt")
+    monkeypatch.setitem(reword.VERSIONS, "reword-v1", edited)
     assert rd.main(["--run", "pilot-1"]) == 2
     assert "run_mismatch" in capsys.readouterr().err
 

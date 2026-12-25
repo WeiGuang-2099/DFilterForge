@@ -14,6 +14,7 @@ from dfilterforge.generation import OutputContractV1
 from dfilterforge.generation import prepare_batch
 from dfilterforge.generation import RetrievalV1
 
+_SENT = reword.VERSIONS[reword.VERSION]
 _SOURCE = "Show the packets that carry DNS and come from UDP port 53."
 _RULES = reword.TextRules.over(
     dev_test=["find every slow answer sent back by the old name server today"],
@@ -38,7 +39,7 @@ def test_each_row_draws_three_styles_the_same_way_every_time() -> None:
     # A pilot draws as the first rows of a longer file do.
     assert styles[:30] == reword.draw_styles(30)
     assert all(len(set(row)) == reword.REWORDINGS for row in styles)
-    assert {style for row in styles for style in row} == set(reword.STYLES)
+    assert {style for row in styles for style in row} == set(_SENT.styles)
     assert styles[0] == ("ticket", "spoken", "everyday")
 
 
@@ -47,12 +48,25 @@ def test_the_teacher_sees_a_request_and_its_styles_and_nothing_else() -> None:
     system, user = batch.prompts[0].messages
     prefix, _, payload = user.content.partition("\n")
 
-    assert system.content == reword.TEACHER_PROMPT
+    assert system.content == _SENT.prompt
     assert prefix == "INPUT_JSON"
     assert json.loads(payload) == {
         "request": _SOURCE,
-        "styles": [reword.STYLES[name] for name in reword.draw_styles(2)[0]],
+        "styles": [_SENT.styles[name] for name in reword.draw_styles(2)[0]],
     }
+
+
+def test_a_correction_leaves_an_earlier_runs_filters_as_they_were() -> None:
+    written = "mdns.rcode == 0 || tcp.flags.ecn == 1"
+
+    assert (
+        reword.renamed(written)
+        == "(mdns && dns.flags.rcode == 0) || tcp.flags.ece == 1"
+    )
+    assert (
+        reword.renamed(written, "reword-v1")
+        == "(mdns && dns.rcode == 0) || tcp.flags.ece == 1"
+    )
 
 
 def test_the_checker_answers_a_c1_request_for_each_readable_rewording() -> None:

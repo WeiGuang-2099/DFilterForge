@@ -95,9 +95,9 @@ FAULT_LIMIT = 8
 # asked.
 REFUSALS = frozenset({401, 402, 404})
 MICRO = 1_000_000
-# For the dry run's estimate alone: a teacher request of about 520 prompt and
-# 130 reply tokens, and the mean cost of the checker's dev C1 answers.
-EXPECTED_MICRO = {"teacher": 1010, "checker": 555}
+# For the dry run's estimate alone: what a request was charged in pilot 1, the
+# teacher's raised for its longer second prompt.
+EXPECTED_MICRO = {"teacher": 900, "checker": 712}
 PROGRESS_EVERY = 100
 EXIT_PENDING = 1
 EXIT_REFUSED = 2

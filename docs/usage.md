@@ -556,10 +556,13 @@ the thinking gate or the cap.
 The [preference-stage
 note](decisions/preference-stage.md#reworded-requests-amendment-of-2026-12-23)
 registers two pilots of 30 rows and a full run of 1,070, with their caps and
-their order. `scripts/reword_pool.py` sends a run and refuses one that the
-published pilots do not call for; `scripts/reword_data.py` applies the note's
-rules to its replies. Every line runs in Windows PowerShell 5.1 at the root of
-a checkout of `dpo-sampling` at its pushed head, until that branch merges.
+their order. Pilot 1 went on 2026-12-25 and failed, so the lines below send
+pilot 2, with the corrected prompt; if it passes, the full run takes the same
+lines with `--run pool`. `scripts/reword_pool.py` sends a run and refuses one
+that the published pilots do not call for; `scripts/reword_data.py` applies the
+note's rules to its replies. Every line runs in Windows PowerShell 5.1 at the
+root of a checkout of `dpo-sampling` at its pushed head, until that branch
+merges.
 
 First, with no key set. The dry run prints how many requests each model gets
 and what they may cost. The call must stop at `api_key_missing` (exit 2),
@@ -567,8 +570,8 @@ which shows that it is this run's turn; with a key it also checks, before the
 first request, that the models' host answers:
 
 ```powershell
-uv run --frozen python scripts/reword_pool.py dry-run --run pilot-1
-uv run --frozen python scripts/reword_pool.py call --run pilot-1
+uv run --frozen python scripts/reword_pool.py dry-run --run pilot-2
+uv run --frozen python scripts/reword_pool.py call --run pilot-2
 ```
 
 Then the call (paid, USD 0.30 at most), with an OpenRouter key:
@@ -577,18 +580,19 @@ Then the call (paid, USD 0.30 at most), with an OpenRouter key:
 $secure = Read-Host -AsSecureString "OpenRouter key"
 $env:DFILTERFORGE_MODEL_API_KEY = [System.Net.NetworkCredential]::new("", $secure).Password
 Remove-Variable secure
-uv run --frozen python scripts/reword_pool.py call --run pilot-1
+uv run --frozen python scripts/reword_pool.py call --run pilot-2
 "exit code: $LASTEXITCODE"
 Remove-Item Env:DFILTERFORGE_MODEL_API_KEY
 ```
 
-At the two models' dev latencies that takes about two minutes, and the full
-run, `--run pool` (USD 3.40 at most), about 45. Every rate limit adds a silent
-30 seconds: at the checker route's dev rate about four minutes and about two
-hours more, and the teacher's route has had days with far more. Keep the
-computer awake, and start no second call while one runs: both would pay for
-the same requests, each under its own cap. Press Ctrl-C once and wait, up to
-two minutes, so that the replies on their way are kept.
+Pilot 1 took a minute and a half and cost USD 0.11. At its pace the full run,
+`--run pool`, takes about 45 minutes. It should cost about USD 3.25, close to
+its cap of USD 3.40. Every rate limit adds a silent 30 seconds. Pilot 1 met
+none; at the checker route's dev rate they add about four minutes to a pilot
+and two hours to the full run, and the teacher's route has had days with far
+more. Keep the computer awake, and start no second call while one runs: both
+would pay for the same requests, each under its own cap. Press Ctrl-C once and
+wait, up to two minutes, so that the replies on their way are kept.
 
 Exit codes: 0 done; 1 requests left pending by an outage or Ctrl-C; 2 refused
 before any request, or `io_error` when a file could not be written; 3 stopped,
@@ -604,13 +608,13 @@ and the prompt, so it is built first, and again after any change to them:
 
 ```powershell
 docker compose --profile dev build test
-uv run --frozen python scripts/reword_pool.py publish --run pilot-1
-docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/data:/workspace/data" test python scripts/reword_data.py --run pilot-1
-docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/data:/workspace/data" test python scripts/reword_data.py --run pilot-1 --sheet
-docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/data:/workspace/data" test python scripts/reword_data.py --run pilot-1 --check
+uv run --frozen python scripts/reword_pool.py publish --run pilot-2
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/data:/workspace/data" test python scripts/reword_data.py --run pilot-2
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/data:/workspace/data" test python scripts/reword_data.py --run pilot-2 --sheet
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/data:/workspace/data" test python scripts/reword_data.py --run pilot-2 --check
 ```
 
-In order: build the image; copy the run to `docs/results/reword/pilot-1/`;
+In order: build the image; copy the run to `docs/results/reword/pilot-2/`;
 write each rewording's outcome and the counts beside it; print the kept
 rewordings with their rows' requests and filters, to read; and rebuild both
 files, comparing them byte for byte. The verdicts go into `reading.json` in the
