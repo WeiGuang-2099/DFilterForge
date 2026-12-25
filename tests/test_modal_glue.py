@@ -1,8 +1,9 @@
 """The Modal glue serves and trains the stack the self-served note names.
 
-modal/serve_vllm.py and modal/train_sft.py import modal, which no test
-image installs, so each is loaded over a stub module: only their plain
-functions and constants run, and nothing is built, deployed or sent.
+modal/serve_vllm.py, modal/train_sft.py and modal/sample_pool.py import
+modal, which no test image installs, so each is loaded over a stub module:
+only their plain functions and constants run, and nothing is built,
+deployed or sent.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import socket
 import subprocess
 import sys
 from types import ModuleType
-from typing import cast, Protocol
+from typing import Any, cast, Protocol
 from unittest.mock import MagicMock
 
 import pytest
@@ -83,6 +84,24 @@ class _Train(Protocol):
         ...
 
 
+class _Sample(Protocol):
+    """Typed view of modal/sample_pool.py."""
+
+    GPU: str
+    VLLM_VERSION: str
+    SEEDS: tuple[int, ...]
+    CACHE_ROOT: str
+    REMOTE_ROOT: str
+    PACKAGE: str
+    FILES: tuple[str, ...]
+
+    def output_name(self, seed: int, fallback: bool) -> str:
+        ...
+
+    def sample_command(self, seed: int, fallback: bool) -> list[str]:
+        ...
+
+
 def _load(path: Path, name: str) -> ModuleType:
     spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
@@ -97,6 +116,9 @@ def _load(path: Path, name: str) -> ModuleType:
 
 serve = cast(_Serve, _load(_ROOT / "modal" / "serve_vllm.py", "modal_serve"))
 trainer = cast(_Train, _load(_ROOT / "modal" / "train_sft.py", "modal_train"))
+sampler = cast(
+    _Sample, _load(_ROOT / "modal" / "sample_pool.py", "modal_sample")
+)
 # A name of its own, so test_model_run's module and its patches stay apart.
 model_run = _load(_ROOT / "scripts" / "model_run.py", "modal_glue_model_run")
 
@@ -271,6 +293,50 @@ def test_training_writes_where_the_server_reads_on_the_same_gpu() -> None:
             f"{trainer.REMOTE_ROOT}/training/train_sft.py",
             *("--seed", str(seed), "--output-dir", output),
         ]
+
+
+def test_sampling_runs_the_served_stack_on_the_trained_adapters() -> None:
+    """The sampler's image, GPU, caches and adapters are the server's.
+
+    Only vLLM is pinned, so the image has the server's other packages as long
+    as its first four steps are the server's, whose build Modal then reuses.
+    ``training/sample_pool.py`` reads the package and its inputs from its
+    parent's parent, so all of them keep their repository paths, and no two
+    samplings write to one directory.
+    """
+    ours, theirs = (cast(Any, module).modal for module in (sampler, serve))
+    steps = theirs.Image.mock_calls
+    assert len(steps) == 4 and ours.Image.mock_calls[:4] == steps
+    volumes = ours.Volume.from_name.call_args_list
+    assert volumes and sorted(volumes) == sorted(
+        theirs.Volume.from_name.call_args_list
+    )
+    assert (sampler.GPU, sampler.VLLM_VERSION, sampler.SEEDS) == (
+        serve.GPU,
+        serve.VLLM_VERSION,
+        serve.SEEDS,
+    )
+    assert PurePosixPath(sampler.CACHE_ROOT) == serve.CACHE_ROOT
+    assert (_ROOT / sampler.PACKAGE / "self_check.py").is_file()
+    assert all(
+        (_ROOT / name).is_file()
+        for name in sampler.FILES
+        if not name.startswith("docs/")
+    )
+    outputs = set[str]()
+    for seed in serve.SEEDS:
+        for fallback in (False, True):
+            command = sampler.sample_command(seed, fallback)
+            output = f"/adapters/{sampler.output_name(seed, fallback)}"
+            outputs.add(output)
+            served = serve.ADAPTER_ROOT / serve.adapter_dir(seed) / "adapter"
+            assert command[1:] == [
+                f"{sampler.REMOTE_ROOT}/training/sample_pool.py",
+                *("--seed", str(seed), "--adapter", str(served)),
+                *("--output-dir", output),
+                *(["--fallback"] if fallback else []),
+            ]
+    assert len(outputs) == 6
 
 
 def test_the_note_names_the_served_stack_and_usable_run_ids() -> None:

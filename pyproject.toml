@@ -66,6 +66,7 @@ include = [
   "scripts/retrieval_recall.py",
   "scripts/reword_data.py",
   "scripts/reword_pool.py",
+  "scripts/sampling_prompts.py",
   "scripts/session_cost.py",
   "scripts/sft_analysis.py",
   "scripts/sft_dataset.py",
@@ -196,9 +197,10 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 # The field sets' modules are here too: no field of set B may reach a
 # training composition.
-name = "The training grammar never reads evaluator gold"
+name = "Training data is built without evaluator gold"
 type = "forbidden"
 source_modules = [
+  "dfilterforge.self_check",
   "dfilterforge.train_atoms",
   "dfilterforge.train_combos",
 ]
