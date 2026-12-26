@@ -37,7 +37,11 @@ def _ready(
 ) -> preference_run.Ready:
     """The smoke's start and model, with every pair of the seed encoded."""
     args = argparse.Namespace(
-        cpu_smoke=True, seed=seed, output_dir=tmp_path, adapter=None
+        cpu_smoke=True,
+        seed=seed,
+        output_dir=tmp_path,
+        adapter=None,
+        rehearsal=False,
     )
     ready = preference_run.prepare(args, recipe)
     return ready._replace(

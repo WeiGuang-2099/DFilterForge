@@ -1311,7 +1311,21 @@ and its partial output is never read.
     GPU's arithmetic. On CUDA TRL computes the tokens' log-probabilities
     with a kernel compiled when the run starts. SFT's three runs ran its
     forward half, for the entropy they logged; DPO's loss, with the
-    kernel's gradient, runs first in the first paid DPO run.
+    kernel's gradient, runs first in the rehearsal below.
+  - A rehearsal before the six runs, added on the owner's word the same
+    day, to run on the GPU what the CPU smoke cannot. Each arm's script
+    takes two optimizer steps on seed 17's pairs, on the runs' image and
+    GPU, with their recipe, checks and record, and writes under
+    `rehearsal/` on the adapters volume, where no run writes. The schedule
+    gives the two steps the rates seed 17's run gives its first two, 0 and
+    then the peak, so one update is made. It is none of the six runs: its
+    adapter is not served or scored, no row, reading or setting depends on
+    it, and its manifest says that it is a rehearsal. What it showed is
+    reported here. An error or a stop in a rehearsal is no run's failure.
+    A defect of the code or of the platform is fixed under a correction
+    named here, and the rehearsal is made again. If it shows that the
+    recipe cannot run as registered, no run starts until an amendment here
+    says what changes and why. Failures holds for the six runs unchanged.
   - A limit known before the runs. On a 4-bit model TRL keeps the trained
     adapter in bf16, in both arms as in SFT's runs, so a step smaller than
     half the distance between neighbouring bf16 values leaves a weight as

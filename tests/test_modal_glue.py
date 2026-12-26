@@ -121,11 +121,14 @@ class _Preference(Protocol):
     REMOTE_ROOT: str
     SCRIPTS: dict[str, str]
     FILES: tuple[str, ...]
+    REHEARSAL: str
 
-    def output_dir(self, arm: str, seed: int) -> str:
+    def output_dir(self, arm: str, seed: int, rehearsal: bool = False) -> str:
         ...
 
-    def train_command(self, arm: str, seed: int) -> list[str]:
+    def train_command(
+        self, arm: str, seed: int, rehearsal: bool = False
+    ) -> list[str]:
         ...
 
 
@@ -439,6 +442,48 @@ def test_the_preference_arms_train_on_one_image_from_the_sft_adapters() -> None:
         serve.ADAPTER_ROOT
     }
     assert not outputs & {trainer.output_dir(seed) for seed in serve.SEEDS}
+
+
+def test_a_rehearsal_is_the_run_command_under_a_directory_of_its_own() -> None:
+    """A rehearsal runs a run's command with one flag and another directory.
+
+    The directory is under the name the script asks a rehearsal's to have,
+    and is neither a run's nor inside one, so no rehearsal can touch a run.
+    """
+    shared = ast.parse(
+        (_ROOT / "training" / "preference_run.py").read_text("utf-8")
+    )
+    asked = [
+        node.value
+        for node in shared.body
+        if isinstance(node, ast.Assign)
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "REHEARSAL"
+    ]
+    assert [ast.literal_eval(value) for value in asked] == [
+        preference.REHEARSAL
+    ]
+    runs = {
+        preference.output_dir(arm, seed)
+        for arm in preference.SCRIPTS
+        for seed in serve.SEEDS
+    }
+    rehearsals = set[str]()
+    for arm in preference.SCRIPTS:
+        for seed in serve.SEEDS:
+            run = preference.train_command(arm, seed)
+            output = preference.output_dir(arm, seed, rehearsal=True)
+            rehearsals.add(output)
+            assert preference.train_command(arm, seed, rehearsal=True) == [
+                *run[:-1],
+                output,
+                "--rehearsal",
+            ]
+            path = PurePosixPath(output)
+            assert path.parent == serve.ADAPTER_ROOT / preference.REHEARSAL
+            assert path.name == PurePosixPath(run[-1]).name
+    parents = {str(PurePosixPath(output).parent) for output in rehearsals}
+    assert len(rehearsals) == 6 and not (rehearsals | parents) & runs
 
 
 def test_the_note_names_the_served_stack_and_usable_run_ids() -> None:

@@ -645,9 +645,10 @@ No session has measured the pace. From SFT's, 12 seconds a step on the same
 GPU, a DPO run should take 20 to 25 minutes and a control run about 8,
 loading included, and the six under USD 2. A run is cut off at two hours.
 
-The six train on one image, which Modal builds from `training/uv.lock` at the
-first run. Change nothing under `training/` between the first run and the
-last; each run manifest records the image and the scripts.
+The six train on one image, which Modal builds from `training/uv.lock` when
+the rehearsal below starts. Change nothing under `training/` between the
+rehearsal that passed and the last run; each run manifest records the image
+and the scripts.
 
 First, free: the volume must hold the three `sft-v1-s<seed>` directories and
 none named `dpo-v1-` or `ctl-v1-`, no app may be running, and the month's
@@ -658,6 +659,36 @@ limit.
 modal volume ls dfilterforge-adapters
 modal app list
 ```
+
+Then a rehearsal of each arm (paid): two optimizer steps of a run's own path
+on the GPU, which no CPU smoke can run. It is none of the six runs and writes
+under `rehearsal/` on the volume, where no run writes. It should take about 6
+minutes for DPO and 3 for the control, under USD 0.2 in all; the first also
+builds the image, which takes some minutes more.
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+foreach ($a in "dpo", "control") { modal run --detach modal/train_preference.py --arm $a --seed 17 --rehearsal; "$a rehearsal exit code: $LASTEXITCODE"; if ($LASTEXITCODE) { break } }
+```
+
+Each ends with a line such as `{"arm": "dpo", "steps": 2, ...}`, and DPO's
+will probably print `out of memory` once before it, as described below. Copy
+both out (free):
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/preference | Out-Null
+modal volume get dfilterforge-adapters rehearsal artifacts/preference
+```
+
+The rehearsal passed if `dpo-v1-s17` and `ctl-v1-s17` under
+`artifacts/preference/rehearsal` each hold `run_manifest.json`: go on, and
+give the maintainer that directory with the runs' records at the end. If one
+does not, start no run and give the maintainer the session's lines and the
+directory. That is no run's failure, whatever the lines say. After the fix
+the same line rehearses again from scratch; delete the local
+`artifacts/preference/rehearsal` before copying the new one out. Start no run
+either if DPO's `train_runtime`, the seconds its two steps took, is over 300:
+about 70 is expected, and at that pace a run would not fit its two hours.
 
 Then seed 17's DPO run, alone (paid):
 

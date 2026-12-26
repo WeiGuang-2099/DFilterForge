@@ -23,8 +23,8 @@ GRPO, which is not funded here, would have a signal, and that gate reads
 No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
 13.43. On `dpo-train` the two trainers with their checks, the parity test, a
 CPU smoke and the Modal training app are in place
-([commands](usage.md#preference-stage-training)). Next: the six training
-runs, then the evaluation session.
+([commands](usage.md#preference-stage-training)). Next: a rehearsal of each
+arm on the GPU, then the six training runs, then the evaluation session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 

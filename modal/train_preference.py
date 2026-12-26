@@ -15,6 +15,11 @@ exist.
     New-Item -ItemType Directory -Force artifacts/preference | Out-Null
     modal volume get dfilterforge-adapters dpo-v1-s17 artifacts/preference
 
+Before the six, `--rehearsal` runs the same script for two optimizer steps,
+to rehearsal/dpo-v1-s<seed>/ or rehearsal/ctl-v1-s<seed>/ on the volume,
+where no run writes. A rehearsal is none of the six runs and starts over
+each time.
+
 A finished run is left alone. A run that a registered check or an error
 ended leaves stopped.json and is not started again until its directory is
 removed (`modal volume rm -r dfilterforge-adapters dpo-v1-s17`), which
@@ -50,6 +55,8 @@ TIMEOUT_SECONDS = 2 * 60 * 60
 # Each arm's script and the name its runs' directories start with.
 SCRIPTS = {"dpo": "train_dpo.py", "control": "train_control.py"}
 NAMES = {"dpo": "dpo-v1", "control": "ctl-v1"}
+# The directory rehearsals write under, as training/preference_run.py asks.
+REHEARSAL = "rehearsal"
 # The scripts read their inputs from their parent's parent, so the files
 # keep their repository paths under REMOTE_ROOT. Nothing else of the
 # repository is in the image.
@@ -70,18 +77,25 @@ FILES = (
 )
 
 
-def output_dir(arm: str, seed: int) -> str:
-    """Where one run's adapter, log and run manifest are written."""
-    return f"{ADAPTER_ROOT}/{NAMES[arm]}-s{seed}"
+def output_dir(arm: str, seed: int, rehearsal: bool = False) -> str:
+    """Where one run's adapter, log and run manifest are written.
+
+    A rehearsal's go under a directory of their own, where no run writes.
+    """
+    name = f"{NAMES[arm]}-s{seed}"
+    if rehearsal:
+        return f"{ADAPTER_ROOT}/{REHEARSAL}/{name}"
+    return f"{ADAPTER_ROOT}/{name}"
 
 
-def train_command(arm: str, seed: int) -> list[str]:
+def train_command(arm: str, seed: int, rehearsal: bool = False) -> list[str]:
     """The unchanged training script's argv for one arm and seed."""
     return [
         *(sys.executable, f"{REMOTE_ROOT}/training/{SCRIPTS[arm]}"),
         *("--seed", str(seed)),
         *("--adapter", f"{ADAPTER_ROOT}/sft-v1-s{seed}/adapter"),
-        *("--output-dir", output_dir(arm, seed)),
+        *("--output-dir", output_dir(arm, seed, rehearsal)),
+        *(("--rehearsal",) if rehearsal else ()),
     ]
 
 
@@ -107,7 +121,7 @@ app = modal.App("dfilterforge-preference")
     },
     timeout=TIMEOUT_SECONDS,
 )
-def train(arm: str, seed: int) -> None:
+def train(arm: str, seed: int, rehearsal: bool = False) -> None:
     """Trains one adapter and commits what the script wrote.
 
     A stopped run exits with its record written. The record is kept, and the
@@ -117,15 +131,17 @@ def train(arm: str, seed: int) -> None:
     # trainer prints them without flushing, to a pipe.
     live = {"PYTHONUNBUFFERED": "1"}
     done = subprocess.run(
-        train_command(arm, seed), check=False, env=os.environ | live
+        train_command(arm, seed, rehearsal),
+        check=False,
+        env=os.environ | live,
     )
     adapters.commit()
     done.check_returncode()
 
 
 @app.local_entrypoint()
-def main(arm: str, seed: int) -> None:
+def main(arm: str, seed: int, rehearsal: bool = False) -> None:
     """Runs train remotely; the script refuses a seed it does not list."""
     if arm not in SCRIPTS:
         raise SystemExit(f"--arm is one of {', '.join(SCRIPTS)}")
-    train.remote(arm, seed)
+    train.remote(arm, seed, rehearsal)

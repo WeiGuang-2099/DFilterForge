@@ -22,6 +22,12 @@ that runs out of CUDA memory adds a line to ``out_of_memory.jsonl`` and
 exits 4; at 1 pair per device it is a failure instead. An attempt that dies
 of a crash signal wrote no record, so the failure is recorded for it.
 
+A rehearsal (``--rehearsal``) is a run's path on the GPU for two optimizer
+steps: the same start, pairs, recipe, checks and record. It is none of the
+six runs. It writes under a directory named ``rehearsal``, where no run
+writes, and starts over each time, since nothing reads what it leaves but a
+person.
+
 Exit status: 0 for a finished run, 3 for a pipeline defect (the length check
 or the reference check), 4 for out of memory above 1 pair per device, and 1
 for a failure: a value that is not finite, out of memory at 1 pair per
@@ -77,6 +83,10 @@ SMOKE: dict[str, Any] = {
     "gradient_accumulation": 2,
     "rows": 5,
 }
+# A rehearsal's optimizer steps: the first has the schedule's warmup rate of
+# 0, the second its peak. Its output directory's parent has this name.
+REHEARSAL_STEPS = 2
+REHEARSAL = "rehearsal"
 # The first logged rewards may be this far from 0.
 REWARD_TOLERANCE = 0.001
 REWARDS = ("rewards/chosen", "rewards/rejected")
@@ -258,6 +268,8 @@ def prepare(args: argparse.Namespace, recipe: dict[str, Any]) -> Ready:
     if not smoke and not torch.cuda.is_available():
         raise SystemExit("the QLoRA run needs CUDA; use --cpu-smoke on CPU")
     recipe = {**recipe, **(SMOKE if smoke else at_batch(args.batch_size))}
+    if args.rehearsal:
+        recipe["max_steps"] = REHEARSAL_STEPS
     set_seed(args.seed)
     pairs = pair_rows.load(args.seed)
     start = None if smoke else published_start(args.adapter, args.seed)
@@ -391,6 +403,7 @@ def finish(
         "schema_version": "preference-run/1.0",
         "arm": arm,
         "mode": "cpu-smoke" if ready.smoke else "qlora",
+        "rehearsal": bool(args.rehearsal),
         "model": {"id": model[0], "revision": model[1]},
         "tokenizer": {"id": train_sft.MODEL[0], "revision": train_sft.MODEL[1]},
         "start": ready.start,
@@ -593,14 +606,30 @@ def main(
         " halving when CUDA runs out of memory",
     )
     parser.add_argument("--cpu-smoke", action="store_true")
+    parser.add_argument(
+        "--rehearsal",
+        action="store_true",
+        help=f"take {REHEARSAL_STEPS} optimizer steps and stop; the output"
+        f" directory's parent must be named {REHEARSAL}",
+    )
     args = parser.parse_args(argv)
     if args.cpu_smoke:
         return attempt(args, train)
     if args.adapter is None:
         parser.error("--adapter is required without --cpu-smoke")
+    if args.rehearsal != (args.output_dir.parent.name == REHEARSAL):
+        parser.error(
+            f"a rehearsal, and nothing else, writes to a directory whose"
+            f" parent is named {REHEARSAL}"
+        )
     if args.batch_size is not None:
         return attempt(args, train)
-    settled = claim(args.output_dir)
-    if settled is not None:
-        return settled
+    if args.rehearsal:
+        # Nothing reads a rehearsal's output, so each one starts over.
+        if args.output_dir.exists():
+            shutil.rmtree(args.output_dir)
+    else:
+        settled = claim(args.output_dir)
+        if settled is not None:
+            return settled
     return halve([sys.executable, script, *argv], args.output_dir)

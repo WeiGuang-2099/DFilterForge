@@ -39,9 +39,9 @@ import train_dpo
 # pylint: enable=wrong-import-position
 
 _SEED = 17
-# Stands in for an arm's script: it notes the batch it was started with and
-# exits with the status statuses.json gives that batch, 0 by default. A
-# negative status is a signal, which it dies of.
+# Stands in for an arm's script: it notes the batch it was started with,
+# with an r for a rehearsal, and exits with the status statuses.json gives
+# that batch, 0 by default. A negative status is a signal, which it dies of.
 _FAKE_ARM = """
 import json
 import os
@@ -51,7 +51,7 @@ import sys
 here = Path(__file__).parent
 batch = sys.argv[sys.argv.index("--batch-size") + 1]
 with (here / "calls").open("a", encoding="utf-8") as calls:
-    calls.write(batch + "\\n")
+    calls.write(batch + "r" * ("--rehearsal" in sys.argv) + "\\n")
 status = json.loads((here / "statuses.json").read_text("utf-8")).get(batch, 0)
 if status < 0:
     os.kill(os.getpid(), -status)
@@ -66,13 +66,16 @@ def fixture_free_memory() -> Iterator[None]:
     gc.collect()
 
 
-def _args(output: Path, batch: int | None = None) -> argparse.Namespace:
+def _args(
+    output: Path, batch: int | None = None, rehearsal: bool = False
+) -> argparse.Namespace:
     return argparse.Namespace(
         cpu_smoke=True,
         seed=_SEED,
         output_dir=output,
         adapter=None,
         batch_size=batch,
+        rehearsal=rehearsal,
     )
 
 
@@ -130,6 +133,7 @@ def test_both_arms_train_the_smoke_and_record_it(tmp_path: Path):
         manifest = _read(run / preference_run.MANIFEST)
         adapter = run / "adapter"
         assert (manifest["arm"], manifest["mode"]) == (arm, "cpu-smoke")
+        assert manifest["rehearsal"] is False
         assert (manifest["seed"], manifest["steps"]) == (_SEED, 9)
         assert manifest["epochs"] == 3.0
         assert manifest["recipe"]["lora_dropout"] == 0.0
@@ -387,6 +391,67 @@ def test_a_start_leaves_a_settled_run_and_restarts_a_partial_one(
     assert _calls(tmp_path) == ["4"]
     assert not partial.exists()
     assert (finished / preference_run.MANIFEST).exists()
+
+
+def test_a_rehearsal_is_two_steps_of_the_run_and_says_so(tmp_path: Path):
+    """A rehearsal takes the run's path and ends after its second step.
+
+    The reference check has run by then, and the manifest says what the
+    record is, so that it cannot pass for a run's. The first step is the
+    schedule's warmup, at a rate of 0, and the second is at the peak.
+    """
+    output = tmp_path / "run"
+
+    status = preference_run.attempt(
+        _args(output, rehearsal=True), train_dpo.train
+    )
+
+    manifest = _read(output / preference_run.MANIFEST)
+    first, second = (entry for entry in _log(output) if "loss" in entry)
+    assert status == 0 and manifest["rehearsal"] is True
+    assert manifest["steps"] == preference_run.REHEARSAL_STEPS == 2
+    assert manifest["recipe"]["max_steps"] == 2
+    assert (first["step"], second["step"]) == (1, 2)
+    assert first["learning_rate"] == 0
+    assert second["learning_rate"] == manifest["recipe"]["learning_rate"]
+    assert all(
+        abs(first[name]) <= preference_run.REWARD_TOLERANCE
+        for name in preference_run.REWARDS
+    )
+    assert set(manifest["adapter"]) == set(preference_run.ADAPTER_FILES)
+
+
+def test_a_rehearsal_writes_where_no_run_does_and_starts_over(tmp_path: Path):
+    """A rehearsal's directory is under ``rehearsal``; a run's never is.
+
+    An earlier rehearsal there is removed and made again, finished or not.
+    A command that mixes the two is refused and removes nothing.
+    """
+
+    def unused(args: argparse.Namespace) -> dict[str, Any]:
+        raise AssertionError("the batches run in processes of their own")
+
+    def start(output: Path, *flags: str) -> int:
+        argv = ["--seed", str(_SEED), "--adapter", str(tmp_path)]
+        argv += ["--output-dir", str(output), *flags]
+        return preference_run.main(str(script), "an arm", unused, argv)
+
+    script = _fake_arm(tmp_path, {})
+    rehearsal = tmp_path / preference_run.REHEARSAL / "dpo"
+    run = tmp_path / "dpo"
+    for directory in (rehearsal, run):
+        directory.mkdir(parents=True)
+        (directory / preference_run.MANIFEST).write_text("{}", encoding="utf-8")
+
+    assert start(rehearsal, "--rehearsal") == 0
+    assert _calls(tmp_path) == ["4r"]
+    assert not rehearsal.exists()
+    with pytest.raises(SystemExit):
+        start(run, "--rehearsal")
+    with pytest.raises(SystemExit):
+        start(rehearsal)
+    assert _calls(tmp_path) == ["4r"]
+    assert (run / preference_run.MANIFEST).exists()
 
 
 def test_a_command_that_cannot_start_is_no_run(

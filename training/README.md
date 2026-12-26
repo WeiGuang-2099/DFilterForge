@@ -63,6 +63,9 @@ docker compose --profile train run --rm train python training/train_dpo.py --cpu
 docker compose --profile train run --rm train python training/train_control.py --cpu-smoke --seed 17 --output-dir /workspace/artifacts/ctl-smoke
 ```
 
+On the GPU, `--rehearsal` is the counterpart: two optimizer steps of a run's
+own path, 4-bit base and all, written under `rehearsal/` where no run writes.
+
 The tests run both as well, and hold the trainers to what the
 [note](../docs/decisions/preference-stage.md#training) registers. Every
 pair's prompt has the tokens its answers were sampled for, and each trainer
