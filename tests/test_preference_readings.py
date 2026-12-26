@@ -285,16 +285,17 @@ def test_a_changed_label_is_found(
     capsys.readouterr()
 
     assert pool_labels.main(["--check"]) == 1
+    # Each line names its sampling: every sampling has a folder for a seed.
     assert sorted(capsys.readouterr().out.splitlines()) == [
-        "s17 pool-0001 sample 8",
-        "s17 pool-0003 sample 1",
-        "s17 pool-0221 sample 1",
-        "s17 pool-0221 sample 2 audit",
+        "sampling-1/s17 pool-0001 sample 8",
+        "sampling-1/s17 pool-0003 sample 1",
+        "sampling-1/s17 pool-0221 sample 1",
+        "sampling-1/s17 pool-0221 sample 2 audit",
     ]
     # Another seed's folder under this name is not this seed's.
     folder.rename(folder.with_name("s42"))
     assert pool_labels.main(["--check"]) == 2
-    assert "misplaced" in capsys.readouterr().err
+    assert "misplaced: sampling-1/s42 holds" in capsys.readouterr().err
 
 
 def test_a_file_the_sampler_did_not_write_is_refused(
