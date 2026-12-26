@@ -243,6 +243,29 @@ jobs:
           && for run in docs/results/reword/*; do
           python scripts/reword_data.py --run "$(basename "$run")" --check
           || exit 1; done'
+      - name: Label a subsample of the preference samples again
+        # Labels 400 committed samples of each seed again with the image's
+        # tshark, runs the audit probes again on every ready pair's chosen
+        # answer and compares both with the committed labels. About three
+        # minutes a sampling.
+        run: >-
+          docker compose --profile dev run --rm
+          --volume "$PWD/docs:/workspace/docs:ro"
+          test sh -c 'test -d /workspace/docs/results/preference
+          && python scripts/pool_labels.py --check'
+      - name: Rebuild the preference pairs and readings from the committed labels
+        # After the re-score above, whose test scores the ladder's test rung
+        # reads. Each sampling's pairs and verifier counts, and the first
+        # one's histograms, GRPO gate and memorisation ladder, must equal
+        # their rebuild. It refuses a sampling with a seed missing, which the
+        # step above does not notice.
+        run: >-
+          docker compose --profile dev run --rm
+          --volume "$PWD/docs:/workspace/docs:ro"
+          test sh -c 'test -d /workspace/docs/results/preference
+          && for sampling in docs/results/preference/sampling-*; do
+          python scripts/preference_readings.py
+          --sampling "${sampling##*-}" --check || exit 1; done'
       - name: Check committed repair plans and rounds offline
         # While no arm run sits beside its pass, each plan is derived again
         # from the pass and the feedback probe and compared byte for byte.

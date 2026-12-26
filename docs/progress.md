@@ -1,24 +1,28 @@
 # Implementation Progress
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## Current slice
 
-Slice 9, `dpo-sampling`: what the preference stage's first sampling
-session needs, before any of its samples exists. The stage was registered
-in PR #52 (below): each SFT seed answers new training prompts eight times,
-pinned tshark labels the answers, and DPO and a continued-SFT control train
-on the same pairs, three seeds each. This branch builds its prompt pool
-([note](decisions/preference-stage.md#pool)), the sampler and its
-self-check, and the code that labels the samples and makes the pairs
-([commands](usage.md#preference-stage-sampling)). It also registered a
-second pool that would have reworded the first
-([amendment](decisions/preference-stage.md#reworded-requests-amendment-of-2026-12-23)),
-and both of its pilots failed on 2026-12-25: 32 and then 43 of 90
-rewordings were kept, where 45 are needed, and 3 of each are wrong (counts
-of [pilot 1](results/reword/pilot-1/summary.json) and
-[pilot 2](results/reword/pilot-2/summary.json)). So there is no second pool.
-The owner's sampling session, on the first pool alone, is next.
+Slice 9 goes on, `sampling-results`: the preference stage's two samplings,
+labelled and read as the
+[note](decisions/preference-stage.md#results-and-corrections) registers them.
+The stage trains DPO on pairs, each a right and a wrong answer to one prompt,
+and beside it a continued-SFT control on the right answers alone. Each seed
+needs 100 pairs. Each SFT seed answered the 749 pool prompts that pairs come
+from, new combinations in the training requests' own templates, with vLLM's
+offline engine, not the server behind the published scores. The first
+sampling, on 2026-12-25, eight answers at temperature 0.8, left 64, 44 and 63
+pairs for seeds 17, 42 and 2026, because 97 to 98 percent of the answers are
+right ([readings](results/preference/sampling-1/readings.json)). So the
+registered fallback ran, on 2026-12-26: 16 answers at temperature 1.0 gave
+173, 138 and 180 pairs
+([readings](results/preference/sampling-2/readings.json)), and the training
+goes ahead on those. Apart from the pairs, the first sampling measures whether
+GRPO, which is not funded here, would have a signal, and that gate reads
+No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
+13.43. Next: the two trainers with their checks, a CPU smoke and the Modal
+training app, then the six training runs.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2941,6 +2945,23 @@ the reading and re-scores the eight runs. The session cost USD 1.74 of
 Modal time, which brings the project's total to USD 11.38. No earlier
 number changed. Hosted CI passed on the PR before the merge.
 
+## PR #55 merged: 2026-12-26
+
+PR #55 merged `dpo-sampling` into `main` as 0b31c7d. It holds what the
+preference stage's first sampling needed before any of its samples existed:
+the pool of 1,070 new training prompts ([note](decisions/preference-stage.md#pool)),
+the sampler with its self-check, and the code that labels the samples,
+makes the pairs and reads the tables. It also publishes the two rewording
+pilots, which both failed on 2026-12-25: 32 and then 43 of 90 rewordings
+were kept, where 45 are needed, and 3 of each are wrong
+([pilot 1](results/reword/pilot-1/summary.json),
+[pilot 2](results/reword/pilot-2/summary.json)). So no second pool was
+built. Two changes to the registered sampling were dated before any
+sampling request
+([corrections](decisions/preference-stage.md#results-and-corrections)). The
+pilots charged USD 0.21, which brought the project's total to USD 11.59. No
+published number changed. Hosted CI passed on the PR before the merge.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -2967,12 +2988,15 @@ where an item says it is the maintainer's order.
    brought Modal's total to USD 5.16, the schema and few-shot rows and
    the adapters' repair round (PRs #48 to #50) to USD 6.32, and the base
    row's and the seeds' answers to the two field sets (registered in PR
-   #53) to USD 8.06 ([Measured in the self-served
+   #53) to USD 8.06, and the preference stage's two samplings to USD
+   9.90 ([Measured in the self-served
    note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds, and the
    registration of verifier-labelled DPO and a continued-SFT control,
    three seeds each, and the GRPO gate (PR #52), before any sampling.
-   Next: the sampling, the training and the readings it registers.
+   Done since: the gate, which reads No-Go; the first sampling, which
+   left every seed under 100 pairs; and the fallback, which gave every
+   seed enough. Next: the training and the readings PR #52 registers.
 
 ## Blocked or unverified
 
@@ -2982,7 +3006,8 @@ where an item says it is the maintainer's order.
   partial measurements are not release evidence.
 - Dev has 12 ready cases, so every dev comparison is inconclusive. The test
   repair round is measured, but 9 of its 12 per-model comparisons are
-  inconclusive. DPO and GRPO are unmeasured. The self-served model's
+  inconclusive. DPO is unmeasured, and of GRPO only the gate is
+  measured (No-Go). The self-served model's
   rerun was measured once, on seed 2026's test pass, and sets no noise
   bound ([pair
   report](decisions/evidence/aa-test-qwen3-1.7b-sft-s2026-2026-10-07.json)).
@@ -3007,8 +3032,10 @@ where an item says it is the maintainer's order.
   seed 2026's test rerun. It ran again on 2026-10-28, 2026-10-31 and
   2026-11-05: the baseline rows' passes, before and after their
   correction, and the 1.7B repair round's dev and test arms; and on
-  2026-12-19: the eight field runs. Every bill is in the [self-served
-  note](decisions/self-served-runs.md) (Measured), USD 8.06 in all, an
+  2026-12-19: the eight field runs. The sampler, which needs no server,
+  ran on 2026-12-25 and again on 2026-12-26, each time once per seed.
+  Every bill is in the [self-served
+  note](decisions/self-served-runs.md) (Measured), USD 9.90 in all, an
   app of 2026-10-29 that sent none of these requests included;
   `docs/usage.md` keeps the estimates. Not observed: a request
   without the token, which should get 401, and scale to zero, since each

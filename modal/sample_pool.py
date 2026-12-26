@@ -38,8 +38,8 @@ ADAPTER_VOLUME = "dfilterforge-adapters"
 CACHE_ROOT = "/cache"
 ADAPTER_ROOT = "/adapters"
 SEEDS = (17, 42, 2026)
-# A run that is stopped keeps nothing, and no batched pace was ever measured
-# on this stack: far more than the hour a seed should take.
+# A run that is stopped keeps nothing. A seed of the first sampling took 28 to
+# 30 minutes, so this leaves room for a far slower one.
 TIMEOUT_SECONDS = 6 * 60 * 60
 # The script reads its inputs from its parent's parent, so the files keep
 # their repository paths under REMOTE_ROOT.

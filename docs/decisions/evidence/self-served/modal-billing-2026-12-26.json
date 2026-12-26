@@ -1,0 +1,138 @@
+{
+  "commands": [
+    "modal billing report --start 2026-12-26 --end 2026-12-27 -r h --tz local --show-resources --json",
+    "modal billing report --start 2026-12-01 --end 2026-12-28 --json"
+  ],
+  "note": "Read on 2026-12-26 after the last app stopped. Costs are USD, before credits. The first command is hourly in local time (+10:30), and these rows are every row it returned: ap-ZWT6v88yOUgtfjZtv2BqA9 sampled seed 17, ap-0QWCSoaHjaiYPvy9MWJ7MI seed 42 and ap-Q35XXWPDEcufM59HT9w64W seed 2026, the preference stage's fallback sampling (2026-12-26). The second, daily in UTC, returned the same three apps, each within USD 0.0000001 of its hourly rows summed, the three of modal-billing-2026-12-25.json at the cost given there, and ap-7KuopOdIV4NkNoDB8lmxHs, whose bill is in modal-billing-2026-12-19.json, so nothing else was billed in December up to that day.",
+  "retrieved": "2026-12-26",
+  "rows": [
+    {
+      "cost": "0.01488037",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-0QWCSoaHjaiYPvy9MWJ7MI",
+      "resource": "CPU"
+    },
+    {
+      "cost": "0.19240145",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-0QWCSoaHjaiYPvy9MWJ7MI",
+      "resource": "L4"
+    },
+    {
+      "cost": "9.0E-7",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-0QWCSoaHjaiYPvy9MWJ7MI",
+      "resource": "Network Egress"
+    },
+    {
+      "cost": "0.00745115",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-0QWCSoaHjaiYPvy9MWJ7MI",
+      "resource": "Memory"
+    },
+    {
+      "cost": "0.00054321",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "CPU"
+    },
+    {
+      "cost": "0.00904443",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "L4"
+    },
+    {
+      "cost": "4.6E-7",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "Network Egress"
+    },
+    {
+      "cost": "0.00009128",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "Memory"
+    },
+    {
+      "cost": "0.01523707",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-ZWT6v88yOUgtfjZtv2BqA9",
+      "resource": "CPU"
+    },
+    {
+      "cost": "0.19527791",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-ZWT6v88yOUgtfjZtv2BqA9",
+      "resource": "L4"
+    },
+    {
+      "cost": "8.9E-7",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-ZWT6v88yOUgtfjZtv2BqA9",
+      "resource": "Network Egress"
+    },
+    {
+      "cost": "0.00762413",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T15:30:00+10:30",
+      "object_id": "ap-ZWT6v88yOUgtfjZtv2BqA9",
+      "resource": "Memory"
+    },
+    {
+      "cost": "0.01453628",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T16:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "CPU"
+    },
+    {
+      "cost": "0.18500009",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T16:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "L4"
+    },
+    {
+      "cost": "4.4E-7",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T16:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "Network Egress"
+    },
+    {
+      "cost": "0.00746535",
+      "description": "dfilterforge-sampling",
+      "environment": "main",
+      "interval_start": "2026-12-26T16:30:00+10:30",
+      "object_id": "ap-Q35XXWPDEcufM59HT9w64W",
+      "resource": "Memory"
+    }
+  ]
+}

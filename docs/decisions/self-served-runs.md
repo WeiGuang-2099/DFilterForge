@@ -737,6 +737,36 @@ tables above: the hour from 19:30, with requests in flight for 59.7 of its
 | --- | --- | ---: | ---: |
 | 2026-12-19, `ap-7KuopOdIV4NkNoDB8lmxHs` | The eight field generalization runs, the base model and SFT seeds 17, 42 and 2026 on each set: 2,048 requests | 1.74 | 1.60 (130 min) |
 
+The preference stage's first sampling ran on 2026-12-25 without the server:
+`modal/sample_pool.py` runs vLLM's offline engine on the same image and GPU
+type, in one app per seed. Its bill was read with `modal billing report`
+(hourly, local time, by resource) on 2026-12-26, and its rows are in
+[`evidence/self-served/modal-billing-2026-12-25.json`](evidence/self-served/modal-billing-2026-12-25.json);
+a daily report showed nothing else billed in December but the session of
+2026-12-19. Modal billed USD 1.19 in all, before the rows below are rounded,
+against an estimate of USD 1.50 to 2. The minutes use USD 0.74 an hour, as
+above, and agree with the start and end times in the runs' manifests.
+
+| Session | Work | Total, USD | L4, USD (about) |
+| --- | --- | ---: | ---: |
+| 2026-12-25, `ap-QGHyfHY6JLkFhSxhzVYrLq` | SFT seed 17: the 40 self-check answers, 2,369 greedy answers and 18,952 samples | 0.39 | 0.35 (28 min) |
+| 2026-12-25, `ap-RXXHlkg8kYYhgzjotxrWSo` | SFT seed 42: the same | 0.41 | 0.37 (30 min) |
+| 2026-12-25, `ap-w2ecV2CZvUhyNzibLbN2oP` | SFT seed 2026: the same | 0.40 | 0.35 (29 min) |
+
+The fallback sampling ran the same way on 2026-12-26, on the paired pool's
+749 prompts alone. Its bill was read the same way that day, after the last app
+had stopped, and its rows are in
+[`evidence/self-served/modal-billing-2026-12-26.json`](evidence/self-served/modal-billing-2026-12-26.json);
+the daily report again showed nothing else billed in December but the sessions
+above. Modal billed USD 0.65 in all, before the rows below are rounded,
+against an estimate of USD 0.70 to 0.80.
+
+| Session | Work | Total, USD | L4, USD (about) |
+| --- | --- | ---: | ---: |
+| 2026-12-26, `ap-ZWT6v88yOUgtfjZtv2BqA9` | SFT seed 17: the 40 self-check answers and 11,984 samples | 0.22 | 0.20 (16 min) |
+| 2026-12-26, `ap-0QWCSoaHjaiYPvy9MWJ7MI` | SFT seed 42: the same | 0.21 | 0.19 (16 min) |
+| 2026-12-26, `ap-Q35XXWPDEcufM59HT9w64W` | SFT seed 2026: the same | 0.22 | 0.19 (16 min) |
+
 ## Limits
 
 - Only `vllm` is pinned in the server image; its other packages resolve when
