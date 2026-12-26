@@ -20,8 +20,9 @@ requests](#reworded-requests-amendment-of-2026-12-23). Both of its pilots
 failed on 2026-12-25, so there is no second pool and no secondary reading,
 and the stage runs as registered on 2026-12-10, with the two changes that
 [Results and corrections](#results-and-corrections) dates to that day. The
-first sampling followed the same day and left every seed under 100 pairs, so
-the registered fallback is next.)
+first sampling followed the same day and left every seed under 100 pairs. The
+registered fallback, on 2026-12-26, gave every seed enough, so the training is
+next.)
 
 ## When this was written
 
@@ -1188,3 +1189,71 @@ and its partial output is never read.
     adapter trains on these. If a seed then still has fewer than 100, no
     preference adapter is trained and the stage ends at SFT. Nothing else
     changes because of these numbers.
+- 2026-12-26, the fallback: 173, 138 and 180 pairs for seeds 17, 42 and
+  2026. Each has the 100 it needs, so the training goes ahead, on these pairs
+  ([readings](../results/preference/sampling-2/readings.json)). Every answer
+  below comes from the offline path, beside the server, and is labelled as
+  Labels and the verifier registers.
+  - Session, 2026-12-26, started after the entry above was pushed: seeds 17,
+    42 and 2026 one after the other, each in an app of its own. Each passed its
+    self-check: 37, 38 and 35 of its 40 answers equal the served ones, the same
+    number parse on both sides (37, 35 and 36), and every dev prompt has the
+    served length. A seed took about 16 minutes, and Modal billed USD 0.65 for
+    the three ([Measured](self-served-runs.md#measured)).
+  - Labels and pairs, 2026-12-26, from 16 answers at temperature 1.0 to each
+    of the 749 paired prompts:
+
+    | | Seed 17 | Seed 42 | Seed 2026 |
+    | --- | ---: | ---: | ---: |
+    | Pairs, where each seed needs 100 | 173 | 138 | 180 |
+    | on ready rows / on needs_clarification rows | 148 / 25 | 100 / 38 | 143 / 37 |
+    | Rejected answer: silent-wrong | 92 | 42 | 72 |
+    | invalid | 45 | 34 | 37 |
+    | malformed | 21 | 31 | 56 |
+    | abstained, a wrong slot included | 12 | 15 | 11 |
+    | false-ready | 3 | 16 | 4 |
+    | Share of the 11,984 answers that pass | 0.963 | 0.970 | 0.961 |
+    | Rows on which all 16 pass / none passes | 575 / 0 | 607 / 2 | 566 / 2 |
+    | Rows with 1 to 15 passing | 174 | 140 | 181 |
+
+    The last three rows are counted from the labels. The readings leave them
+    out, because the gate and the histograms read the first sampling alone.
+    Four mixed rows, 1 of seed 17, 2 of seed 42 and 1 of seed 2026, give no
+    pair, again because their one failing answer was cut at the token cap.
+  - The seeds make different mistakes. In 48 of seed 17's 92 silent-wrong
+    rejections, 4 of seed 42's 42 and 10 of seed 2026's 72, one thing alone is
+    wrong: the filter tests that a flag's field exists, which holds for every
+    packet of the protocol, where the request gives the flag's value. That is
+    `tcp.flags.syn` where `tcp.flags.syn == true` is meant. In 2, 7 and 21 the
+    tests are the right ones, under a wrong `and`, `or` or `not`. This was
+    counted after the fact and decides nothing.
+  - The two counts: of each seed's 10,176 ready samples v2 rejects 370, 211
+    and 260. Verifier v1 accepts 25, 6 and 5 of those and cannot judge 2, 1
+    and 8 more. The audit probes reject none of the 148, 100 and 143 chosen
+    answers of the ready pairs, which again is no evidence that those answers
+    are right on other packets.
+  - Pairs that follow the rule and are still wrong: 4 of the 491. Seeds 17 and
+    2026 chose the answer to `pool-0849` described above again. On `pool-0701`
+    seed 42 chose an answer that tests for a DNS query where the request says
+    unicast DNS. A DNS response over TCP from 192.0.2.0/24 would show it, and
+    the six probes hold none. On `pool-0688` seed 42's rejected answer is
+    right, again. To find them, every chosen answer's filter was compared with
+    its row's on 24,000 made-up packets, and AI agents read the 267 pairs whose
+    rejected answer is silent-wrong, abstained or false-ready, 177 of them
+    twice.
+  - What a needs_clarification label does not see. It reads the status and the
+    slot, never the question. In 22 of the 100 pairs on such rows, 0, 4 and 18
+    by seed, the two answers are the same but for the slot. In 20 of those the
+    rejected answer writes it in a form the contract refuses, such as
+    `udp.dstport` for `port`, and is malformed for it; the 2 on `pool-0527`
+    name another slot. On `pool-0636` seed 2026's chosen question is about a
+    port that the request never mentions. The label also takes the open detail
+    to matter. A check on made-up packets, after the pairs were made, found 11
+    of the paired pool's 113 such rows, `pool-0688` among them, where no value
+    of it changes which packets match, tunnelled packets aside; 11 of the 100
+    pairs are on those. No label, pair or rule changes for this or for the four
+    pairs above.
+  - What follows: both arms train on these pairs, each seed on its own, by the
+    recipe and the checks under Training, once their code is committed (Order,
+    step 5). Nothing trains on the first sampling's pairs. No setting changes
+    because of these numbers.

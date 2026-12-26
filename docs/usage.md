@@ -511,17 +511,20 @@ uv run --frozen python scripts/field_reading.py --check
 
 ### Preference-stage sampling
 
-The [preference-stage note](decisions/preference-stage.md#sampling) registers
-this session: each SFT seed answers 2,369 training and pool prompts, once
-greedily and eight times at temperature 0.8. It needs no deploy, no key and no
-call config, since `modal/sample_pool.py` runs vLLM's offline engine in a
-function of its own, on the served rows' image, GPU and volumes. Run it at the
-root of a checkout of `main`.
+Both samplings that the [preference-stage
+note](decisions/preference-stage.md#sampling) registers have run, and none is
+left to run. This section is the record of how they were made, from the root
+of a checkout.
 
-The first sampling ran on 2026-12-25, seed 17 first and alone, since no
-session had measured the pace. A seed took 28 to 30 minutes, and the three
-cost USD 1.19. No seed has 100 pairs, so the fallback at the end of this
-section is next.
+In the first, each SFT seed answered 2,369 training and pool prompts, once
+greedily and eight times at temperature 0.8. It needed no deploy, no key and no
+call config, since `modal/sample_pool.py` runs vLLM's offline engine in a
+function of its own, on the served rows' image, GPU and volumes. It ran on
+2026-12-25, seed 17 first and alone, since no session had measured the pace. A
+seed took 28 to 30 minutes, and the three cost USD 1.19. Training needs 100
+pairs a seed, each a right and a wrong answer to one prompt, and this left
+every seed short. So the fallback at the end of this section ran on
+2026-12-26, for USD 0.65, and gave every seed enough.
 
 First, free: the volume must hold the three `sft-v1-s<seed>` directories, no
 app may be running, and the month's total on
@@ -599,9 +602,10 @@ docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs:ro" 
 
 If every seed was sampled and `readings.json` says `"enough_pairs":false`, as
 the first sampling's does, the registered fallback follows, once. Each seed
-answers the 749 paired prompts 16 times at temperature 1.0, with no greedy
-pass. At the first sampling's pace a seed takes 17 to 20 minutes, and the three
-cost USD 0.70 to 0.80. Run the same free checks first. Then (paid):
+answers the 749 prompts that pairs come from 16 times at temperature 1.0, with
+no greedy pass. On 2026-12-26 a seed took about 16 minutes, and the three cost
+USD 0.65.
+Run the same free checks first. Then (paid):
 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
@@ -609,7 +613,7 @@ foreach ($s in 17, 42, 2026) { modal run --detach modal/sample_pool.py --seed $s
 ```
 
 After `self-check passed` the log has two lines, for 512 and then all 749
-prompts, the first after about eight minutes. `self-check FAILED`, or no line
+prompts, the first after about seven minutes. `self-check FAILED`, or no line
 for an hour, ends the session, as above. If the loop stops for another reason,
 wait until `modal app list` shows no app still running (it can list a stopped
 one for a while), then paste it again: it leaves a finished seed as it is and

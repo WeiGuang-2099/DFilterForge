@@ -753,6 +753,20 @@ above, and agree with the start and end times in the runs' manifests.
 | 2026-12-25, `ap-RXXHlkg8kYYhgzjotxrWSo` | SFT seed 42: the same | 0.41 | 0.37 (30 min) |
 | 2026-12-25, `ap-w2ecV2CZvUhyNzibLbN2oP` | SFT seed 2026: the same | 0.40 | 0.35 (29 min) |
 
+The fallback sampling ran the same way on 2026-12-26, on the paired pool's
+749 prompts alone. Its bill was read the same way that day, after the last app
+had stopped, and its rows are in
+[`evidence/self-served/modal-billing-2026-12-26.json`](evidence/self-served/modal-billing-2026-12-26.json);
+the daily report again showed nothing else billed in December but the sessions
+above. Modal billed USD 0.65 in all, before the rows below are rounded,
+against an estimate of USD 0.70 to 0.80.
+
+| Session | Work | Total, USD | L4, USD (about) |
+| --- | --- | ---: | ---: |
+| 2026-12-26, `ap-ZWT6v88yOUgtfjZtv2BqA9` | SFT seed 17: the 40 self-check answers and 11,984 samples | 0.22 | 0.20 (16 min) |
+| 2026-12-26, `ap-0QWCSoaHjaiYPvy9MWJ7MI` | SFT seed 42: the same | 0.21 | 0.19 (16 min) |
+| 2026-12-26, `ap-Q35XXWPDEcufM59HT9w64W` | SFT seed 2026: the same | 0.22 | 0.19 (16 min) |
+
 ## Limits
 
 - Only `vllm` is pinned in the server image; its other packages resolve when

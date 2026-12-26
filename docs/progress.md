@@ -4,21 +4,25 @@ Last updated: 2026-12-26
 
 ## Current slice
 
-Slice 9 goes on, `sampling-results`: the preference stage's first sampling,
-run on 2026-12-25, labelled and read as the
-[note](decisions/preference-stage.md#results-and-corrections) registers it.
-The stage would train DPO, and a continued-SFT control beside it, on pairs of
-a right and a wrong answer to one prompt. Each SFT seed answered the 749 pool
-prompts that pairs come from, new combinations in the training requests' own
-templates, eight times at temperature 0.8, on the offline path. 97 to 98
-percent of the answers are right. That leaves 64, 44 and 63 pairs for seeds
-17, 42 and 2026, where each needs 100, and the GRPO gate reads No-Go
-([readings](results/preference/sampling-1/readings.json)). The session cost
-USD 1.19, which brings the project's total to USD 12.78. The registered
-fallback is next, 16 answers at temperature 1.0 to the same prompts
-([commands](usage.md#preference-stage-sampling)). If a seed still has fewer
-than 100 pairs after it, no preference adapter is trained and the stage ends
-at SFT.
+Slice 9 goes on, `sampling-results`: the preference stage's two samplings,
+labelled and read as the
+[note](decisions/preference-stage.md#results-and-corrections) registers them.
+The stage trains DPO on pairs, each a right and a wrong answer to one prompt,
+and beside it a continued-SFT control on the right answers alone. Each seed
+needs 100 pairs. Each SFT seed answered the 749 pool prompts that pairs come
+from, new combinations in the training requests' own templates, with vLLM's
+offline engine, not the server behind the published scores. The first
+sampling, on 2026-12-25, eight answers at temperature 0.8, left 64, 44 and 63
+pairs for seeds 17, 42 and 2026, because 97 to 98 percent of the answers are
+right ([readings](results/preference/sampling-1/readings.json)). So the
+registered fallback ran, on 2026-12-26: 16 answers at temperature 1.0 gave
+173, 138 and 180 pairs
+([readings](results/preference/sampling-2/readings.json)), and the training
+goes ahead on those. Apart from the pairs, the first sampling measures whether
+GRPO, which is not funded here, would have a signal, and that gate reads
+No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
+13.43. Next: the two trainers with their checks, a CPU smoke and the Modal
+training app, then the six training runs.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2984,16 +2988,15 @@ where an item says it is the maintainer's order.
    brought Modal's total to USD 5.16, the schema and few-shot rows and
    the adapters' repair round (PRs #48 to #50) to USD 6.32, and the base
    row's and the seeds' answers to the two field sets (registered in PR
-   #53) to USD 8.06, and the preference stage's first sampling to USD
-   9.25 ([Measured in the self-served
+   #53) to USD 8.06, and the preference stage's two samplings to USD
+   9.90 ([Measured in the self-served
    note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds, and the
    registration of verifier-labelled DPO and a continued-SFT control,
    three seeds each, and the GRPO gate (PR #52), before any sampling.
-   Done since: the first sampling, which left every seed under 100
-   pairs, and the gate, which reads No-Go. Next: the fallback sampling
-   and, if it gives every seed 100 pairs, the training and the readings
-   PR #52 registers.
+   Done since: the gate, which reads No-Go; the first sampling, which
+   left every seed under 100 pairs; and the fallback, which gave every
+   seed enough. Next: the training and the readings PR #52 registers.
 
 ## Blocked or unverified
 
@@ -3030,8 +3033,9 @@ where an item says it is the maintainer's order.
   2026-11-05: the baseline rows' passes, before and after their
   correction, and the 1.7B repair round's dev and test arms; and on
   2026-12-19: the eight field runs. The sampler, which needs no server,
-  ran on 2026-12-25, once per seed. Every bill is in the [self-served
-  note](decisions/self-served-runs.md) (Measured), USD 9.25 in all, an
+  ran on 2026-12-25 and again on 2026-12-26, each time once per seed.
+  Every bill is in the [self-served
+  note](decisions/self-served-runs.md) (Measured), USD 9.90 in all, an
   app of 2026-10-29 that sent none of these requests included;
   `docs/usage.md` keeps the estimates. Not observed: a request
   without the token, which should get 401, and scale to zero, since each
