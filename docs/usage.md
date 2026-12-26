@@ -631,6 +631,101 @@ modal app list
 The maintainer's lines are the ones above with `sampling-2` for `sampling-1`
 and `--sampling 2` on both `preference_readings.py` lines.
 
+### Preference-stage training
+
+Six runs: for each SFT seed, DPO and its control, continued SFT, on the seed's
+pairs of the fallback sampling. The [preference-stage
+note](decisions/preference-stage.md#training) registers the recipe, the checks
+and what a stop means, and `modal/train_preference.py` runs one. A run starts
+from `sft-v1-s<seed>/adapter` on the `dfilterforge-adapters` volume and writes
+`dpo-v1-s<seed>/` or `ctl-v1-s<seed>/` there: the adapter, `log.jsonl` and
+`run_manifest.json`. It needs no deploy, no key and no call config.
+
+No session has measured the pace. From SFT's, 12 seconds a step on the same
+GPU, a DPO run should take 20 to 25 minutes and a control run about 8,
+loading included, and the six under USD 2. A run is cut off at two hours.
+
+The six train on one image, which Modal builds from `training/uv.lock` at the
+first run. Change nothing under `training/` between the first run and the
+last; each run manifest records the image and the scripts.
+
+First, free: the volume must hold the three `sft-v1-s<seed>` directories and
+none named `dpo-v1-` or `ctl-v1-`, no app may be running, and the month's
+total on https://modal.com/settings/usage must leave room under the USD 20
+limit.
+
+```powershell
+modal volume ls dfilterforge-adapters
+modal app list
+```
+
+Then seed 17's DPO run, alone (paid):
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+modal run --detach modal/train_preference.py --arm dpo --seed 17
+"exit code: $LASTEXITCODE"
+```
+
+The log shows the trainer's lines, step 1 first and then every fifth step, of
+33, 27 and 36 steps for seeds 17, 42 and 2026. `out of memory` is no stop:
+the script starts over with half the pairs per device and twice the
+accumulation, as registered, up to twice. A DPO run will probably print it
+once: at 4 pairs per device the logits of its eight sequences, the
+reference's and the gradients come to more than the L4's 22 GiB, by an
+estimate from the pairs' lengths that no run has checked. Four things end
+the session:
+
+- `stopped, pipeline defect`: a check found the pipeline wrong, so the run
+  says nothing about the model. Start no other run. The maintainer fixes the
+  defect under a correction in the note; only then is the directory removed,
+  with `modal volume rm -r dfilterforge-adapters dpo-v1-s17`, and the run made
+  again.
+- `stopped, failure`: the run is a failure and is reported as one. It is not
+  run again, and the note then reports the stage's primary reading not run.
+  Start no other run before the maintainer has read its `stopped.json`.
+- A line that says why the command cannot start, with no `stopped` before
+  it, such as an adapter that is not the published one: nothing ran and
+  nothing was written. Give the line to the maintainer.
+- No new line for 30 minutes: stop the function with
+  `modal app stop -y <app id>`. A run stopped from outside keeps no record,
+  and the same line starts it over.
+
+The same line starts neither a stopped run again nor a finished one, as long
+as its directory is on the volume. A run is complete when the volume lists its
+`run_manifest.json` (free):
+
+```powershell
+modal volume ls dfilterforge-adapters dpo-v1-s17
+```
+
+The exit code does not tell, as under sampling. `modal app list` shows whether
+the app still runs. Never start a run again while it does, since the second
+start would delete the first one's files. Once seed 17's DPO run is complete,
+the six in turn (paid); the first is found finished and left as it is:
+
+```powershell
+foreach ($r in "dpo 17", "control 17", "dpo 42", "control 42", "dpo 2026", "control 2026") { $a, $s = $r.Split(" "); modal run --detach modal/train_preference.py --arm $a --seed $s; "$a seed $s exit code: $LASTEXITCODE"; if ($LASTEXITCODE) { break } }
+```
+
+If the loop stops, read the last run's lines first. After `stopped` or a
+command that cannot start, the cases above hold. Otherwise the run was cut
+off: wait until `modal app list` shows no app running and paste the loop
+again. If the same run is cut off a second time, stop there and give its
+lines to the maintainer.
+
+Once all six are complete, copy them out (free), and check that no app is
+left:
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/preference | Out-Null
+foreach ($d in "dpo-v1", "ctl-v1") { foreach ($s in 17, 42, 2026) { modal volume get dfilterforge-adapters "$d-s$s" artifacts/preference } }
+modal app list
+```
+
+Then read the session's GPU time and cost on Modal's usage page and give them
+to the maintainer, who commits the six runs' records.
+
 ## Judge study
 
 The [judge note](decisions/judge-study.md) registers the study and its

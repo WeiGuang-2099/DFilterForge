@@ -208,7 +208,8 @@ COPY docs/usage.md ./docs/usage.md
 # tests/test_pair_rows.py read without modal, torch or vLLM installed.
 COPY modal ./modal
 COPY training/train_sft.py training/sample_pool.py training/pair_rows.py \
-    ./training/
+    training/preference_run.py training/train_dpo.py \
+    training/train_control.py ./training/
 
 RUN uv sync --frozen --extra dev
 

@@ -21,8 +21,10 @@ registered fallback ran, on 2026-12-26: 16 answers at temperature 1.0 gave
 goes ahead on those. Apart from the pairs, the first sampling measures whether
 GRPO, which is not funded here, would have a signal, and that gate reads
 No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
-13.43. Next: the two trainers with their checks, a CPU smoke and the Modal
-training app, then the six training runs.
+13.43. On `dpo-train` the two trainers with their checks, the parity test, a
+CPU smoke and the Modal training app are in place
+([commands](usage.md#preference-stage-training)). Next: the six training
+runs, then the evaluation session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
