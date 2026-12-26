@@ -25,8 +25,10 @@ No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
 CPU smoke and the Modal training app
 ([commands](usage.md#preference-stage-training)). On `preference-records` the
 script that publishes the six runs' records and the CI step that checks them
-are in place, and wait for the runs. Next: a rehearsal of each arm on the
-GPU, then the six training runs, then the evaluation session.
+are in place, and wait for the runs. The rehearsal of each arm on the GPU ran
+on 2026-12-27, and both wrote their record
+([note](decisions/preference-stage.md#results-and-corrections)). Next: the
+six training runs, then the evaluation session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 

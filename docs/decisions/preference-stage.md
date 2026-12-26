@@ -1326,6 +1326,11 @@ and its partial output is never read.
     named here, and the rehearsal is made again. If it shows that the
     recipe cannot run as registered, no run starts until an amendment here
     says what changes and why. Failures holds for the six runs unchanged.
+  - 2026-12-27, what the rehearsal showed: both arms wrote a manifest and
+    no stop record, on image `im-dHDSp8A0CDBmQSL4czBARe`, and saved their
+    adapter in bf16. DPO trained at 4 pairs per device, with no
+    out-of-memory note in two steps that hold 32 of seed 17's 173 pairs,
+    and those steps took 73.2 seconds; the control's took 26.2.
   - A limit known before the runs. On a 4-bit model TRL keeps the trained
     adapter in bf16, in both arms as in SFT's runs, so a step smaller than
     half the distance between neighbouring bf16 values leaves a weight as
