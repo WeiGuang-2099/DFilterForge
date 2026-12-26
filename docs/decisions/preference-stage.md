@@ -13,7 +13,13 @@ measure, without funding GRPO, how often eight answers to one prompt
 disagree, the signal GRPO would learn from. The protocol's Preference
 stage section makes this note part of the protocol. Both were written on
 2026-12-10, before any preference-stage request. Where this note
-restates the protocol, the protocol holds.
+restates the protocol, the protocol holds. (Amended 2026-12-23, still
+before any such request: a second pool of reworded requests and a
+secondary reading; see [Reworded
+requests](#reworded-requests-amendment-of-2026-12-23). Both of its pilots
+failed on 2026-12-25, so there is no second pool and no secondary reading,
+and the stage runs as registered on 2026-12-10, with the two changes that
+[Results and corrections](#results-and-corrections) dates to that day.)
 
 ## When this was written
 
@@ -117,7 +123,8 @@ what it rules out.
   hosted teacher's paraphrase, which needs a new model-calling module
   under its own isolation contract, a check that each rewrite keeps its
   intent, and one more owner session before sampling. A paraphrased pool
-  would be registered on its own.
+  would be registered on its own. (Registered 2026-12-23 beside this
+  pool: R12. Its pilots failed, so it was never built.)
 - R6, one sampling session for the three seeds with a self-check in the
   sampling function (Sampling), and the 100-pair floor with its fallback
   (Pairs). Rejected: sampling seed 17 first and the other two in a later
@@ -637,3 +644,483 @@ sets before the first (owner ruling of 2026-12-10).
 - C4 alone: the new rows' C1 to C3 are not run.
 - The gate measures the SFT adapters' samples. It says whether GRPO would
   have a signal on this pool, not what GRPO would do.
+
+## Reworded requests: amendment of 2026-12-23
+
+Amended 2026-12-23, before any preference-stage request (owner rulings
+R12 to R15, below). The stage gains a second prompt pool, `pool-v2`, new
+wordings of `pool-v1`'s requests, and one secondary reading. Everything
+above still holds except where What changes, below, says otherwise.
+
+Ended 2026-12-25, before any sampling request: both pilots failed (Results
+and corrections, below). As The pilot registers for that case, `pool-v2` is
+not built and the secondary reading is not run. What changes no longer
+applies, and everything above this section holds as registered on
+2026-12-10, but for two changes to Sampling that Results and corrections
+dates to 2026-12-25.
+
+### Why, and what was known
+
+On 2026-12-23, before this section was written, no sample, pair or
+preference-stage adapter existed, and `pool-v1`'s rows existed only as
+the dry run's; they are built and committed with it. Every test score was
+public, as on 2026-12-10, and so were both field sets' readings, scored
+the day before.
+
+Set A's result prompted this change. Its requests are worded by the
+training grammar, as the pool's are, and the three SFT seeds answer 0.988
+of them strong exact ([reading](../results/field-v1/reading.json)). A pair
+needs a right and a wrong answer to one prompt. On a pool worded that way
+eight samples will rarely hold both, so a seed would probably find fewer
+than the 100 pairs it needs, the fallback might not find them either, and
+the stage would then end at SFT. That is a judgement, not a measurement:
+nothing had been sampled. The change is post hoc to set A, and no
+preference-stage adapter is read on that set.
+
+What it does about that rests on three things that are not test results:
+
+- Dev. In 3 of the 12 ready dev cases all three SFT seeds answer one
+  wording strong exact on C4 and miss the other, with every gold field
+  retrieved for both (`mei-0001` and `mei-0002`, `mei-0003` and
+  `mei-0004`, `mei-0009` and `mei-0010`, runs of 2026-10-07).
+- The training text. v1 and `pool-v1` share eight sentence frames and two
+  wordings of each predicate, and 1,344 of the pool's 1,349 rows before
+  the cap share an 8-word run with a v1 request
+  ([`dry-run.json`](evidence/pool-v1/dry-run.json)).
+- The first plan. Since 2026-09-15, before any test request, the protocol
+  has said that a hosted model would paraphrase the training requests. v1
+  never got that (protocol, Training rules, corrected 2026-10-18).
+
+R5 turned a paraphrased pool down on 2026-12-10 for the work it needs,
+when the dev scores and the shared wording were already known, and left
+it to "be registered on its own". This section registers it.
+
+No test answer or score chose any part of this section. The test scores
+were known, and on 2026-12-23 the maintainer also counted how often the
+three seeds give one and the same C4 answer to a ready item: 248 of 256
+times on set A, 5 of 24 on dev and 16 of 80 on test. The test count
+points the way this change goes. It is reported because it was counted;
+nothing here rests on it.
+
+### Rulings
+
+The owner ruled R12 to R15 on 2026-12-23, each as recommended but for one
+number: three rewordings a row, in the pilots and in the full run alike,
+where the recommendation had two.
+
+- R12, the change: `pool-v1` stays whole and `pool-v2` is added beside
+  it. Rejected: the stage as registered on 2026-12-10, likely to end for
+  want of pairs; the new wordings in place of `pool-v1`, which would lose
+  the registered pool, its gate and a comparison of two wordings of one
+  composition; new phrases for the grammar's predicates, which would
+  change its phrases and keep its sentences; and a pilot sampling of
+  `pool-v1`, which the first session measures better.
+- R13, the disclosure: this section says that set A's result prompted it.
+- R14, hosted models write and check the rewordings, for at most USD 4 in
+  all, after a pilot on rows outside the pool. If the pilot fails, the
+  stage runs as registered on 2026-12-10.
+- R15, the secondary reading. The handwritten test stays primary.
+
+### Teacher and checker
+
+| | Teacher | Checker |
+| --- | --- | --- |
+| Model | `deepseek/deepseek-v4-pro-0813` | `z-ai/glm-5.2` |
+| Route, through OpenRouter, no fallback | `deepinfra` (fp8) | `alibaba/fp8` |
+| Config, the dev bake-off's unchanged | [config](evidence/bakeoff/configs/deepseek-v4-pro-0813_deepinfra_enabled-false.json) | [config](evidence/bakeoff/configs/glm-5.2_alibaba-fp8_enabled-false.json) |
+| Settings | temperature 0, seed 17, thinking off, JSON mode, at most 2,048 output tokens | the same |
+| USD per million tokens, in and out | 1.30 and 2.60 | 0.966 and 3.036 |
+| Sees | a row's request and three styles | one rewording |
+| Writes | three rewordings, one per style | a display filter, or a status and its open slots |
+
+- The teacher writes requests and nothing else. It never sees the filter,
+  the IR, the frames, the row's status or a dev or test text, and no
+  target or label comes from it: a target is still the grammar's, and a
+  label still the frames pinned tshark selects.
+- Its system prompt is `TEACHER_PROMPT` and its five styles are `STYLES`
+  in [`reword.py`](../../src/dfilterforge/reword.py), as committed with
+  this section. The styles are general: a ticket title, a spoken
+  question, a sentence with its conditions in another order, engineers'
+  shorthand and everyday words. Whoever wrote them could read every dev
+  and test request and every seed's answers, all public here, and knew
+  which dev requests the seeds miss. Neither text quotes or rewrites a dev
+  or test request.
+- A row's three styles are drawn without repeats by one
+  `random.Random(17)` that goes through the rows in file order.
+- The checker answers the C1 prompt that scoring uses, its latest
+  version, with the two user assumptions and no field list. With this
+  config it has the best C1 score of the bake-off's dev passes: 20 of 24
+  ready items strong exact, and exactly the gold slot on all 8
+  needs_clarification items
+  ([scores](../results/dev-glm-5.2-2026-09-26/scored/summary.json)). Those
+  eight leave an address, a port, a value or a direction open; none leaves
+  a field or a protocol open, as 51 of the pool's 173 such rows do.
+- The teacher won the bake-off's frontier slot on dev. It is also the
+  hosted row with the best test C4 score, which was public. Both models'
+  weights are MIT-licensed
+  ([teacher](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813),
+  [checker](https://huggingface.co/zai-org/GLM-5.2)), and OpenRouter lists
+  the teacher among the models whose output may be used for distillation
+  ([list](https://openrouter.ai/collections/distillable-models)), all read
+  on 2026-12-23. The checker's answers train nothing; they only drop
+  rewordings.
+
+### What is kept
+
+A rewording is dropped by the first of these rules it breaks:
+
+1. `no_rewording`: the teacher gave no reply in three attempts, or one
+   that is not a JSON object whose `rewrites` is a list of three strings.
+2. `form`: with outer spaces trimmed, it is not one line of 1 to 400
+   printable ASCII characters, or it holds no word, or more than the 64
+   that field retrieval accepts.
+3. `duplicate`: but for case and spacing, it repeats a request of v1 or
+   `pool-v1`, its own row's request or an earlier rewording.
+4. `filter_syntax`: it holds `==`, `!=`, `&&` or `||`, or a field name: a
+   word that starts with `ip.`, `tcp.`, `udp.`, `dns.`, `mdns.`, `eth.`
+   or `frame.` and goes on with a letter.
+5. `dev_test_text`: it shares an 8-word run with a dev or test request
+   or, for a needs_clarification row, a 4-word run with a dev or test
+   non-ready request that is not all numbers and protocol names. v1 was
+   held to both, to the second in its open-slot phrases alone; here it
+   covers the whole rewording.
+6. `template_text`: more than half of its 3-word runs occur in the
+   requests of v1, `pool-v1` and its own row. All 40 dev requests would
+   pass; the highest share among them is 0.40.
+7. `no_check`: the checker gave no reply in three attempts, or one that
+   does not parse.
+8. `check_status`: the checker's status is not the row's or, for a
+   needs_clarification row, its open slots are not exactly the row's one.
+9. `check_frames`: for a ready row, tshark refuses the checker's filter, or
+   the filter breaks a shortcut rule against the rewording or selects other
+   frames than the row's on any of the three train probes. The checker's
+   dev answers use two field names that tshark 4.6.8 does not have, so in
+   its filters `tcp.flags.ecn` is read as `tcp.flags.ece`, and a
+   comparison on `mdns.<name>` as the same comparison on `dns.<name>` in
+   an mDNS packet.
+
+The checker is asked about every rewording that passes the first two
+rules; the others need no model and are applied afterwards. A kept
+rewording takes its row's target, frames and side of the 70/30 split, so
+a composition never has a wording on each side. needs_clarification
+rewordings are then capped at floor(ready x 211 / 1,088), with ready
+`pool-v2`'s own ready rows, drawn by `random.Random(17).sample` in file
+order, as `pool-v1`'s are.
+
+### The pilot
+
+The builder also labels candidates 8,400 to 10,399 under the pool's
+rules, which keep 236 ready and 115 needs_clarification rows there. One
+`random.Random(17)` draws 50 of the first and then 10 of the second, from
+each list in candidate order. The first 25 and the first 5 drawn are
+pilot 1; the rest are pilot 2. No pilot row or rewording enters a pool, a
+sample, a pair or a reading.
+
+The teacher rewords pilot 1's 30 requests. The checker answers the
+rewordings, and also the 30 requests as the grammar wrote them. The pilot
+passes if both of these hold:
+
+- At least 45 of the 90 rewordings are kept. At that rate the full run
+  adds about 1,100 rows to the paired side. If `pool-v1` gave no pair, a
+  seed would need about 1 in 10 of them to draw both a right and a wrong
+  answer; no pilot measures that share, the first sampling does.
+- At most 1 in 20 of the kept rewordings is wrong. All of them are read
+  against their rows' filters. A rewording is wrong when its plain
+  reading asks for other packets than the filter selects or, for a
+  needs_clarification row, when it fills the open slot or opens another.
+  A DNS reply repeats its question, so a rewording that asks for a record
+  type, or for a question of that type, takes queries and replies alike,
+  as the row's own request and the dev golds do. One that says queries,
+  lookups or replies where the row's filter does not is narrower, and so
+  wrong. One with two fair readings, the row's among them, is counted
+  apart as ambiguous and decides nothing.
+
+If pilot 1 fails, one correction may change the teacher's system prompt or
+its styles, or add to rule 9 a field name the checker uses and tshark 4.6.8
+does not have, and nothing else. It is added as a second version beside the
+first, dated here and pushed before pilot 2 is sent, and pilot 2 must pass
+the same two conditions on its own rows. If pilot 2 fails too, `pool-v2` is
+not built, and the stage runs as registered on 2026-12-10 without the
+secondary reading.
+
+The checker's score on the 30 requests the grammar wrote tells its mistakes
+from the teacher's and decides nothing. No adapter answers a pilot row.
+
+### The full run
+
+After a pilot passes, the same prompt, styles, models and settings go to
+all 1,070 rows of `pool-v1`: 1,070 requests to the teacher and at most
+3,210 to the checker. They go once, and no row is asked again for a better
+rewording.
+
+- Every kept rewording is used. There is no target count, and none is
+  dropped for being easy or hard for an adapter.
+- 50 rows of `pool-v2`, drawn by `random.Random(17).sample` in file order,
+  are read as the pilot's are, and the wrong and ambiguous ones are
+  counted and published with their texts. If more than 5 are wrong,
+  `pool-v2` is not used, and the stage runs as registered on 2026-12-10
+  without the secondary reading. The limit is coarse: 5 wrong of 50 fits a
+  true rate from 3 to 22 percent. Otherwise the wrong ones stay in, since
+  the rows nobody read are as likely to be wrong.
+
+### How a run is sent
+
+- The teacher's requests go first and then the checker's, up to four at a
+  time.
+- A request that ends in a timeout, a transport error or an HTTP error is
+  sent again, three attempts in all. Any other reply is final. Eight such
+  failures in a row end the call.
+- Four HTTP errors are no attempt, because they say nothing about the
+  request. A rate limit, 429, is waited out. A refusal of the key, the
+  credit or the route, 401, 402 or 404, stops the run until its cause is
+  fixed. A request that a content filter refuses every time therefore
+  costs only itself: it is dropped as `no_rewording` or `no_check`.
+- The caps are USD 0.30 for each pilot and USD 3.40 for the full run, 4.00
+  in all. The runner sends no request that could take a run past its cap.
+- A run that an outage, an interruption or a refusal stopped is resumed.
+  One that reaches its cap ends there, and what it leaves unanswered is
+  dropped as `no_rewording` or `no_check`.
+- If a model's first reply shows thinking, or a route or a model is gone,
+  the run ends and nothing it received is used. A route that answers
+  nothing but HTTP 429 for 24 hours counts as gone. A dated correction here
+  names the replacement, the pilot it must pass and the caps that are left,
+  since what the ended run was charged counts toward the USD 4, before
+  anything else is sent.
+
+### What changes
+
+- Sampling: the first session samples the rows of v1 and of both pools,
+  with the settings and self-check above. A fallback samples both pools
+  again too.
+- Labels: a `pool-v2` row's samples are labelled as its source row's are,
+  with the shortcut rules read against the rewording.
+- Pairs: they come from the paired side of both pools, still at most one
+  per seed and row, and both pools count toward the 100 a seed needs. A
+  composition can give a seed up to four pairs. The counts are shown per
+  pool.
+- Training: both recipes stand. R9's "about 20 to 140 steps" counted
+  pairs from `pool-v1` alone; more pairs mean more steps, the same number
+  in both arms.
+- GRPO gate: it still reads the paired side of `pool-v1` alone, in the
+  first sampling, so this change alters neither its rows nor its rule.
+  `pool-v2`'s share of mixed groups stands beside it and decides nothing.
+- Described: the histograms, pass@1, pass@8, the verifier v1 count and the
+  audit-probe count are shown per pool. The memorisation ladder gains
+  `pool-v2`'s rows as a rung, and for every ready composition with a kept
+  rewording it sets the grammar's request beside the mean of its
+  rewordings, per seed. The share of each pool's ready rows whose prompt
+  lists every gold field is shown, with pass@1 and pass@8 for the rows on
+  each side of it.
+- Held-out side: in both pools it still enters no pair, training run or
+  gate.
+- "Everything else describes" (protocol, Preference stage) now has one
+  exception, the secondary reading below.
+
+`pool-v1`'s rows and counts, the sampling settings, the verifier, the pair
+rule, the 100-pair floor, both recipes, the six served rows, the primary
+reading, its seed guard and the gate's rule do not change.
+
+### Secondary reading
+
+Does preference training help on requests worded as `pool-v2`'s are, in
+compositions no adapter trained on? The reading is DPO minus control on
+the ready rows of `pool-v2`'s held-out side.
+
+- Answers: after the evaluation session, the sampling function loads nine
+  adapters in turn, SFT, DPO and control for each seed, and decodes every
+  held-out prompt of both pools once, greedily, in one session on one
+  image. Before each adapter it runs the self-check under Sampling
+  against that adapter's own served dev C4 answers, the runs of
+  2026-10-07 for the SFT adapters. A failed check waits, as there, for a
+  correction named here that fixes a defect. If none is found, the
+  secondary reading alone is reported not run; the adapters and the
+  primary reading stand.
+- Score: strong exact on the three train probes, the verifier that labels
+  the pairs. A composition's score is the mean over its kept rewordings.
+- Reading: the three-seed mean of DPO minus control, paired by
+  composition, with the primary's estimator over the n held-out
+  compositions that have a kept rewording (`draw_indices(n)`), and with
+  the primary's rule: a gain or a loss only if the interval excludes 0,
+  at least 10 compositions are discordant and no seed's own difference
+  has the sign opposite to the mean's; "seeds disagree, no conclusion" if
+  only the last fails; otherwise inconclusive.
+- It is run whatever the primary reads, and the code that computes it is
+  committed before the six test passes are scored. If an adapter is not
+  trained it is reported not run.
+- It never stands in for the primary, which asks about handwritten
+  requests. This one asks about requests by the model that worded
+  `pool-v2`'s training prompts, on the probes that labelled the pairs. A
+  gain here beside an inconclusive primary is reported as exactly that.
+- The needs_clarification rows, the held-out requests the grammar wrote
+  and the SFT adapters' answers are shown and never read.
+
+### Order and records of the change
+
+1. This section, `pool-v1` and both pilots' rows, the teacher's prompt,
+   the runner and the code that applies the rules are committed and
+   pushed before the first request to either model. A push is enough; the
+   merge may follow.
+2. The owner runs pilot 1 (paid). The maintainer applies the rules, reads
+   what is kept, and commits the replies, each rewording's outcome, the
+   readings and a dated line below before anything else is sent. Pilot 2,
+   if needed, goes the same way.
+3. The owner runs the full run (paid). The maintainer builds `pool-v2`,
+   reads its 50 rows and commits both with a dated line below, all pushed
+   before the first sampling request.
+4. Order, above, goes on from its step 2. The secondary reading's answers
+   follow the evaluation session of step 6.
+
+`docs/results/reword/` holds a directory per run: every attempt, the
+settings, prices, endpoint hosts and charges, each rewording's outcome,
+the counts kept and dropped by rule, style, status, predicate count and
+field, and the reading, which says whether a person or an AI agent made it.
+`data/train/pool-v2/` holds the rows and a manifest that counts them. CI
+rebuilds the outcomes, the counts and `pool-v2` from the committed replies
+with `--check`, and the leak tests extend to `pool-v2`. The nine adapters'
+answers to the held-out prompts are committed with their labels, gzipped as
+the samples are, and CI rebuilds the secondary reading from them with
+`--check`. If the platform stops their session, it runs again from scratch
+and its partial output is never read.
+
+### Limits of the change
+
+- One model writes every rewording, in five styles. They are not how
+  users write, and the test's handwritten requests stay the only ones
+  that are.
+- The checker drops what it cannot answer, right or wrong, so `pool-v2`
+  leans toward requests a strong model finds easy. The counts by predicate
+  count show how far, and the two-wording comparison holds only for the
+  requests that were kept.
+- A kept rewording can still be wrong where the checker errs the same way
+  or three probes cannot tell two meanings apart. The 50 readings estimate
+  how often, and they are one reader's judgement.
+- A kept rewording that is ambiguous, or that the checker misread as its
+  row's, is labelled by the row's reading. An adapter that takes its other
+  reading is labelled wrong, and that answer can be a pair's rejected one.
+  The 50 readings count both; only the wrong ones have a limit.
+- The audit probes come from the train probes' recipes and witnesses, so
+  they accept what the train probes accept. A low audit count is not
+  evidence that a label, a kept rewording or the secondary score is right.
+- The secondary reading has no error-rate figures of its own. Its interval
+  resamples compositions with the adapters fixed, so training noise is
+  outside it, and the compositions share 38 predicates, so they are not
+  independent. With more units than the primary's 40 cases the interval is
+  narrower while the training noise stays, so a false gain or loss may be
+  more frequent than the primary's.
+- More wordings in training may lift DPO and the control alike. Only
+  their difference isolates the preference signal.
+- `pool-v2` holds at most `pool-v1`'s 38 predicates on 22 fields. It adds
+  wordings, not fields, operators or values.
+
+### Results and corrections
+
+- 2026-12-25, pilot 1, sent with `reword-v1`: failed on both conditions.
+  Of its 90 rewordings 32 were kept, where 45 are needed, and 3 of the 32
+  are wrong, where at most 1 may be. The reader, an AI agent, found 27
+  right and 2 ambiguous. The text rules dropped 24: 15 as
+  `template_text`, and 9 as `filter_syntax`, all in the engineers' style.
+  The checker's rules dropped 34: 24 as `check_frames`, 9 as
+  `check_status` and 1 as `no_check`. The checker answered 22 of the 30
+  requests the grammar wrote as their rows. The run sent 150 requests,
+  none of which failed, for USD 0.11
+  ([counts](../results/reword/pilot-1/summary.json),
+  [reading](../results/reword/pilot-1/reading.json)).
+- 2026-12-25, the one correction, before any request of pilot 2:
+  `reword-v2`, beside `reword-v1` in
+  [`reword.py`](../../src/dfilterforge/reword.py).
+  - Prompt, `TEACHER_PROMPT_V2`, on what a request asks for: pilot 1's
+    wrong rewordings, kept and dropped alike, mostly call a DNS question a
+    query or change what a "not" leaves out. All six rewordings of "have
+    the DNS response flag clear" said "not a DNS response" in some form,
+    which takes packets that are not DNS too. So the new prompt sets a
+    right wording beside each usual mistake. It quotes the grammar's
+    phrases, and, the DNS response flag aside, the values in them are in
+    no row.
+  - The same prompt, on wording: a rewording repeats no three words in a
+    row from the request, names and numbers apart, and does not open with
+    "Show packets that", "Which packets" or "Packets that", because
+    `template_text` counts three-word runs.
+  - The same prompt, for the checker's sake: in 13 of the 24
+    `check_frames` drops the checker had written `ip.dst in 10.0.0.0/8`,
+    which tshark refuses, or a bare flag such as `!tcp.flags.ack`, which
+    tshark reads as "has no such field". The first came mostly after the
+    short form 10/8. The second came in 5 of the 6 rewordings that said
+    TCP "without" a flag, against 3 of the 13 that said it was off or not
+    set. So the teacher now writes a network in full and says that a flag
+    is off, and `pool-v2` leans that much further toward requests the
+    checker can answer.
+  - Styles, `STYLES_V2`: the same five names, so each row draws the same
+    three, in more exact words. The engineers' one now asks for words, not
+    symbols.
+  - Rule 9: `dns.rcode` in the checker's filters is read as
+    `dns.flags.rcode`. The checker wrote it once in pilot 1, in a
+    rewording that `filter_syntax` drops.
+
+  Whoever wrote it had read pilot 1's rewordings and the checker's
+  answers. Both pilots' requests were read while `reword-v1` was being
+  written. Pilot 2's were not read again, but a script listed the
+  four-word runs each draft shares with them. Drafts were tried on two
+  other models in the teacher's place, with pilot 1's requests and 90 of
+  the grammar's that are in no pool or pilot, and AI agents judged the
+  results. That chose the wording; it measures neither hosted model, and
+  nothing those models wrote is kept. The two hosted models, their
+  settings, the checker's prompt, the other rules, the caps and both
+  conditions stay, and pilot 2 must pass on its own rows.
+- 2026-12-25, pilot 2, sent with `reword-v2`: failed on both conditions.
+  Of its 90 rewordings 43 were kept, where 45 are needed, and 3 of the 43
+  are wrong, where at most 2 may be. The reader, an AI agent, found 39
+  right and 1 ambiguous, and two more, not told which rewordings were
+  kept, gave the same verdict on every one. The 3 wrong ones exclude "a DNS
+  query for AAAA records" or "DNS requests for AAAA" where the filter
+  excludes every packet with that question, replies too. The text rules
+  dropped 19: 12 as `template_text` and 7 as `dev_test_text`. The checker's
+  rules dropped 28: 20 as `check_frames` and 8 as `check_status`. The
+  checker answered 26 of the 30 requests the grammar wrote as their rows.
+  The run sent 150 requests, none of which failed, for USD 0.10
+  ([counts](../results/reword/pilot-2/summary.json),
+  [reading](../results/reword/pilot-2/reading.json)).
+
+  Rule 5 does not say what a word is. The code takes every run of letters
+  or digits, as v1's check does, so an address is four words or more. Two
+  of the 7 `dev_test_text` drops, pilot-0057-1 and pilot-0057-3, share only
+  the end of an address and the "and" after it with a dev request. With an
+  address counted as one word both would be kept, 45 in all, and the first
+  condition would hold; the 3 wrong ones would still fail the second.
+- 2026-12-25, what follows: the one correction is used, so the rewording
+  ends here. The full run is not sent, and the USD 3.79 of the USD 4 that
+  the pilots left is not spent. The stage goes on from step 2 of Order with
+  `pool-v1` alone. Its first sampling may still leave a seed short of 100
+  pairs, as Why, and what was known expected; the registered fallback is
+  then the only second try.
+- 2026-12-25, the code of Order's step 2, before any sampling request. It
+  makes two changes to Sampling:
+  - Fallback: the second sampling answers the paired pool's 749 prompts
+    alone, not all 2,369. The gate, the histograms and the memorisation
+    ladder keep reading the first sampling, so nothing would read the other
+    answers, which would triple the session's cost. Its v1 count is
+    therefore over the paired pool's ready samples.
+  - Self-check: it also fails if the engine reads another number of tokens
+    in a dev prompt than the server did, which means a prompt rendered
+    otherwise.
+
+  It also settles what the sections above leave open:
+  - The sampler refuses an adapter whose two files do not have their
+    published digests ([list](../results/sft-v1/adapters.sha256)).
+  - The pair's prompt: every sample's line records the SHA-256 of the token
+    ids the engine read, and the pair carries it, so that training can show
+    it renders the same prompt.
+  - The engine's fingerprint is recorded beside the server's. A difference
+    stops nothing; the self-check decides.
+  - Modal starts a preempted function again by itself, in the same session.
+    The seed then runs again from scratch, as Session has it for a later
+    one.
+  - The audit probes are a second list in `scripts/train_data.py`. The
+    builders of v1 and the pool read the first one, as before.
+  - Verifier v1 cannot judge a sample of a row that selects no packet before
+    the witness tail, as 38 of the 1,985 ready rows do. The silent-wrong
+    samples of those rows are counted beside its count.
+  - A filter that meets a time or output bound runs once more, alone, before
+    the answer is charged with it, because eight run side by side.
+  - CI labels 400 samples of each seed again. A label takes 0.16 s in the
+    test image on two CPUs, so that adds about three minutes a sampling. It
+    also runs the audit probes again on every pair's chosen answer.

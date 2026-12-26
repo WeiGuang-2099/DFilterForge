@@ -235,7 +235,9 @@ def test_field_probes_share_no_seed_or_packet_with_another_probe(
             [f"semantic-{index:02}" for index in range(1, 51)],
             tmp_path / "benchmark",
         ).values(),
-        *train.write_probes(tmp_path / "train"),
+        *train.write_probes(
+            tmp_path / "train", train.PROBES + train.AUDIT_PROBES
+        ),
     ]
     other_packets = {
         packet
@@ -243,7 +245,7 @@ def test_field_probes_share_no_seed_or_packet_with_another_probe(
         for packet in _packets(probe.capture_path.read_bytes())
     }
     other_seeds = {*range(100, 150), 17, 42, 2026}
-    other_seeds |= {seed for seed, *_ in train.PROBES}
+    other_seeds |= {seed for seed, *_ in train.PROBES + train.AUDIT_PROBES}
 
     probes = write_probes(tmp_path / "field")
 

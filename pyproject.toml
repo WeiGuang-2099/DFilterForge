@@ -59,10 +59,16 @@ include = [
   "scripts/field_reading.py",
   "scripts/judge_study.py",
   "scripts/model_run.py",
+  "scripts/pool_data.py",
+  "scripts/pool_labels.py",
+  "scripts/preference_readings.py",
   "scripts/probe_adequacy.py",
   "scripts/provider_reply_replay.py",
   "scripts/repair_arms.py",
   "scripts/retrieval_recall.py",
+  "scripts/reword_data.py",
+  "scripts/reword_pool.py",
+  "scripts/sampling_prompts.py",
   "scripts/session_cost.py",
   "scripts/sft_analysis.py",
   "scripts/sft_dataset.py",
@@ -168,6 +174,7 @@ source_modules = [
   "dfilterforge.generation",
   "dfilterforge.held_out",
   "dfilterforge.model_client",
+  "dfilterforge.reword",
 ]
 forbidden_modules = [
   "dfilterforge.benchmark",
@@ -192,11 +199,14 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 # The field sets' modules are here too: no field of set B may reach a
 # training composition.
-name = "The training grammar never reads evaluator gold"
+name = "Training data is built and labelled without evaluator gold"
 type = "forbidden"
 source_modules = [
+  "dfilterforge.preference_pairs",
+  "dfilterforge.self_check",
   "dfilterforge.train_atoms",
   "dfilterforge.train_combos",
+  "dfilterforge.train_labels",
 ]
 forbidden_modules = [
   "dfilterforge.benchmark",

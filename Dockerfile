@@ -203,10 +203,11 @@ COPY data ./data
 # The hosted model run commands, which tests/test_model_run.py parses. The
 # rest of docs/ stays out, so the tests that read it still skip here.
 COPY docs/usage.md ./docs/usage.md
-# The Modal glue and the training script whose pins it serves, which
-# tests/test_modal_glue.py reads without modal or torch installed.
+# The Modal glue and the scripts it runs on the GPU, which
+# tests/test_modal_glue.py and tests/test_sample_pool.py read without modal,
+# torch or vLLM installed.
 COPY modal ./modal
-COPY training/train_sft.py ./training/train_sft.py
+COPY training/train_sft.py training/sample_pool.py ./training/
 
 RUN uv sync --frozen --extra dev
 
