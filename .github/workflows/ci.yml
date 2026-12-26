@@ -43,8 +43,11 @@ jobs:
         # byte, no reference filter in a primary request), the preference
         # stage's self-check and label rules against the served dev answers
         # and their published outcomes, the replay of every committed
-        # few-shot prompt's examples from the training pool, and the
-        # frozen-prompt guard, so a commit that lets the note and the
+        # few-shot prompt's examples from the training pool, the preference
+        # trainers' reader on the committed pairs (every pair of the
+        # fallback sampling, in the file's order, each with the paired
+        # pool's prompt of its id, as many as the readings publish), and
+        # the frozen-prompt guard, so a commit that lets the note and the
         # registry drift fails here.
         # The guard fails a branch that edits a prepare-hashed file while a
         # prompt set still awaits its call, rather than at the call step's
@@ -71,7 +74,8 @@ jobs:
           tests/test_judge.py
           tests/test_self_check.py
           tests/test_train_labels.py::test_dev_answers_get_the_outcomes_scoring_published
-          tests/test_few_shot.py::test_committed_few_shot_prompts_replay_from_the_pool'
+          tests/test_few_shot.py::test_committed_few_shot_prompts_replay_from_the_pool
+          tests/test_pair_rows.py'
       - name: Re-count the committed A/A reruns with the pair report
         # The suite above skips these tests for the same missing docs/
         # tree, and they are the only checks of the pair report against
