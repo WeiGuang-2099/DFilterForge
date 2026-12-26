@@ -1,6 +1,6 @@
 # Implementation Progress
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Current slice
 
@@ -21,10 +21,12 @@ registered fallback ran, on 2026-12-26: 16 answers at temperature 1.0 gave
 goes ahead on those. Apart from the pairs, the first sampling measures whether
 GRPO, which is not funded here, would have a signal, and that gate reads
 No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
-13.43. On `dpo-train` the two trainers with their checks, the parity test, a
-CPU smoke and the Modal training app are in place
-([commands](usage.md#preference-stage-training)). Next: a rehearsal of each
-arm on the GPU, then the six training runs, then the evaluation session.
+13.43. PR #57 merged the two trainers with their checks, the parity test, a
+CPU smoke and the Modal training app
+([commands](usage.md#preference-stage-training)). On `preference-records` the
+script that publishes the six runs' records and the CI step that checks them
+are in place, and wait for the runs. Next: a rehearsal of each arm on the
+GPU, then the six training runs, then the evaluation session.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2980,6 +2982,22 @@ gained two steps: one labels a subsample of the committed samples again, the
 other rebuilds each sampling's pairs and readings from the labels. The two
 sessions cost USD 1.84, which brought the project's total to USD 13.43.
 Hosted CI passed on the PR before the merge.
+
+## PR #57 merged: 2026-12-27
+
+PR #57 merged `dpo-train` into `main` as a0d536f. It adds the code the
+preference stage's six training runs are made with: the DPO trainer and its
+control, continued SFT on the same pairs' chosen answers, with every
+registered stop ([note](decisions/preference-stage.md#training)), the reader
+of each seed's pairs, the Modal app and the owner's lines
+([commands](usage.md#preference-stage-training)). A rehearsal, added on the
+owner's word and registered as none of the six runs, takes a run's own path
+on the GPU for two optimizer steps before them. The note's entry of
+2026-12-26 records one limit found before any run: the trained adapter is
+kept in bf16, and a fifth of the A matrices' entries are too large for DPO's
+learning rate to move. CI's docs-mounted step gained the test of the pairs'
+reader. Nothing was trained, and no published number changed. The PR merged
+before its Python job had finished; its six other checks had passed.
 
 ## Planned next
 
