@@ -325,6 +325,29 @@ def _stops(run: str, kind: str, status: int) -> Edit:
     return edit
 
 
+def _died(
+    run: str, batch: int = 4, signal: str = "SIGSEGV", **other: object
+) -> Edit:
+    """Puts a stop record beside a run's manifest.
+
+    By default the one the process that started an attempt writes when the
+    attempt dies of a fault of its own; ``other`` makes it another record.
+    """
+
+    def edit(folder: Path) -> None:
+        stop = {
+            "schema_version": "preference-stop/1.0",
+            "kind": "failure",
+            "reason": (
+                f"the attempt at {batch} pairs per device died of {signal}"
+            ),
+            "exit_status": 1,
+        }
+        _dump(folder / run / "stopped.json", stop | other)
+
+    return edit
+
+
 def _all(*edits: Edit) -> Edit:
     def edit(folder: Path) -> None:
         for one in edits:
@@ -603,6 +626,75 @@ def test_failed_runs_are_published_as_failures_and_the_reading_is_not_run(
     assert capsys.readouterr().out == said
 
 
+def test_a_process_that_dies_once_its_run_has_ended_leaves_a_finished_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its stop record is published beside the manifest, and both say so.
+
+    The note's entry of 2026-12-27: a run is finished once its manifest is
+    written. One process died at 4 pairs per device and one at the 2 its
+    run had halved to. Both adapters are listed and counted, and the
+    primary reading is not reported not run.
+    """
+    tree = _tree(tmp_path)
+    for edit in (
+        _died("dpo-v1-s2026"),
+        _amend("ctl-v1-s42", "recipe", "batch_size", to=2),
+        _amend("ctl-v1-s42", "recipe", "gradient_accumulation", to=8),
+        _amend("ctl-v1-s42", "out_of_memory", to=[_NOTE]),
+        _file("ctl-v1-s42/out_of_memory.jsonl", _jsonl([_NOTE])),
+        _died("ctl-v1-s42", 2, "SIGABRT"),
+    ):
+        edit(tree.source)
+
+    assert tree.publish() == 0
+
+    said = capsys.readouterr().out
+    assert said.splitlines() == [
+        "6 runs, all finished",
+        "ctl-v1-s42 finished, and its process then died of SIGABRT: the stop"
+        " record is published beside the manifest",
+        "dpo-v1-s2026 finished, and its process then died of SIGSEGV: the"
+        " stop record is published beside the manifest",
+    ]
+    published = _files(tree.records)
+    volume = _files(tree.source)
+    for name in ("ctl-v1-s42", "dpo-v1-s2026"):
+        for file in ("run_manifest.json", "log.jsonl", "stopped.json"):
+            assert published[f"{name}/{file}"] == volume[f"{name}/{file}"]
+    assert sorted(
+        file for file in published if file.endswith("stopped.json")
+    ) == ["ctl-v1-s42/stopped.json", "dpo-v1-s2026/stopped.json"]
+    assert [
+        line.split()[1].split("/")[0]
+        for line in published["adapters.sha256"].decode("utf-8").splitlines()
+    ] == [run.name for run in runs.RUNS for _ in range(2)]
+    assert set(json.loads(published["unchanged.json"])["runs"]) == {
+        run.name for run in runs.RUNS
+    }
+    assert tree.check() == 0
+    assert capsys.readouterr().out == said
+
+
+def test_another_stop_record_beside_a_manifest_keeps_all_six_unpublished(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A run's own stop writes no manifest, so the two are no run's record."""
+    tree = _tree(tmp_path)
+    _died("dpo-v1-s2026", reason="1 saved weights are not finite")(tree.source)
+
+    assert tree.publish() == 1
+
+    said = capsys.readouterr()
+    assert said.out == (
+        "dpo-v1-s2026: stopped.json is beside a manifest, where only the"
+        " record of a process that died of a fault of its own at the run's 4"
+        " pairs per device may be\n"
+    )
+    assert said.err == "nothing is published\n"
+    assert not tree.records.exists()
+
+
 @pytest.mark.parametrize(
     ("left", "refusal"),
     [
@@ -621,11 +713,6 @@ def test_failed_runs_are_published_as_failures_and_the_reading_is_not_run(
             "not_settled: dpo-v1-s2026 has no manifest and no stop record",
             id="never-started",
         ),
-        pytest.param(
-            _file("dpo-v1-s2026/stopped.json", b'{"kind": "failure"}\n'),
-            "two_records: dpo-v1-s2026 holds a manifest and a stop record",
-            id="finished-and-stopped",
-        ),
     ],
 )
 def test_a_run_that_is_no_result_keeps_all_six_unpublished(
@@ -634,12 +721,7 @@ def test_a_run_that_is_no_result_keeps_all_six_unpublished(
     left: Edit,
     refusal: str,
 ) -> None:
-    """A defect, a run cut off or not started, or one with two ends.
-
-    The last is what a process leaves that crashes after its run's manifest
-    is written: a finished run to the trainer, a failure by the note's
-    words, and so neither here until the note rules.
-    """
+    """A defect, or a run that was cut off or has not started."""
     tree = _tree(tmp_path)
     left(tree.source)
 
@@ -1072,6 +1154,28 @@ _NOT_REGISTERED = [
         "dpo-v1-s17: no record is published",
         id="run-missing",
     ),
+    pytest.param(
+        _died(_D17, 2),
+        "dpo-v1-s17: stopped.json is beside a manifest, where only the"
+        " record of a process that died of a fault of its own at the run's 4"
+        " pairs per device may be",
+        id="died-at-another-batch",
+    ),
+    pytest.param(
+        _died(_D17, signal="SIGKILL"),
+        "dpo-v1-s17: stopped.json is beside a manifest",
+        id="killed-from-outside",
+    ),
+    pytest.param(
+        _died(_D17, reason="1 saved weights are not finite"),
+        "dpo-v1-s17: stopped.json is beside a manifest",
+        id="failure-beside-a-manifest",
+    ),
+    pytest.param(
+        _died(_D17, kind="pipeline defect", exit_status=3),
+        "dpo-v1-s17: stopped.json is beside a manifest",
+        id="defect-beside-a-manifest",
+    ),
 ]
 
 
@@ -1196,14 +1300,28 @@ def _settings(script: str) -> dict[str, object]:
 
 
 def test_the_script_reads_the_names_the_trainers_and_the_app_write() -> None:
-    """The files, batches and reward tolerance, and each run's directory."""
+    """The files, batches and reward tolerance, and each run's directory.
+
+    Also the stop record of an attempt that died: the signals that count as
+    a fault of its own, and the reason as the trainers word it.
+    """
     shared = _TRAINERS / "preference_run.py"
     app = _ROOT / "modal" / "train_preference.py"
+    nodes = list(ast.walk(ast.parse(shared.read_text("utf-8"))))
     written = {
         node.value
-        for node in ast.walk(ast.parse(shared.read_text("utf-8")))
+        for node in nodes
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     }
+    worded = {
+        "".join(
+            str(part.value) if isinstance(part, ast.Constant) else "{}"
+            for part in node.values
+        )
+        for node in nodes
+        if isinstance(node, ast.JoinedStr)
+    }
+    crashes = _assigned(shared, "CRASHES")
 
     for name in (
         "MANIFEST",
@@ -1220,11 +1338,16 @@ def test_the_script_reads_the_names_the_trainers_and_the_app_write() -> None:
         assert getattr(runs, name) == ast.literal_eval(_assigned(shared, name))
     for name in ("NAMES", "SCRIPTS", "SEEDS"):
         assert getattr(runs, name) == ast.literal_eval(_assigned(app, name))
-    assert {
-        "preference-run/1.0",
-        "preference-stop/1.0",
-        runs.FAILURE,
-    } <= written
+    assert {"preference-run/1.0", runs.STOP, runs.FAILURE} <= written
+    assert runs.STOP == "preference-stop/1.0"
+    assert isinstance(crashes, ast.Tuple)
+    assert list(runs.CRASHES) == [
+        signal.attr
+        for signal in crashes.elts
+        if isinstance(signal, ast.Attribute)
+    ]
+    assert len(runs.CRASHES) == len(crashes.elts)
+    assert runs.CRASH.format(batch="{}", signal="{}") in worded
     assert [run.name for run in runs.RUNS] == [
         *("dpo-v1-s17", "ctl-v1-s17"),
         *("dpo-v1-s42", "ctl-v1-s42"),

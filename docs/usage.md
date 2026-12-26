@@ -780,13 +780,20 @@ published by its `stopped.json` and the log so far, and both lines then say
 that the primary reading is reported not run. A pipeline defect, a run cut
 off and a run not made are not published, and neither are the other five
 until that run is settled: the script publishes six runs or none, so after a
-failure the others still have to end before any record is committed. Two
-things it leaves to the note. A correction that changes a script under
-`training/` after some runs have finished leaves two copies of it among the
-six, and the check reports that: the correction's entry says what becomes of
-the finished runs. And a run directory that holds both `run_manifest.json` and
-`stopped.json`, which a process leaves that crashes once its manifest is
-written, is refused: an entry has to rule whether that run finished or failed.
+failure the others still have to end before any record is committed.
+
+A run is finished once its `run_manifest.json` is written
+([entry of 2026-12-27](decisions/preference-stage.md#results-and-corrections)).
+If its process then dies of a fault of its own, the `modal run` line ends
+with an error and the directory holds `stopped.json` beside the manifest.
+That run is finished: leave its directory as it is. The first line publishes
+the two files, and each line names the run and the signal. Any other
+`stopped.json` beside a manifest is reported, and nothing is published.
+
+One thing the script leaves to the note. A correction that changes a script
+under `training/` after some runs have finished leaves two copies of it among
+the six, and the check reports that: the correction's entry says what becomes
+of the finished runs.
 
 ## Judge study
 

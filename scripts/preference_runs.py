@@ -11,13 +11,15 @@ config, and ``unchanged.json``, how many entries of an adapter still hold the
 value its SFT start holds, the A and the B matrices apart. The adapters
 themselves stay in ``artifacts/``; ``--starts`` names the SFT ones there.
 
-A run that stopped as a failure is published as one, by its ``stopped.json``
-and the log so far, and the stage's primary reading is then reported not run.
-A pipeline defect is not a result. The six are published together, and not
-while one of them is a defect, was cut off, has not run, or left both a
-manifest and a stop record, which the note has to rule on. Nothing is written
-unless the records pass the check below, and a published record is not
-written again.
+A run is finished once its manifest is written (the note's entry of
+2026-12-27). A process that then dies of a fault of its own leaves a stop
+record beside the manifest: the run is published as a finished one, with
+both. A run that stopped as a failure is published as one, by its
+``stopped.json`` and the log so far, and the stage's primary reading is then
+reported not run. A pipeline defect is not a result. The six are published
+together, and not while one of them is a defect, was cut off or has not run.
+Nothing is written unless the records pass the check below, and a published
+record is not written again.
 
 ``--check`` holds the committed records to the note without the adapters.
 Each is its arm's and seed's, a run and no rehearsal or smoke. It trained on
@@ -26,8 +28,10 @@ adapter's base model and GPU, for the registered steps. The six ran on one
 image, one set of libraries and one copy of each script. Both arms have the
 Training table's recipe, so they differ in the loss and the learning rate
 alone. DPO's first logged rewards are 0, and no logged loss or gradient norm
-is a NaN or an infinity. The two files beside the folders name the adapters
-the manifests record. Where this file and the note differ, the note holds.
+is a NaN or an infinity. A stop record beside a manifest is the one a process
+leaves that died once the run had ended, and no other. The two files beside
+the folders name the adapters the manifests record. Where this file and the
+note differ, the note holds.
 
 Exit 0 on success, 1 when a record is not what the note registers, 2 when
 the source or the records cannot be read, may not be published or cannot be
@@ -123,7 +127,13 @@ REWARDS = ("rewards/chosen", "rewards/rejected")
 REWARD_TOLERANCE = 0.001
 # What a log may hold no NaN and no infinity in.
 FINITE = ("loss", "grad_norm", "train_loss")
+# A stop record, and the kind of stop that is published.
+STOP = "preference-stop/1.0"
 FAILURE = "failure"
+# The signals a process dies of by a fault of its own, and the reason the
+# process that started it then writes into the stop record.
+CRASHES = ("SIGABRT", "SIGBUS", "SIGFPE", "SIGILL", "SIGSEGV")
+CRASH = "the attempt at {batch} pairs per device died of {signal}"
 # The matrices a LoRA adapter holds, as its tensors' names have them.
 PARTS = ("lora_A", "lora_B")
 # The floating-point types an adapter is saved in, each with the unsigned
@@ -140,6 +150,22 @@ Row = dict[str, Any]
 
 class RunsError(DFilterForgeError):
     """A source or record that cannot be read, published or written."""
+
+
+class Checked(NamedTuple):
+    """What a check of the records found.
+
+    Attributes:
+        findings: What is not as registered, a line each.
+        failed: The runs published as failures, after which the primary
+            reading is reported not run.
+        died: A line for each finished run whose process died once the run
+            had ended.
+    """
+
+    findings: list[str]
+    failed: list[str]
+    died: list[str]
 
 
 class Run(NamedTuple):
@@ -345,28 +371,16 @@ def unchanged(start: Path, adapter: Path) -> Row:
 def _finished(folder: Path, name: str) -> bool:
     """Whether a run on the volume's copy finished; False for a failure.
 
-    A directory with both records is what a process leaves that crashes
-    once its run's manifest is written, which the note does not settle.
+    A manifest makes a finished run, also with a stop record beside it,
+    which the check holds to the one such record a finished run may have.
 
     Raises:
-        RunsError: If it has no record, two of them, or stopped as anything
-            but a failure.
+        RunsError: If it has no record, or stopped as anything but a
+            failure.
     """
-    finished, stopped = (
-        (folder / record).is_file() for record in (MANIFEST, STOPPED)
-    )
-    if finished and stopped:
-        raise RunsError(
-            "two_records",
-            f"{name} holds a manifest and a stop record, which a process"
-            " leaves that crashes once its manifest is written. The note"
-            " calls a process's own crash a failure and the trainer calls a"
-            " manifest a finished run: the note has to rule which this run"
-            " is before the six are published",
-        )
-    if finished:
+    if (folder / MANIFEST).is_file():
         return True
-    if not stopped:
+    if not (folder / STOPPED).is_file():
         raise RunsError(
             "not_settled",
             f"{name} has no manifest and no stop record: the run was cut"
@@ -446,7 +460,8 @@ def collect(source: Path, starts: Path) -> dict[str, bytes]:
     for run in RUNS:
         folder = source / run.name
         # A failure may have stopped before its first log; a finished run
-        # has one, and its copy is refused here if it is missing.
+        # has one, and its copy is refused here if it is missing. A finished
+        # run has a stop record only if its process died afterwards.
         kept = [STOPPED]
         if _finished(folder, run.name):
             kept = [MANIFEST, LOG]
@@ -456,7 +471,7 @@ def collect(source: Path, starts: Path) -> dict[str, bytes]:
             )
         kept += [
             file
-            for file in (LOG, OUT_OF_MEMORY)
+            for file in (STOPPED, LOG, OUT_OF_MEMORY)
             if file not in kept and (folder / file).is_file()
         ]
         files |= {f"{run.name}/{file}": _read(folder / file) for file in kept}
@@ -616,19 +631,53 @@ def _run(run: Run, folder: Path, manifest: Row, results: Path) -> list[str]:
             *_recipe(run, manifest),
             *_logged(run, manifest, _lines(folder / LOG)),
             *_memory(manifest, folder),
-            *_strays(folder, (MANIFEST, LOG, OUT_OF_MEMORY)),
+            *_strays(folder, (MANIFEST, LOG, OUT_OF_MEMORY, STOPPED)),
         )
     ]
+
+
+def _after(
+    run: Run, folder: Path, manifest: Row
+) -> tuple[list[str], list[str]]:
+    """A finished run's stop record, which it has if its process then died.
+
+    The process that starts an attempt writes one when the attempt dies of
+    a fault of its own, also once the attempt has written the manifest. The
+    run is finished all the same (the note's entry of 2026-12-27), and no
+    other stop record has a place beside a manifest.
+
+    Returns:
+        What is not as registered, and what the record says of the run.
+    """
+    if not (folder / STOPPED).is_file():
+        return [], []
+    stopped = _show(_record(folder / STOPPED))
+    batch = _at(manifest, "recipe", "batch_size")
+    for signal in CRASHES:
+        left = {
+            "schema_version": STOP,
+            "kind": FAILURE,
+            "reason": CRASH.format(batch=batch, signal=signal),
+            "exit_status": 1,
+        }
+        if stopped == _show(left):
+            return [], [
+                f"{run.name} finished, and its process then died of"
+                f" {signal}: the stop record is published beside the"
+                " manifest"
+            ]
+    return [
+        f"{run.name}: {STOPPED} is beside a manifest, where only the record"
+        " of a process that died of a fault of its own at the run's"
+        f" {_show(batch)} pairs per device may be"
+    ], []
 
 
 def _stop(run: Run, folder: Path) -> list[str]:
     """A stopped run's record: only a failure is published."""
     stopped = _record(folder / STOPPED)
     findings = _strays(folder, (STOPPED, LOG, OUT_OF_MEMORY))
-    if (stopped.get("schema_version"), stopped.get("kind")) != (
-        "preference-stop/1.0",
-        FAILURE,
-    ):
+    if (stopped.get("schema_version"), stopped.get("kind")) != (STOP, FAILURE):
         findings.append(
             f"it stopped as {_show(stopped.get('kind'))}; only a failure is"
             " published, and a pipeline defect is no result"
@@ -730,7 +779,7 @@ def _adapters(records: Path, manifests: Mapping[str, Row]) -> list[str]:
     return findings
 
 
-def check(records: Path, results: Path) -> tuple[list[str], list[str]]:
+def check(records: Path, results: Path) -> Checked:
     """Holds the records to the note and to the committed files they name.
 
     Args:
@@ -739,8 +788,8 @@ def check(records: Path, results: Path) -> tuple[list[str], list[str]]:
             adapters' digests and manifests.
 
     Returns:
-        What is not as registered, a line each, and the runs published as
-        failures, after which the primary reading is reported not run.
+        What is not as registered, the runs published as failures, and the
+        finished runs whose process died once they had ended.
 
     Raises:
         RunsError: If no record is published or a file cannot be read.
@@ -752,18 +801,22 @@ def check(records: Path, results: Path) -> tuple[list[str], list[str]]:
     )
     manifests: dict[str, Row] = {}
     failed: list[str] = []
+    died: list[str] = []
     for run in RUNS:
         folder = records / run.name
         if (folder / MANIFEST).is_file():
             manifests[run.name] = _record(folder / MANIFEST)
             findings += _run(run, folder, manifests[run.name], results)
+            unsound, after = _after(run, folder, manifests[run.name])
+            findings += unsound
+            died += after
         elif (folder / STOPPED).is_file():
             failed.append(run.name)
             findings += _stop(run, folder)
         else:
             findings.append(f"{run.name}: no record is published")
     findings += _shared(manifests) + _arms(manifests)
-    return findings + _adapters(records, manifests), failed
+    return Checked(findings + _adapters(records, manifests), failed, died)
 
 
 def _write(folder: Path, files: Mapping[str, bytes]) -> None:
@@ -776,13 +829,11 @@ def _write(folder: Path, files: Mapping[str, bytes]) -> None:
         raise RunsError("unwritable", f"{folder.name}: {error}") from error
 
 
-def publish(
-    source: Path, starts: Path, results: Path
-) -> tuple[list[str], list[str]]:
+def publish(source: Path, starts: Path, results: Path) -> Checked:
     """Publishes the six runs' records, unless the check finds one unsound.
 
     Returns:
-        As :func:`check`. With a finding, nothing is written.
+        What the check found. With a finding, nothing is written.
 
     Raises:
         RunsError: As :func:`collect` and :func:`check`, if records are
@@ -799,24 +850,26 @@ def publish(
     files = collect(source, starts)
     with TemporaryDirectory(prefix="dfilterforge-runs-") as staging:
         _write(Path(staging), files)
-        findings, failed = check(Path(staging), results)
-    if not findings:
+        checked = check(Path(staging), results)
+    if not checked.findings:
         try:
             _write(records, files)
         except RunsError:
             # Half a record would pass for a published one at the next try.
             shutil.rmtree(records, ignore_errors=True)
             raise
-    return findings, failed
+    return checked
 
 
-def _summary(failed: Sequence[str]) -> str:
-    if not failed:
-        return f"{len(RUNS)} runs, all finished"
-    return (
-        f"{len(RUNS)} runs, {len(failed)} a failure ({', '.join(failed)}):"
-        " the primary reading is reported not run"
-    )
+def _summary(checked: Checked) -> str:
+    said = f"{len(RUNS)} runs, all finished"
+    if checked.failed:
+        said = (
+            f"{len(RUNS)} runs, {len(checked.failed)} a failure"
+            f" ({', '.join(checked.failed)}): the primary reading is reported"
+            " not run"
+        )
+    return "\n".join([said, *checked.died])
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -842,18 +895,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--source and --starts go together")
     try:
         if args.check:
-            findings, failed = check(args.results / TRAINING, args.results)
+            checked = check(args.results / TRAINING, args.results)
         else:
-            findings, failed = publish(args.source, args.starts, args.results)
+            checked = publish(args.source, args.starts, args.results)
     except DFilterForgeError as error:
         print(f"{error.code}: {error}", file=sys.stderr)
         return 2
-    if findings:
-        print("\n".join(findings))
+    if checked.findings:
+        print("\n".join(checked.findings))
         if not args.check:
             print("nothing is published", file=sys.stderr)
         return 1
-    print(_summary(failed))
+    print(_summary(checked))
     return 0
 
 
