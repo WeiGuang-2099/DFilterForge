@@ -757,6 +757,37 @@ modal app list
 Then read the session's GPU time and cost on Modal's usage page and give them
 to the maintainer, who commits the six runs' records.
 
+The maintainer publishes the records in the test image, where `--source` and
+`--starts` name the two copies of the volume under `artifacts/`:
+
+```powershell
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/artifacts:/workspace/artifacts:ro" test python scripts/preference_runs.py --source artifacts/preference --starts artifacts/sft
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs:ro" test python scripts/preference_runs.py --check
+```
+
+The first line copies each run's `run_manifest.json` and `log.jsonl` to
+`docs/results/preference/training/<run>/`, with `out_of_memory.jsonl` where a
+run halved its batch, and writes two files beside the six folders:
+`adapters.sha256`, the digests of each adapter's weights and config, and
+`unchanged.json`, how many entries of each adapter still hold the value its
+SFT start has. It counts those from the two adapters, which stay in
+`artifacts/`, and reads nothing under `rehearsal/`. It writes nothing unless
+the six pass the checks of the second line, which CI runs: each run's arm,
+seed, pairs, start and steps, one image, one set of libraries and one copy of
+each script across the six, the two arms' recipes, DPO's first rewards and
+every logged loss and gradient norm. A run that stopped as a failure is
+published by its `stopped.json` and the log so far, and both lines then say
+that the primary reading is reported not run. A pipeline defect, a run cut
+off and a run not made are not published, and neither are the other five
+until that run is settled: the script publishes six runs or none, so after a
+failure the others still have to end before any record is committed. Two
+things it leaves to the note. A correction that changes a script under
+`training/` after some runs have finished leaves two copies of it among the
+six, and the check reports that: the correction's entry says what becomes of
+the finished runs. And a run directory that holds both `run_manifest.json` and
+`stopped.json`, which a process leaves that crashes once its manifest is
+written, is refused: an entry has to rule whether that run finished or failed.
+
 ## Judge study
 
 The [judge note](decisions/judge-study.md) registers the study and its
