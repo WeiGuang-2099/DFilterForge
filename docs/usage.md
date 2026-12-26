@@ -516,12 +516,12 @@ this session: each SFT seed answers 2,369 training and pool prompts, once
 greedily and eight times at temperature 0.8. It needs no deploy, no key and no
 call config, since `modal/sample_pool.py` runs vLLM's offline engine in a
 function of its own, on the served rows' image, GPU and volumes. Run it at the
-root of a checkout of `dpo-sampling` at its pushed head, until that branch
-merges.
+root of a checkout of `main`.
 
-At about 1,500 tokens a second a seed takes about 45 minutes, and the three
-cost USD 1.50 to 2. No session has measured that pace, so seed 17 goes first,
-alone, and its log decides.
+The first sampling ran on 2026-12-25, seed 17 first and alone, since no
+session had measured the pace. A seed took 28 to 30 minutes, and the three
+cost USD 1.19. No seed has 100 pairs, so the fallback at the end of this
+section is next.
 
 First, free: the volume must hold the three `sft-v1-s<seed>` directories, no
 app may be running, and the month's total on
@@ -551,8 +551,8 @@ session, the last two by `modal app stop -y <app id>`:
   finished run there and does nothing. Before it goes, copy it out as below
   and rename the copy: the note has a failed check's answers published.
 - A greedy pass that would take more than 30 minutes: the seed would then take
-  about four and a half hours and cost USD 3.70, six times what is expected.
-  A stopped seed keeps nothing, so stop it early.
+  about four and a half hours and cost USD 3.70, nine times what it cost on
+  2026-12-25. A stopped seed keeps nothing, so stop it early.
 - No new line for an hour once the first has come: if the engine's process is
   killed, the function waits for it until its six-hour limit.
 
@@ -597,12 +597,35 @@ docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs:ro" 
 docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs:ro" test python scripts/preference_readings.py --check
 ```
 
-If every seed was sampled and `readings.json` says `"enough_pairs":false`, the
-registered fallback follows, once: every line above again, with `--fallback`
-on the `modal run` lines, `sampling-2` for `sampling-1`, and `--sampling 2` on
-the `preference_readings.py` lines. It answers the 749 paired prompts 16 times
-each, for about USD 1. A line of its log then stands for twice the answers, so
-wait two hours for one before you stop a seed.
+If every seed was sampled and `readings.json` says `"enough_pairs":false`, as
+the first sampling's does, the registered fallback follows, once. Each seed
+answers the 749 paired prompts 16 times at temperature 1.0, with no greedy
+pass. At the first sampling's pace a seed takes 17 to 20 minutes, and the three
+cost USD 0.70 to 0.80. Run the same free checks first. Then (paid):
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+foreach ($s in 17, 42, 2026) { modal run --detach modal/sample_pool.py --seed $s --fallback; "seed $s exit code: $LASTEXITCODE"; if ($LASTEXITCODE) { break } }
+```
+
+After `self-check passed` the log has two lines, for 512 and then all 749
+prompts, the first after about eight minutes. `self-check FAILED`, or no line
+for an hour, ends the session, as above. If the loop stops for another reason,
+wait until `modal app list` shows no app still running (it can list a stopped
+one for a while), then paste it again: it leaves a finished seed as it is and
+starts a stopped one over. A seed is complete when
+`modal volume ls dfilterforge-adapters sampling-2-s<seed>` lists
+`samples.jsonl` and `run_manifest.json`. Once all three are, copy them out
+(free):
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/sampling | Out-Null
+foreach ($s in 17, 42, 2026) { modal volume get dfilterforge-adapters "sampling-2-s$s" artifacts/sampling }
+modal app list
+```
+
+The maintainer's lines are the ones above with `sampling-2` for `sampling-1`
+and `--sampling 2` on both `preference_readings.py` lines.
 
 ## Judge study
 

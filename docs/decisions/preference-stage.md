@@ -19,7 +19,9 @@ secondary reading; see [Reworded
 requests](#reworded-requests-amendment-of-2026-12-23). Both of its pilots
 failed on 2026-12-25, so there is no second pool and no secondary reading,
 and the stage runs as registered on 2026-12-10, with the two changes that
-[Results and corrections](#results-and-corrections) dates to that day.)
+[Results and corrections](#results-and-corrections) dates to that day. The
+first sampling followed the same day and left every seed under 100 pairs, so
+the registered fallback is next.)
 
 ## When this was written
 
@@ -1124,3 +1126,65 @@ and its partial output is never read.
   - CI labels 400 samples of each seed again. A label takes 0.16 s in the
     test image on two CPUs, so that adds about three minutes a sampling. It
     also runs the audit probes again on every pair's chosen answer.
+- 2026-12-26, the first sampling: no seed has 100 pairs, so the fallback
+  runs, and the GRPO gate reads No-Go
+  ([readings](../results/preference/sampling-1/readings.json)). But for the
+  test rung, every answer below comes from the offline path, beside the
+  server, and is labelled as Labels and the verifier registers.
+  - Session, 2026-12-25: seed 17 alone, then seeds 42 and 2026 one after the
+    other, each in an app of its own. Each passed its self-check: 37, 38 and
+    38 of its 40 answers equal the served ones, the same number parse on both
+    sides (37, 35 and 36), and every dev prompt has the served length. A seed
+    took 28 to 30 minutes, and Modal billed USD 1.19 for the three
+    ([Measured](self-served-runs.md#measured)).
+  - Labels and pairs, 2026-12-26. The pass rates and the last three rows are
+    the paired pool's, 749 rows:
+
+    | | Seed 17 | Seed 42 | Seed 2026 |
+    | --- | ---: | ---: | ---: |
+    | Pairs, where each seed needs 100 | 64 | 44 | 63 |
+    | on ready rows / on needs_clarification rows | 51 / 13 | 27 / 17 | 40 / 23 |
+    | Rejected answer: silent-wrong | 28 | 14 | 21 |
+    | invalid | 21 | 11 | 13 |
+    | malformed | 3 | 6 | 19 |
+    | abstained, a wrong slot included | 9 | 5 | 6 |
+    | false-ready | 3 | 8 | 4 |
+    | pass@1 / pass@8 | 0.974 / 0.997 | 0.980 / 0.996 | 0.970 / 0.996 |
+    | Rows on which all 8 answers pass | 683 | 700 | 682 |
+    | Rows with 1 to 7 passing | 64 | 46 | 64 |
+    | their share, the gate's reading [95% Wilson] | 0.085 [0.067, 0.108] | 0.061 [0.046, 0.081] | 0.085 [0.067, 0.108] |
+
+    The pairs are few because the seeds rarely fail on this pool, as
+    [Why, and what was known](#why-and-what-was-known) expected. Three mixed
+    rows, 2 of seed 42 and 1 of seed 2026, give no pair: their one failing
+    answer was cut at the token cap, and a cut answer is never rejected.
+  - GRPO gate, read on 2026-12-26: No-Go. Every seed's upper bound is below
+    0.30. In 2, 8 and 17 of the mixed groups every failing answer is
+    malformed, which is format-only variance. Beside it, and deciding
+    nothing, the share is 0.082, 0.049 and 0.065 on v1's rows and 0.047,
+    0.078 and 0.084 on the held-out slice.
+  - Memorisation ladder, greedy strong exact on ready rows: 1,074, 1,081 and
+    1,086 of v1's 1,088, which the seeds trained on; 628, 630 and 634 of the
+    paired pool's 636 and 255, 257 and 258 of the held-out slice's 261, which
+    they never saw. The test rung is the served test C4 passes of 2026-10-07,
+    scored on the test probes: 27, 30 and 38 of 80. Its cut by predicate
+    count is post hoc.
+  - The two counts: of each seed's 15,880 ready samples v2 rejects 372, 207
+    and 208. Verifier v1 accepts 12, 7 and 12 of those and cannot judge 5, 0
+    and 2 more. The audit probes reject none of the 51, 27 and 40 chosen
+    answers of the ready pairs. They share the train probes' recipes and
+    witnesses, so that is no evidence that those answers are right on other
+    packets.
+  - Pairs that follow the rule and are still wrong: an AI agent read all 171
+    and found three. On `pool-0849`, seeds 17 and 2026 both chose an answer
+    that takes TEST-NET-1 for 192.0.0.0/24 and, where the request says
+    endpoint, tests only the destination. A packet with both ends in
+    192.0.2.0/24 would show it, and none of the 337 in the six probes has
+    that. On `pool-0688`, seed 42's rejected answer, a false-ready one, is
+    right: whichever direction its request means, the same packets match. No
+    label, pair or rule changes for this.
+  - What follows: the fallback, once, as Sampling registers it and with the
+    changes of 2026-12-25. Its pairs replace these for every seed, and no
+    adapter trains on these. If a seed then still has fewer than 100, no
+    preference adapter is trained and the stage ends at SFT. Nothing else
+    changes because of these numbers.
