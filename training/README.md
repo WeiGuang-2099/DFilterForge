@@ -8,6 +8,13 @@ manifest. The same script runs unchanged on any CUDA machine.
 samples from a trained adapter
 ([commands](../docs/usage.md#preference-stage-sampling)).
 
+`train_dpo.py` and `train_control.py` train that stage's two arms, each from
+one seed's SFT adapter: DPO on the seed's pairs, a right and a wrong answer to
+one prompt, and continued SFT on the right answers alone
+([commands](../docs/usage.md#preference-stage-training)). `pair_rows.py` reads
+the pairs, and `preference_run.py` holds what the arms share: the checks, the
+out-of-memory rule and the run's record.
+
 ## What a run does
 
 - Reads `data/train/v1/sft.jsonl.gz`: 1,299 rows (1,088 ready, 211
@@ -47,6 +54,24 @@ It proves the path, not learning: the tiny model's 8-wide hidden state
 keeps its output near uniform, so the loss stays near ln(151,936) = 11.93.
 The parity test checks every row: the trained token sequence is the served
 prompt, then the completion, then the stop token.
+
+Each preference trainer has the same kind of smoke, on 5 of seed 17's pairs
+for 9 steps, from an adapter made for the tiny model:
+
+```text
+docker compose --profile train run --rm train python training/train_dpo.py --cpu-smoke --seed 17 --output-dir /workspace/artifacts/dpo-smoke
+docker compose --profile train run --rm train python training/train_control.py --cpu-smoke --seed 17 --output-dir /workspace/artifacts/ctl-smoke
+```
+
+The tests run both as well, and hold the trainers to what the
+[note](../docs/decisions/preference-stage.md#training) registers. Every
+pair's prompt has the tokens its answers were sampled for, and each trainer
+feeds every pair whole, with dropout off. The two arms' training arguments
+differ in the learning rate alone, and both see the pairs in one order at
+every batch. A prompt the sampler did not read, a length limit, a reference
+that is not the start and a value that is not finite each stop a run as
+registered, a crash is a failure, and running out of memory halves the
+batch.
 
 ## On a CUDA host
 

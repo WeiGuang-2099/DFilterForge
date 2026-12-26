@@ -1257,3 +1257,69 @@ and its partial output is never read.
     recipe and the checks under Training, once their code is committed (Order,
     step 5). Nothing trains on the first sampling's pairs. No setting changes
     because of these numbers.
+- 2026-12-26, the code of Order's step 5, before any training run. It
+  changes no setting under Training. It settles what that section leaves
+  open:
+  - What is a run. A command that refuses to start is none, and writes
+    nothing: without CUDA, with a start adapter whose two files do not have
+    their published digests ([list](../results/sft-v1/adapters.sha256)),
+    with a prompt set that does not have its manifest's digest, or with a
+    pair of a prompt outside the paired pool. Once a run has started, a
+    stop is one of the three under Failures and nothing else: the two
+    checks are pipeline defects, every other error is a failure, and a run
+    cut off from outside leaves no record and starts again from scratch. A
+    process that dies of a fault of its own (SIGSEGV, SIGABRT, SIGBUS,
+    SIGFPE or SIGILL) is an error, so a failure. A kill from outside and
+    the kernel's kill of a process that used up its host's memory look the
+    same, and both count as cut off. A stopped run's directory holds the
+    reason and the log so far, and no run starts there until someone
+    removes it.
+  - The length check also holds each pair's prompt to the digest the
+    sampler recorded, in the run as in the parity test: a prompt that
+    renders to other tokens stops the run as a pipeline defect.
+  - The reference check needs the two rewards in the first log. A first
+    log without them stops the run as a pipeline defect, so the check
+    cannot pass by finding nothing.
+  - A loss that is not finite: transformers leaves one out of the mean it
+    logs unless `logging_nan_inf_filter` is off, so the registered stop
+    would not see it. Both arms turn the filter off. No update changes.
+  - Out of memory is PyTorch's `OutOfMemoryError`, or a `RuntimeError` in
+    which cuBLAS, cuDNN or the driver reports a failed allocation. Each
+    batch is tried in a process of its own, so that an attempt starts on
+    an empty GPU, and every attempt's error is kept in the run manifest.
+  - Halving: at 4, 2 and 1 pairs per device an optimizer step holds the
+    same pairs, in both arms; a test holds the order. DPO averages the
+    micro-batches' mean losses within a step. Where an epoch's last
+    micro-batch is short, its pairs therefore weigh more than the others
+    in that one step, and by how much depends on the batch. That is so for
+    seed 17's 173 pairs at 4 and at 2 pairs per device, and for seed 42's
+    138 at 4. The control's loss is the mean over all of a step's chosen
+    tokens, the same at every batch.
+  - Dropout: both arms zero the dropout modules and leave the adapter's
+    config as it is, so each saved `adapter_config.json` keeps SFT's
+    `lora_dropout` of 0.05. The field plays no part when the adapter is
+    served; the run manifest's recipe has the 0.0 that was trained with.
+  - Records: a run manifest also has the digests of the scripts that ran
+    and Modal's image id, by which the six runs can be held to one image.
+    The runs are written to `dpo-v1-s<seed>` and `ctl-v1-s<seed>` on the
+    adapters volume.
+  - What ran before any paid run: the parity test, both smokes and a test
+    of every stop, in the training image, as SFT's parity test does. CI
+    builds no training image; it checks the pairs' reader and the Modal
+    app. The smoke runs TRL's trainers on CPU, in 32-bit floats, on a
+    model that is not quantized, so it runs what Source names and not the
+    GPU's arithmetic. On CUDA TRL computes the tokens' log-probabilities
+    with a kernel compiled when the run starts. SFT's three runs ran its
+    forward half, for the entropy they logged; DPO's loss, with the
+    kernel's gradient, runs first in the first paid DPO run.
+  - A limit known before the runs. On a 4-bit model TRL keeps the trained
+    adapter in bf16, in both arms as in SFT's runs, so a step smaller than
+    half the distance between neighbouring bf16 values leaves a weight as
+    it is. That half distance is 6.1e-5 for a weight of 0.0156 to 0.0312
+    in absolute value, and an AdamW step is about the learning rate at
+    most: 5e-5 at DPO's peak, 2e-4 at the control's. In each seed's start
+    adapter 20 percent of the A matrices' entries are that large, 9.6
+    percent of the adapter, and no entry is larger. So DPO cannot move
+    them, and the control can move every entry. No setting changes for
+    this. The entries each run left unchanged are counted from its saved
+    adapter and reported with its records.
