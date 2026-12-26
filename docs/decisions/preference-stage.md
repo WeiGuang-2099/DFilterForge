@@ -1337,3 +1337,21 @@ and its partial output is never read.
     them, and the control can move every entry. No setting changes for
     this. The entries each run left unchanged are counted from its saved
     adapter and reported with its records.
+- 2026-12-27, when a run is finished, on the owner's ruling, before any of
+  the six runs. It changes no setting under Training. A run is finished
+  once its manifest is written: by then its adapter and its log are saved,
+  the saved weights are checked and the adapter's two files are digested.
+  What the run's process does after that is no part of the run. The entry
+  of 2026-12-26 calls a process that dies of a fault of its own a failure,
+  and that holds for one that dies before its manifest is written. One
+  that dies after it leaves a stop record beside the manifest, written by
+  the process that started it: the run is finished, and the stop record is
+  published with the manifest, so the crash stays on record. A process
+  killed from outside once its manifest is written leaves no stop record,
+  and that run was a finished one already. Why: the training code takes a
+  directory with a manifest for a finished run, whatever else it holds,
+  while the entry of 2026-12-26 would make the same directory a failure.
+  Once the adapter is on file, nothing the Failures rule guards against is
+  in play: no run is made again, re-tuned or judged by its curves.
+  `scripts/preference_runs.py` publishes such a run with both records, and
+  reports any other stop record that lies beside a manifest.
