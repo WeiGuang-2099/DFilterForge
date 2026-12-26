@@ -56,9 +56,21 @@ COPY training/train_sft.py ./training/
 RUN python -c "import sys; sys.path.insert(0, 'training'); \
 import train_sft; train_sft.load_tokenizer(); train_sft.load_model(smoke=True)"
 
+COPY training/pair_rows.py training/preference_run.py \
+    training/train_dpo.py training/train_control.py ./training/
 COPY training/tests ./training/tests
 COPY data/train/v1/sft.jsonl.gz data/train/v1/sft-manifest.json \
     ./data/train/v1/
+# What the preference trainers read: the prompts the sampler answered, each
+# seed's pairs and the published SFT adapters' digests.
+COPY data/train/sampling ./data/train/sampling
+COPY docs/results/sft-v1/adapters.sha256 ./docs/results/sft-v1/
+COPY docs/results/preference/sampling-2/s17/pairs.jsonl.gz \
+    ./docs/results/preference/sampling-2/s17/
+COPY docs/results/preference/sampling-2/s42/pairs.jsonl.gz \
+    ./docs/results/preference/sampling-2/s42/
+COPY docs/results/preference/sampling-2/s2026/pairs.jsonl.gz \
+    ./docs/results/preference/sampling-2/s2026/
 
 USER 10001:10001
 

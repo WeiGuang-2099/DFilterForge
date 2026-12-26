@@ -153,6 +153,15 @@ def _folder(run: Row) -> Path:
     return RESULTS / f"sampling-{run['sampling']}" / f"s{run['seed']}"
 
 
+def _name(folder: Path) -> str:
+    """A seed's folder as a report names it: its sampling, then the seed.
+
+    Every sampling has a folder for each seed, so the seed alone would not
+    say which one a line is about.
+    """
+    return f"{folder.parent.name}/{folder.name}"
+
+
 def published(folder: Path) -> Row:
     """Reads one seed's committed manifest.
 
@@ -161,10 +170,10 @@ def published(folder: Path) -> Row:
             in it are not the ones it records.
     """
     if not (folder / MANIFEST).is_file():
-        raise LabelsError("not_labelled", f"{folder.name} has no labels")
+        raise LabelsError("not_labelled", f"{_name(folder)} has no labels")
     manifest = json.loads((folder / MANIFEST).read_text("utf-8"))
     if folder != _folder(manifest["run"]):
-        raise LabelsError("misplaced", f"{folder.name} holds another run")
+        raise LabelsError("misplaced", f"{_name(folder)} holds another run")
     digest = manifest["run"]["files"][SELF_CHECK]
     _rows((folder / SELF_CHECK).read_bytes(), digest, SELF_CHECK)
     return manifest
@@ -363,7 +372,7 @@ def relabel(folders: Iterable[Path], runner: TsharkRunner) -> list[str]:
             rows = committed(folder, SAMPLES)
             drawn = draw.sample(rows, min(RELABELLED, len(rows)))
             stale += [
-                f"{folder.name} {row['id']} sample {row['number']}"
+                f"{_name(folder)} {row['id']} sample {row['number']}"
                 for row, again in zip(
                     drawn, _label(drawn, sampled, probes, runner), strict=True
                 )
@@ -371,7 +380,7 @@ def relabel(folders: Iterable[Path], runner: TsharkRunner) -> list[str]:
             ]
             audited = _audit(rows, sampled, probes.audit, runner)
             stale += [
-                f"{folder.name} {row['id']} sample {row['number']} audit"
+                f"{_name(folder)} {row['id']} sample {row['number']} audit"
                 for row in rows
                 if row["audit_rejects"]
                 != audited.get((row["id"], row["number"]))
@@ -393,7 +402,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not folders:
                 raise LabelsError("not_labelled", "no seed has labels")
             stale = relabel(filter(was_sampled, folders), runner)
-            print("\n".join(stale) or f"{len(folders)} seeds unchanged")
+            print("\n".join(stale) or f"{len(folders)} runs unchanged")
             return 1 if stale else 0
         files = label_run(args.source, runner)
     except DFilterForgeError as error:

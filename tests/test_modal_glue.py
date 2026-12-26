@@ -1,9 +1,9 @@
 """The Modal glue serves and trains the stack the self-served note names.
 
-modal/serve_vllm.py, modal/train_sft.py and modal/sample_pool.py import
-modal, which no test image installs, so each is loaded over a stub module:
-only their plain functions and constants run, and nothing is built,
-deployed or sent.
+modal/serve_vllm.py, modal/train_sft.py, modal/sample_pool.py and
+modal/train_preference.py import modal, which no test image installs, so
+each is loaded over a stub module: only their plain functions and constants
+run, and nothing is built, deployed or sent.
 """
 
 from __future__ import annotations
@@ -32,6 +32,16 @@ from dfilterforge.model_client import OpenAiCompatibleBackend
 _ROOT = Path(__file__).resolve().parents[1]
 _NOTE = _ROOT / "docs" / "decisions" / "self-served-runs.md"
 _TRAINER = _ROOT / "training" / "train_sft.py"
+# What a preference trainer may import beside the standard library and its
+# sibling scripts: the training lock's stack, and no evaluation code.
+_TRAINING_STACK = {
+    "datasets",
+    "peft",
+    "safetensors",
+    "torch",
+    "transformers",
+    "trl",
+}
 _RUN_ID = re.compile(r"`((?:dev|test)-qwen3-1\.7b[a-z0-9.-]*)`")
 
 
@@ -102,6 +112,26 @@ class _Sample(Protocol):
         ...
 
 
+class _Preference(Protocol):
+    """Typed view of modal/train_preference.py."""
+
+    GPU: str
+    SEEDS: tuple[int, ...]
+    CACHE_ROOT: str
+    REMOTE_ROOT: str
+    SCRIPTS: dict[str, str]
+    FILES: tuple[str, ...]
+    REHEARSAL: str
+
+    def output_dir(self, arm: str, seed: int, rehearsal: bool = False) -> str:
+        ...
+
+    def train_command(
+        self, arm: str, seed: int, rehearsal: bool = False
+    ) -> list[str]:
+        ...
+
+
 def _load(path: Path, name: str) -> ModuleType:
     spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
@@ -118,6 +148,10 @@ serve = cast(_Serve, _load(_ROOT / "modal" / "serve_vllm.py", "modal_serve"))
 trainer = cast(_Train, _load(_ROOT / "modal" / "train_sft.py", "modal_train"))
 sampler = cast(
     _Sample, _load(_ROOT / "modal" / "sample_pool.py", "modal_sample")
+)
+preference = cast(
+    _Preference,
+    _load(_ROOT / "modal" / "train_preference.py", "modal_preference"),
 )
 # A name of its own, so test_model_run's module and its patches stay apart.
 model_run = _load(_ROOT / "scripts" / "model_run.py", "modal_glue_model_run")
@@ -138,6 +172,17 @@ def _training_value(name: str) -> ast.expr:
         if any(isinstance(t, ast.Name) and t.id == name for t in targets):
             return value
     raise AssertionError(f"train_sft.py assigns no {name}")
+
+
+def _imports(script: Path) -> set[str]:
+    """The top-level packages and modules a script imports."""
+    found = set[str]()
+    for node in ast.walk(ast.parse(script.read_text("utf-8"))):
+        if isinstance(node, ast.Import):
+            found |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            found.add(node.module.split(".")[0])
+    return found
 
 
 def _recipe_lora_rank() -> object:
@@ -337,6 +382,108 @@ def test_sampling_runs_the_served_stack_on_the_trained_adapters() -> None:
                 *(["--fallback"] if fallback else []),
             ]
     assert len(outputs) == 6
+
+
+def test_the_preference_arms_train_on_one_image_from_the_sft_adapters() -> None:
+    """Both arms run on SFT's image and GPU, each from its seed's adapter.
+
+    The image is built by the steps modal/train_sft.py's is, so the training
+    lock alone sets its packages, and it holds both arms' files, so the six
+    runs share it. Beside the scripts it holds what they read: the sampling
+    prompts, each seed's pairs of the fallback sampling and the published
+    adapters' digests. The scripts import the training stack and each other,
+    never the evaluation package, which is not in the image. No two runs
+    write to one directory, and none to an SFT run's.
+    """
+    ours, theirs = (cast(Any, module).modal for module in (preference, trainer))
+    steps = theirs.Image.mock_calls[: -len(trainer.FILES)]
+    assert len(steps) == 3
+    assert ours.Image.mock_calls[: -len(preference.FILES)] == steps
+    assert sorted(ours.Volume.from_name.call_args_list) == sorted(
+        theirs.Volume.from_name.call_args_list
+    )
+    assert (preference.GPU, preference.SEEDS) == (serve.GPU, serve.SEEDS)
+    assert PurePosixPath(preference.CACHE_ROOT) == serve.CACHE_ROOT
+    scripts = {f"training/{script}" for script in preference.SCRIPTS.values()}
+    modules = {name for name in preference.FILES if name.endswith(".py")}
+    assert set(preference.SCRIPTS) == {"dpo", "control"}
+    assert scripts < modules and len(scripts) == 2
+    assert set(preference.FILES) - modules == {
+        "data/train/sampling/prompts.jsonl.gz",
+        "data/train/sampling/manifest.json",
+        "docs/results/sft-v1/adapters.sha256",
+        *(
+            f"docs/results/preference/sampling-2/s{seed}/pairs.jsonl.gz"
+            for seed in serve.SEEDS
+        ),
+    }
+    assert all(
+        (_ROOT / name).is_file()
+        for name in preference.FILES
+        if not name.startswith("docs/")
+    )
+    siblings = {Path(name).stem for name in modules}
+    for name in modules:
+        imported = _imports(_ROOT / name) - set(sys.stdlib_module_names)
+        assert imported <= _TRAINING_STACK | siblings, name
+    outputs = set[str]()
+    for arm, script in preference.SCRIPTS.items():
+        for seed in serve.SEEDS:
+            output = preference.output_dir(arm, seed)
+            outputs.add(output)
+            start = serve.ADAPTER_ROOT / serve.adapter_dir(seed) / "adapter"
+            assert preference.train_command(arm, seed)[1:] == [
+                f"{preference.REMOTE_ROOT}/training/{script}",
+                *("--seed", str(seed), "--adapter", str(start)),
+                *("--output-dir", output),
+            ]
+    assert len(outputs) == 6
+    assert {PurePosixPath(output).parent for output in outputs} == {
+        serve.ADAPTER_ROOT
+    }
+    assert not outputs & {trainer.output_dir(seed) for seed in serve.SEEDS}
+
+
+def test_a_rehearsal_is_the_run_command_under_a_directory_of_its_own() -> None:
+    """A rehearsal runs a run's command with one flag and another directory.
+
+    The directory is under the name the script asks a rehearsal's to have,
+    and is neither a run's nor inside one, so no rehearsal can touch a run.
+    """
+    shared = ast.parse(
+        (_ROOT / "training" / "preference_run.py").read_text("utf-8")
+    )
+    asked = [
+        node.value
+        for node in shared.body
+        if isinstance(node, ast.Assign)
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "REHEARSAL"
+    ]
+    assert [ast.literal_eval(value) for value in asked] == [
+        preference.REHEARSAL
+    ]
+    runs = {
+        preference.output_dir(arm, seed)
+        for arm in preference.SCRIPTS
+        for seed in serve.SEEDS
+    }
+    rehearsals = set[str]()
+    for arm in preference.SCRIPTS:
+        for seed in serve.SEEDS:
+            run = preference.train_command(arm, seed)
+            output = preference.output_dir(arm, seed, rehearsal=True)
+            rehearsals.add(output)
+            assert preference.train_command(arm, seed, rehearsal=True) == [
+                *run[:-1],
+                output,
+                "--rehearsal",
+            ]
+            path = PurePosixPath(output)
+            assert path.parent == serve.ADAPTER_ROOT / preference.REHEARSAL
+            assert path.name == PurePosixPath(run[-1]).name
+    parents = {str(PurePosixPath(output).parent) for output in rehearsals}
+    assert len(rehearsals) == 6 and not (rehearsals | parents) & runs
 
 
 def test_the_note_names_the_served_stack_and_usable_run_ids() -> None:

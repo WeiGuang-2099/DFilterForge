@@ -109,10 +109,11 @@ services:
     <<: *runtime-hardening
     profiles:
       - train
-    # The CPU smoke by default; the parity test is
+    # The SFT CPU smoke by default; the parity tests and the preference
+    # trainers' tests are
     # docker compose --profile train run --rm train python -m pytest -q
     # -p no:cacheprovider training/tests. The image holds the pinned
-    # tokenizer and smoke model, so neither needs the network.
+    # tokenizer and smoke model, so none needs the network.
     build:
       context: .
       dockerfile: training/Dockerfile
