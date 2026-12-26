@@ -1,0 +1,120 @@
+{
+  "schema_version": "preference-run/1.0",
+  "arm": "dpo",
+  "mode": "cpu-smoke",
+  "rehearsal": false,
+  "model": {
+    "id": "trl-internal-testing/tiny-Qwen3ForCausalLM",
+    "revision": "25bb9b8963688237e94750f6f3e48f1947d3c7a3"
+  },
+  "tokenizer": {
+    "id": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "start": null,
+  "pairs": {
+    "file": "docs/results/preference/sampling-2/s17/pairs.jsonl.gz",
+    "lines_sha256": "f2a797f36902b438f23ac6c06127ac916bad696a182a6f2eefaedf117885159b",
+    "prompts_sha256": "c6ea7a158356cc21cc58d5b7671d507e771c131a07da77c9efe9712cd9d4d9ca",
+    "rows": 5,
+    "prompt_tokens": 6094,
+    "chosen_tokens": 537,
+    "rejected_tokens": 457,
+    "max_tokens": 1368
+  },
+  "seed": 17,
+  "recipe": {
+    "quantization": null,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "epochs": 3,
+    "max_steps": -1,
+    "batch_size": 1,
+    "gradient_accumulation": 2,
+    "learning_rate": 0.005,
+    "lr_scheduler": "cosine",
+    "warmup": 0.03,
+    "max_grad_norm": 0.3,
+    "optim": "adamw_torch",
+    "logging_steps": 1,
+    "rows": 5,
+    "loss": "sigmoid",
+    "beta": 0.1,
+    "max_length": null
+  },
+  "out_of_memory": [],
+  "checkpoint": "final step; no selection on dev or test",
+  "steps": 9,
+  "epochs": 3.0,
+  "train_loss": 0.6924300458696153,
+  "loss_curve": [
+    [
+      1,
+      0.6931471824645996
+    ],
+    [
+      2,
+      0.6931471824645996
+    ],
+    [
+      3,
+      0.6932509541511536
+    ],
+    [
+      4,
+      0.6914762854576111
+    ],
+    [
+      5,
+      0.6959495544433594
+    ],
+    [
+      6,
+      0.6946436762809753
+    ],
+    [
+      7,
+      0.6932725310325623
+    ],
+    [
+      8,
+      0.6854398250579834
+    ],
+    [
+      9,
+      0.6915432214736938
+    ]
+  ],
+  "runtime_seconds": 50.1,
+  "device": "cpu",
+  "image": null,
+  "libraries": {
+    "torch": "2.14.1+cpu",
+    "transformers": "5.18.0",
+    "trl": "1.14.1",
+    "peft": "0.21.2",
+    "accelerate": "1.15.0",
+    "datasets": "5.0.1",
+    "bitsandbytes": null
+  },
+  "code": {
+    "train_dpo.py": "26569521f35bd1176ef1500d558d0c74099ea90256e563b5287ead35cb44efe7",
+    "pair_rows.py": "97ebd0ff5dc3791fb80871245e1c87323fe853f6414ec5c66e5f9bc5350d464e",
+    "preference_run.py": "02d8a72e2fd659d643c7c0f9facd9b861fbf0a7ebfc6f68e1a597ddbfe6583ed",
+    "train_sft.py": "cc118ef0e601fcce94381f765f77433be0396f105165bd1131778ac052c7e62c"
+  },
+  "adapter": {
+    "adapter_model.safetensors": "46c65da3b16bd02bcf89710779230aacaa7a9e41c6eaa322e44425387864972a",
+    "adapter_config.json": "1b702a4575d47d08adbf67f8c9c7b3549eaf8522efdff3ba6d492c526ac709bf"
+  }
+}
