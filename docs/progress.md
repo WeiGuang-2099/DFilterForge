@@ -2964,6 +2964,23 @@ sampling request
 pilots charged USD 0.21, which brought the project's total to USD 11.59. No
 published number changed. Hosted CI passed on the PR before the merge.
 
+## PR #56 merged: 2026-12-26
+
+PR #56 merged `sampling-results` into `main` as c2f70d4. It publishes the
+preference stage's two samplings: each seed's samples with their labels, its
+pairs and the sampler's manifest, and each sampling's readings
+([folder](results/preference/README.md)). The first sampling left seeds 17,
+42 and 2026 with 64, 44 and 63 pairs, where each needs 100, and its GRPO gate
+reads No-Go ([readings](results/preference/sampling-1/readings.json)). The
+registered fallback gave 173, 138 and 180
+([readings](results/preference/sampling-2/readings.json)), so both arms
+train on those pairs, as the
+[note](decisions/preference-stage.md#results-and-corrections) records. CI
+gained two steps: one labels a subsample of the committed samples again, the
+other rebuilds each sampling's pairs and readings from the labels. The two
+sessions cost USD 1.84, which brought the project's total to USD 13.43.
+Hosted CI passed on the PR before the merge.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
