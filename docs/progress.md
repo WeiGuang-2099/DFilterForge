@@ -1,24 +1,13 @@
 # Implementation Progress
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## Current slice
 
-Slice 9, `dpo-sampling`: what the preference stage's first sampling
-session needs, before any of its samples exists. The stage was registered
-in PR #52 (below): each SFT seed answers new training prompts eight times,
-pinned tshark labels the answers, and DPO and a continued-SFT control train
-on the same pairs, three seeds each. This branch builds its prompt pool
-([note](decisions/preference-stage.md#pool)), the sampler and its
-self-check, and the code that labels the samples and makes the pairs
-([commands](usage.md#preference-stage-sampling)). It also registered a
-second pool that would have reworded the first
-([amendment](decisions/preference-stage.md#reworded-requests-amendment-of-2026-12-23)),
-and both of its pilots failed on 2026-12-25: 32 and then 43 of 90
-rewordings were kept, where 45 are needed, and 3 of each are wrong (counts
-of [pilot 1](results/reword/pilot-1/summary.json) and
-[pilot 2](results/reword/pilot-2/summary.json)). So there is no second pool.
-The owner's sampling session, on the first pool alone, is next.
+Slice 9 goes on, `sampling-results`: the preference stage's first sampling,
+run on 2026-12-25, labelled with pinned tshark and read as the
+[note](decisions/preference-stage.md) registers it. The labels, the pairs
+they give and the tables go to `results/preference/`.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -2940,6 +2929,23 @@ answer uses, 0.132 against 0.039, +0.092 [0.051, 0.133]
 the reading and re-scores the eight runs. The session cost USD 1.74 of
 Modal time, which brings the project's total to USD 11.38. No earlier
 number changed. Hosted CI passed on the PR before the merge.
+
+## PR #55 merged: 2026-12-26
+
+PR #55 merged `dpo-sampling` into `main` as 0b31c7d. It holds what the
+preference stage's first sampling needed before any of its samples existed:
+the pool of 1,070 new training prompts ([note](decisions/preference-stage.md#pool)),
+the sampler with its self-check, and the code that labels the samples,
+makes the pairs and reads the tables. It also publishes the two rewording
+pilots, which both failed on 2026-12-25: 32 and then 43 of 90 rewordings
+were kept, where 45 are needed, and 3 of each are wrong
+([pilot 1](results/reword/pilot-1/summary.json),
+[pilot 2](results/reword/pilot-2/summary.json)). So no second pool was
+built. Two changes to the registered sampling were dated before any
+sampling request
+([corrections](decisions/preference-stage.md#results-and-corrections)). The
+pilots charged USD 0.21, which brought the project's total to USD 11.59. No
+published number changed. Hosted CI passed on the PR before the merge.
 
 ## Planned next
 
