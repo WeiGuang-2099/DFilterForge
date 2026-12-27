@@ -445,9 +445,10 @@ committed row. Where this restates the protocol, the protocol holds.
 | Control, seed 42 | `dev-qwen3-1.7b-ctl-s42-<date>` | `test-qwen3-1.7b-ctl-s42-<date>` | `qwen3-1.7b-ctl-s42` |
 | Control, seed 2026 | `dev-qwen3-1.7b-ctl-s2026-<date>` | `test-qwen3-1.7b-ctl-s2026-<date>` | `qwen3-1.7b-ctl-s2026` |
 
-`<date>` is the day the rows' prepares are made, as 2026-10-07 is for the
-rows above, and the commit that seeds them writes it here. An outage
-re-run adds `-r2` after the tag (`test-qwen3-1.7b-ctl-s42-r2-<date>`).
+`<date>` is 2026-12-27, the day the rows' prepares were made, as
+2026-10-07 is for the rows above; the commit that seeded them wrote it
+here. An outage re-run adds `-r2` after the tag
+(`test-qwen3-1.7b-ctl-s42-r2-<date>`).
 
 - Adapters: each seed's DPO and control adapters, each the one after its
   final step (protocol, Preference stage), trained from that seed's SFT
