@@ -27,22 +27,29 @@ only and as defined under Readings. The date is the one in the run ids, when
 the prompts were frozen; the test passes were sent on 2026-10-01. The list
 minus no list:
 
-| Of the pairs of answers | Test: 4 models, 40 cases | Dev: 10 models, 12 cases |
+| Over the pairs of answers | Test: 4 models, 40 cases | Dev: 10 models, 12 cases |
 | --- | --- | --- |
-| Needed names the list lacks | 392 to 269 of 494, -0.249 [-0.325, -0.164] | 224 to 135 of 306, -0.291 [-0.391, -0.196] |
-| Needed names the list holds | 456 to 499 of 563, +0.076 [0.014, 0.142] | 352 to 404 of 457, +0.114 [0.024, 0.171] |
+| Needed names the list lacks, used | 392 to 269 of 494, -0.249 [-0.325, -0.164] | 224 to 135 of 306, -0.291 [-0.391, -0.196] |
+| Needed names the list holds, used | 456 to 499 of 563, +0.076 [0.014, 0.142] | 352 to 404 of 457, +0.114 [0.024, 0.171] |
 | Strong exact | 406 to 381 of 617, -0.041 [-0.105, 0.023] | 250 to 241 of 459, -0.020 [-0.171, 0.108] |
 | Silent-wrong | 58 to 102, +0.071 [0.023, 0.122] | 52 to 94, +0.092 [0.013, 0.171] |
 | Invalid | 102 to 56, -0.075 [-0.126, -0.026] | 111 to 66, -0.098 [-0.197, 0.028] |
 | Abstained | 28 to 57, +0.047 [0.014, 0.081] | 26 to 46, +0.044 [-0.013, 0.094] |
 
 On the names the list lacks, 2 test cases went up and 23 down, and 0 dev
-cases up and 8 down, too few for a reading by the project's rule. The list
-helps where it holds a needed name and hurts where it lacks one.
+cases up and 8 down; the dev count is too small for a reading by the
+project's rule. The list helps where it holds a needed name and hurts where
+it lacks one.
 
 Three test cases weigh much here. They need `tcp.flags.reset`, which none of
 their lists holds. Without them the list minus no list reads -0.210 [-0.281,
 -0.133] on the names it lacks and -0.014 [-0.077, 0.045] on strong exact.
+
+Silent errors rose most where the reference answer tests a flag, that is,
+compares a field with true or false: on test, both answer forms together,
+from 30 to 66 of 248 pairs, against 28 to 36 of 369 elsewhere. On the 28
+requests whose list lacked nothing they rose only there, from 15 to 33 of 100
+pairs, against 9 to 7 of 117.
 
 This reading is post hoc: it was made after every score above was public,
 and the test passes themselves suggested it. The arms are therefore a
@@ -85,8 +92,8 @@ new answers are never mixed with those of the 2026-09-26 passes.
 
 `full` is an oracle. Its prompts hold names from the reference answers on
 purpose, so it is no candidate system, and none of its scores may stand
-beside one. It shows what a perfect retriever could gain under the closed
-sentence.
+beside one. It shows roughly what a perfect retriever could gain under the
+closed sentence.
 
 The gold-side script `scripts/full_list_data.py` writes the entries to
 `data/field-lists/full.json`, and the prepare reads that file, so the prompt
@@ -110,7 +117,10 @@ three were listed at the bake-off's quantizations and prices.
 
 One prompt set serves every model of its split. The first two test sets take
 the last two of the freeze record's 32 admissions; the `full` test set needs
-a 33rd.
+a 33rd. For it the limit in `src/dfilterforge/held_out.py` goes from 32 to
+33, in a commit of its own. The limit only says how many test prompt sets
+are expected: each still needs its own digest in the record, and no earlier
+admission changes.
 
 | Prompt set | Conditions | Prompts |
 | --- | --- | ---: |
@@ -134,14 +144,16 @@ The caps hold 1.985 USD against 1.73 USD expected from the 2026-09-26
 passes' charges. To stay under 2 USD, deepseek-v4-pro-0813 answers only
 `open` on dev.
 
-Rules:
+Rules, which for these runs take the place of those in
+[test runs](test-runs.md): an outage is defined more widely, and a raised cap
+is not committed first but stands in its run's manifest.
 
 1. Dev goes first and checks the pipeline alone; no dev score is read as an
    effect. A model answers the test sets only if each of its dev runs is
-   complete, at least half of its 80 answers arrived, none of them reasoned,
-   at most 12 cannot be parsed, and all were charged as the last paragraph
-   of this section expects. If only a charge is off, the model waits until
-   the owner has found the cause.
+   complete, at least half of its 80 answers arrived, none of them reasoned, at
+   most 12 are malformed as scoring counts it, and all were charged as the last
+   paragraph of this section expects. If only a charge is off, the model waits
+   until the owner has found the cause.
 2. On test a model answers `frozen`, `open` and `full`, one after another.
    Models may run side by side.
 3. A call sends the settings of its model's 2026-09-26 pass with
@@ -150,27 +162,32 @@ Rules:
    `--resume`, after a pause.
 4. A run that ends with fewer than half of its prompts answered is an
    outage. It is sent once more from scratch, its id with `-r2` before the
-   date, and only this second try counts. The results state how many answers
-   the first one had and what it was charged.
-5. HTTP 401, 402 or 403 stops the session. A budget stop pauses its run,
-   whose cap may be raised while the charges so far and the caps of the runs
-   still to come stay within 2.00 USD. No re-run starts beyond that either.
-6. A run that never completes, that is an outage again as `-r2`, that the
-   reasoning gate stops or that is not sent is not run.
-   `docs/results/list-arms/not-run.json` gives the reason, and its model
-   leaves the contrasts that need it.
+   date, and only this second try counts. The reading states how many answers
+   the first one had and what it was charged, from its `run_manifest.json`,
+   published as `docs/results/list-arms/first-try-<run id>.json`.
+5. HTTP 401, 402 or 403 stops the model that meets it until the account is
+   fixed. A budget stop pauses its run, whose cap may be raised while the
+   charges so far and the caps of the runs still to come stay within 2.00
+   USD. No re-run starts beyond that either.
+6. A test run that never completes, that is an outage again as `-r2`, that
+   the reasoning gate stops or that is not sent is not run.
+   `docs/results/list-arms/not-run.json` gives the reason under the run's
+   registered id, without `-r2`, and its model leaves the contrasts that
+   need it.
 7. No wording, list, prompt or rule changes after the first request. A null
    result is published as measured.
 
 The slug `deepinfra` now also matches a cheaper and a dearer service tier of
-each endpoint. Before the session the account's default service tier is set
-to the standard one, the only tier listed in September. The client records no
-tier, but a charge hints at it. In the 2026-09-26 passes both Qwen models'
-answers and the display filters of `deepseek-v4-pro-0813` were all charged
-the listed price, and the same is expected here. That model's typed IR
-answers were charged less in 296 of 303 cases and never more, as fits prompts
-served from its provider's cache. The reading counts every run's answers
-charged below, at and above the listed price.
+each endpoint; the [bake-off note](model-bakeoff.md)'s sentence that a base
+slug matches no service tier described September. Before the session the
+account's default service tier is set to the standard one, the only tier these
+endpoints were listed with in September. The client records no tier, but a
+charge hints at it. In the 2026-09-26 passes both Qwen models' answers and the
+display filters of `deepseek-v4-pro-0813` were all charged the listed price,
+and the same is expected here. That model's typed IR answers were charged less
+in 296 of 303 cases and never more, as fits prompts served from its provider's
+cache. The reading counts every run's answers charged below, at and above the
+listed price, for each condition.
 
 ## Readings
 
@@ -178,21 +195,28 @@ charged below, at and above the listed price.
 and over the 80 ready requests.
 
 - A needed name is a field name with a dot in the reference answer's
-  canonical IR. Protocol names, such as `tcp`, are not counted. The ranker's
-  own list for the request holds it or lacks it, in every arm.
-- An answer uses a name if its display filter mentions it or a `field` of
-  its typed IR is that name. An answer that parses as JSON is read even if
-  scoring calls it malformed; any other answer uses none.
-- A pair is one model, request and answer form answered in both arms. Every
-  run turns reasoning off, and a pair is left out if either answer reasoned
-  or is a provider failure. The reasoning gate looks at the first answer of
-  each call alone, so the document counts the answers that reasoned.
+  canonical IR, counted once per request. Protocol names, such as `tcp`, are
+  not counted. The ranker's own list for the request holds it or lacks it, in
+  every arm.
+- An answer uses a name if its display filter mentions it as a whole name
+  outside quoted text, or a `field` of its typed IR is that name. An answer
+  that parses as JSON is read even if scoring calls it malformed; any other
+  answer uses none.
+- A pair is one model, request and answer form answered in both arms. Every run
+  turns reasoning off, and a pair is left out if either answer reasoned or is a
+  provider failure. An answer reasoned if the provider reports reasoning tokens
+  for it or returns reasoning text. The reasoning gate looks at the first
+  answer of each call alone, so the document counts the answers that reasoned.
 - A reading is the first arm's share minus the second's, of needed names
   used or of pairs with one outcome. Counts are summed inside a case, and
   the 40 cases are resampled with the project's bootstrap: sorted case ids,
-  1,000 resamples, seed 17, percentile interval.
+  1,000 resamples, seed 17, percentile interval. Every reading resamples all
+  40, also one that leaves requests out; a case with nothing to count then
+  adds nothing.
 - It is above or below zero only if its interval excludes 0 and at least 10
-  cases have unequal sums in the two arms; otherwise it is inconclusive.
+  cases have unequal sums in the two arms; otherwise it is inconclusive. An
+  interval that ends at 0 does not exclude it. Where nothing was counted it
+  is not read.
 
 Primary: of the needed names the ranker's list lacks, the share used, `open`
 minus `closed`, pooled over the models and both forms. Expected above zero.
@@ -209,11 +233,15 @@ Secondary, pooled and for each model:
 - `full` minus `closed` on the needed names the ranker's list lacks,
   expected above zero, and `full` minus `none` on strong exact and
   silent-wrong. The outcomes are also given apart for the 52 requests whose
-  list changed and the 28 whose list did not.
+  list changed and the 28 whose list did not;
+- silent-wrong by answer form and by whether the reference answer tests a
+  flag, pooled, for every contrast, over all requests and apart for the 52
+  and the 28. The same earlier passes suggested this one (What was known).
 
 Sensitivity: every contrast is also read without the three cases that need
-`tcp.flags.reset`. A reading that is above or below zero only with them rests
-on them, and the results say so.
+`tcp.flags.reset`, and without the three whose requests leave out packets
+from port 443 (Limits). A reading that is above or below zero only with one
+of these groups rests on it, and the results say so.
 
 The secondary readings carry no correction for their number, so one of them
 alone is weak evidence. The document holds every measure of every contrast;
@@ -225,21 +253,22 @@ inconclusive.
 
 On the needed names the ranker's list lacks:
 
-- `open` minus `closed` above zero: the closed sentence, set against the
-  open one, causes at least part of the loss. `open` minus `none` shows what
-  is left of it: below zero, the list costs names under the open sentence
-  too; inconclusive, no loss is left to see, and the interval says how large
-  one could still be.
-- `open` minus `closed` inconclusive: no evidence that the sentence matters,
-  and the interval says how much it could still matter. Below zero: the open
-  sentence makes the loss worse.
-- In these two cases `closed` minus `none` decides what is left to explain.
-  Below zero again, the loss comes with the list under either sentence. Not
-  below zero, the earlier loss did not return, and these runs cannot say
-  what caused it.
-- `full` minus `closed` above zero: the models use names they are given, and
-  the readings of `full` below show what a complete list is worth. Not above
-  zero: they pass over such names, and `full` says little about that.
+- `closed` minus `none` says whether the loss came back. Below zero: it did.
+  Not below zero: it is not shown again, and these runs cannot say what
+  caused the earlier one.
+- `open` minus `closed`. Above zero: the closed sentence, set against the
+  open one, costs names; if the loss came back, it causes at least part of
+  it. Inconclusive: no evidence that the sentence matters, and the interval
+  says how much it could still matter. Below zero: the open sentence costs
+  names, set against the closed one.
+- `open` minus `none`. Below zero: the list costs names under the open
+  sentence too. Inconclusive: no such loss is shown, and the interval says
+  how large one could still be. Above zero: the open list even brings in
+  names that it lacks.
+- `full` minus `closed`. Above zero: the models use names that they are
+  given, and the readings of `full` below show what a complete list is
+  worth. Not above zero: no evidence that they do, and `full` then says
+  little about that.
 
 On strong exact:
 
@@ -248,12 +277,20 @@ On strong exact:
   right answers and more silent errors, and neither alone decides. Below
   zero: even an open list costs right answers.
 - `full` minus `none` above zero: better retrieval is worth the effort, with
-  the same condition on silent-wrong. Below zero: even a complete list costs
-  right answers, so no ranker can repair the closed prompt.
+  the same condition on silent-wrong. Below zero: even this complete list
+  costs right answers under the closed sentence, so finding the missing names
+  is not enough; a ranker that puts them higher is not tested (Limits).
 - Either of them inconclusive: no gain is shown, and the upper end of the
-  interval is the largest gain still possible. For `full` that also bounds
-  what a better ranker could bring under the closed sentence. The smaller it
-  is, the surer it is that the list is the wrong tool for these models.
+  interval is the largest gain that these runs leave open. For `full` that
+  also bounds what a better ranker could bring under the closed sentence, if
+  the rank of a name does not matter (Limits). The smaller it is, the less
+  such a list can be worth to these models.
+
+On silent-wrong by form and flag: above zero says that a list adds silent
+errors on such requests, not why. Inconclusive: no rise is shown, and the
+interval says how large one could still be. If `full` minus `none` is above
+zero where the reference answer tests a flag, also without the port 443
+cases, missing names do not explain it.
 
 ## Limits
 
@@ -271,9 +308,15 @@ On strong exact:
 - The added entries sit at ranks 14 to 16, where a retriever that found them
   would often rank them higher. If models heed the rank, `full` understates
   a perfect retriever.
+- `full` is complete only as far as the reference answers are. The requests
+  of `https-without-syn`, `https-syn-no-ack` and `https-syn-or-reset`
+  (`mei-1025` to `mei-1030`) also leave out packets that come from port 443.
+  Their reference answers do not test that, so no list holds `tcp.srcport`
+  for them, `full` included. In the 2026-09-26 passes five `closed` answers
+  of `qwen3-32b` left out `tcp.port` 443 instead and were silent-wrong.
 - A used name is not a right filter: operator and value can still be wrong.
-  Nor does a right filter need every name: in the 2026-09-26 passes 20 of
-  these models' 155 right `closed` answers to a request with a lacked name
+  Nor does a right filter need every name: in the 2026-09-26 passes 21 of
+  these models' 165 right `closed` answers to a request with a lacked name
   left out such a name.
 - An answer that abstains uses no name, so a drop in names is partly a rise
   in abstentions: in the 2026-09-26 passes these models used 101 lacked names
@@ -291,6 +334,9 @@ On strong exact:
   summary names the arm, and a test compares every committed `open` and
   `full` prompt with the frozen one.
 - `scripts/list_reading.py` was committed before the first request, with
-  tests on hand-built runs. It refuses a run that is incomplete or did not
-  send its model's settings, prices, host and call options and its arm's
-  committed prompt set. CI rebuilds its documents with `--check`.
+  tests on hand-built runs. It refuses a run that is incomplete, that was an
+  outage or that the reasoning gate stopped, a re-run whose first try was no
+  outage, and a run that did not send its model's settings, prices, host,
+  attempts and pacing and its arm's committed prompt set. No manifest records
+  `--gate-first`, so that option cannot be checked. CI rebuilds its documents
+  with `--check`.
