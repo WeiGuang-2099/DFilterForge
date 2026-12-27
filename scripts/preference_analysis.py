@@ -227,9 +227,9 @@ def build(results: Path) -> Document:
     files += [name for run in rows.values() for name in _files(run)]
     return {
         "schema_version": SCHEMA_VERSION,
+        "post_hoc": True,
         "split": "test",
         "condition": CONDITION,
-        "post_hoc": True,
         "ready_items": len(read["dpo", seeds[0]].outcomes()),
         "rows": [
             {"arm": arm, "seed": seed, "run": run, **_describe(read[arm, seed])}
@@ -249,10 +249,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Describe the preference rows."
     )
-    parser.add_argument("--results", type=Path, default=RESULTS)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
-    output = args.results / OUTPUT
     try:
         document = build(args.results)
     except FileNotFoundError as error:
@@ -260,13 +259,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _FAILURE
     # Bytes, so a Windows checkout writes and compares what CI does.
     data = (canonical_json(document) + "\n").encode("utf-8")
+    output = args.results / OUTPUT
     if not args.check:
         output.write_bytes(data)
-        return 0
-    if output.is_file() and output.read_bytes() == data:
-        return 0
-    print(f"{output} differs from its rebuild", file=sys.stderr)
-    return _MISMATCH
+    stale = not output.is_file() or output.read_bytes() != data
+    if stale:
+        print(f"{output} differs from its rebuild", file=sys.stderr)
+    return _MISMATCH if stale else 0
 
 
 if __name__ == "__main__":
