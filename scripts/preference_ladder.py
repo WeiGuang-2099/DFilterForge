@@ -105,6 +105,7 @@ STEPS = (("sft", "base"), ("dpo", "sft"), ("control", "sft"))
 _SENT_AS_BASE = tuple(
     "prices endpoint_host max_attempts min_interval_seconds".split()
 )
+_THINK = ("<think>", "</think>")
 _EXACT = OutcomeV1.STRONG_EXACT
 _MISMATCH = 1
 _FAILURE = 2
@@ -392,7 +393,7 @@ def _guardrails(found: Pass) -> dict[str, Any]:
         "parsed": answers - summary.outcomes[OutcomeV1.MALFORMED.value],
         "cut_at_token_cap": summary.finish_reasons.get("length", 0),
         "think_blocks": sum(
-            "<think>" in (reply.get("response_text") or "")
+            any(tag in (reply.get("response_text") or "") for tag in _THINK)
             for reply in found.replies
         ),
         "mean_completion_tokens": (
