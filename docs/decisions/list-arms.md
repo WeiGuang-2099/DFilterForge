@@ -23,7 +23,9 @@ request it governs.
 `scripts/list_reading.py` reads the counted hosted test passes and the ten
 hosted dev passes of 2026-09-26 into
 [`post-hoc.json`](../results/list-arms/post-hoc.json), over ready requests
-only and as defined under Readings. The list minus no list:
+only and as defined under Readings. The date is the one in the run ids, when
+the prompts were frozen; the test passes were sent on 2026-10-01. The list
+minus no list:
 
 | Of the pairs of answers | Test: 4 models, 40 cases | Dev: 10 models, 12 cases |
 | --- | --- | --- |
@@ -233,8 +235,8 @@ On the needed names the ranker's list lacks:
   sentence makes the loss worse.
 - In these two cases `closed` minus `none` decides what is left to explain.
   Below zero again, the loss comes with the list under either sentence. Not
-  below zero, the loss of September did not return, and these runs cannot
-  say what caused it.
+  below zero, the earlier loss did not return, and these runs cannot say
+  what caused it.
 - `full` minus `closed` above zero: the models use names they are given, and
   the readings of `full` below show what a complete list is worth. Not above
   zero: they pass over such names, and `full` says little about that.
