@@ -4,27 +4,21 @@ Last updated: 2026-12-27
 
 ## Current slice
 
-Slice 11, `dpo-ladder`: does DPO on verifier-labelled pairs do better on the
-frozen test than the same adapters trained on the right answers alone? The
-six adapters are trained (PR #59), each SFT seed's DPO run and its
-continued-SFT control ([records](results/preference/README.md)), and none has
-answered a dev or test prompt. The branch holds what the
-[note](decisions/preference-stage.md#order) asks for before they do:
+Slice 11, `dpo-ladder-results`: DPO on verifier-labelled pairs lost to its
+control, the same adapters trained on the right answers alone. On test C4
+strong exact it is 0.217 [0.125, 0.313] lower over three seeds
+([ladder](results/preference/ladder.json)). The owner's evaluation session of
+2026-12-27 sent all twelve runs. The branch holds:
 
-- `scripts/preference_ladder.py`, which computes the registered reading, DPO
-  minus control under the seed guard, and the numbers described beside it.
-  With the SFT rows in DPO's place and the base row in the control's, it
-  gives the committed SFT headline.
-- The six adapters' names on the server, with no flag, pin or image step
-  changed.
-- The new dev and test prompt sets, C4 alone, byte for byte the ones the
-  2026-10-07 rows answered, seeded for every registered run; the test set is
-  admitted as slot 30 of 32.
-- The [commands](usage.md#preference-stage-evaluation).
+- The runs, their scores and the registered reading, which CI now rebuilds.
+- The post hoc counts of where DPO's answers went. It asked for clarification
+  on 106 of 240 ready answers, the control on 5
+  ([counts](results/preference/analysis.json)).
+- The result in the
+  [note](decisions/preference-stage.md#results-and-corrections) and the README,
+  and the session's bill.
 
-Next: the owner's evaluation session, six dev passes, a gate that reads no
-score and six test passes, 912 requests, or 1,520 if the deploy builds a new
-image. Then the reading, whatever it says.
+Next: the result on the training page.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -3022,6 +3016,16 @@ USD 1.13, which brought the project's total to USD 14.56
 changed. The PR merged before its Python job had finished; its six other
 checks had passed.
 
+## PR #60 merged: 2026-12-27
+
+PR #60 merged `dpo-ladder` into `main` as f11c26c. It adds what the preference
+stage's evaluation needed before its first request: the script that computes
+the registered reading, which gives the SFT headline on the committed SFT
+rows; the six adapters' names on the server; the dev and test prompt sets, the
+test one admitted as slot 30 of 32; and the
+[commands](usage.md#preference-stage-evaluation). No published number changed.
+The PR merged before its hosted CI had finished.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -3057,8 +3061,9 @@ where an item says it is the maintainer's order.
    three seeds each, and the GRPO gate (PR #52), before any sampling.
    Done since: the gate, which reads No-Go; the first sampling, which
    left every seed under 100 pairs; the fallback, which gave every seed
-   enough; and the six training runs (PR #59). Next: the evaluation and
-   the readings PR #52 registers.
+   enough; the six training runs (PR #59); and the evaluation, in which DPO
+   lost to its control ([note](decisions/preference-stage.md#results-and-corrections)).
+   Next: that result on the training page.
 
 ## Blocked or unverified
 
@@ -3068,8 +3073,8 @@ where an item says it is the maintainer's order.
   partial measurements are not release evidence.
 - Dev has 12 ready cases, so every dev comparison is inconclusive. The test
   repair round is measured, but 9 of its 12 per-model comparisons are
-  inconclusive. DPO is unmeasured, and of GRPO only the gate is
-  measured (No-Go). The self-served model's
+  inconclusive. DPO is measured with one recipe, and of GRPO only the
+  gate is measured (No-Go). The self-served model's
   rerun was measured once, on seed 2026's test pass, and sets no noise
   bound ([pair
   report](decisions/evidence/aa-test-qwen3-1.7b-sft-s2026-2026-10-07.json)).

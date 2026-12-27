@@ -22,7 +22,8 @@ and the stage runs as registered on 2026-12-10, with the two changes that
 [Results and corrections](#results-and-corrections) dates to that day. The
 first sampling followed the same day and left every seed under 100 pairs. The
 registered fallback, on 2026-12-26, gave every seed enough, and the six
-training runs finished on 2026-12-27, so the evaluation is next.)
+training runs finished on 2026-12-27. Their adapters answered the test set
+that evening, and the reading is a loss: DPO did worse than its control.)
 
 ## When this was written
 
@@ -1403,3 +1404,87 @@ and its partial output is never read.
   - What follows: Order's step 6, unchanged. None of the six is a failure,
     so the Failures rule leaves the primary reading to be run. No run is
     made again, and no setting changes because of these numbers.
+- 2026-12-27, the evaluation: the primary reading is a loss. DPO did worse
+  than continued SFT on the same chosen answers
+  ([ladder](../results/preference/ladder.json)).
+  - Session: the twelve runs of the [self-served
+    note](self-served-runs.md#preference-stage-rows), on the image of
+    2026-10-08, with all 912 requests completed. The script that computes
+    the reading was committed before the first of them and has not changed.
+  - Reading, DPO minus control on test C4 strong exact, paired by case. The
+    interval excludes 0, 27 of the 40 cases are discordant and no seed
+    points the other way:
+
+    | | Difference [95% case bootstrap] | Cases DPO better / worse |
+    | --- | --- | ---: |
+    | Mean of three seeds | -0.217 [-0.313, -0.125] | 5 / 22 |
+    | Seed 17 | -0.225 [-0.350, -0.113] | 2 / 19 |
+    | Seed 42 | -0.250 [-0.375, -0.138] | 2 / 17 |
+    | Seed 2026 | -0.175 [-0.313, -0.063] | 5 / 14 |
+
+  - The preference ladder, described and never read:
+
+    | Strong exact | Mean of three seeds | Seed 17 | Seed 42 | Seed 2026 |
+    | --- | --- | ---: | ---: | ---: |
+    | Base, one row | 0.063 [0.025, 0.113] | | | |
+    | SFT | 0.396 [0.296, 0.492] | 0.338 | 0.375 | 0.475 |
+    | DPO | 0.246 [0.158, 0.333] | 0.213 | 0.213 | 0.313 |
+    | Control | 0.463 [0.350, 0.567] | 0.438 | 0.463 | 0.488 |
+
+    Its steps: SFT minus base is the SFT headline's +0.333 [0.233, 0.433];
+    DPO minus SFT is -0.150 [-0.246, -0.063], 6 cases better and 20 worse;
+    control minus SFT is +0.067 [0.004, 0.129], 13 better and 7 worse. In
+    each seed DPO is below the control both on the 28 items whose field list
+    holds every gold field and on the other 52.
+  - Guardrails, described and never read, on a row's 112 answers, each cell
+    in the order of seeds 17, 42 and 2026:
+
+    | | SFT | DPO | Control |
+    | --- | ---: | ---: | ---: |
+    | Over-abstention, of 80 ready items | 0.075 / 0 / 0.038 | 0.488 / 0.463 / 0.163 | 0.050 / 0 / 0 |
+    | Answers that parse | 109 / 102 / 107 | 107 / 102 / 87 | 107 / 103 / 104 |
+    | Answers cut at the token cap | 1 / 1 / 0 | 0 / 5 / 22 | 0 / 3 / 0 |
+    | Mean completion tokens | 111.1 / 136.4 / 91.0 | 71.6 / 157.1 / 471.4 | 87.8 / 145.6 / 93.8 |
+    | Slot match, of 16 needs_clarification items | 0.813 / 0.688 / 0.938 | 1.000 / 0.688 / 0.625 | 0.750 / 0.625 / 0.813 |
+    | False-ready, of those 16 | 0.125 / 0.125 / 0.063 | 0 / 0 / 0.063 | 0 / 0.250 / 0.125 |
+    | False-ready, of 16 not_expressible items | 0.375 / 0.375 / 0.313 | 0.250 / 0.188 / 0.188 | 0.313 / 0.375 / 0.375 |
+
+    One answer holds a think tag, a closing one alone, where none was
+    expected: the seed 42 control's to `mei-1008`.
+  - Where DPO's answers went. These counts were made after the reading was
+    known: they are post hoc and decide nothing
+    ([counts](../results/preference/analysis.json)).
+    - DPO asks. On 39, 41 and 26 of the 80 ready items it asked for
+      clarification, 106 of 240 answers; the control did on 4, 0 and 1, and
+      SFT on 6, 0 and 4. On those 106 the control has 42 exact and DPO none.
+      On the other 134 the control has 69 and DPO 59.
+    - The request often says what DPO asks for. To `mei-1033`, "Can you pull
+      every TCP packet sent from port 443, whatever flags it's carrying?",
+      seed 17's DPO row answers "Which port number do you mean?"; its
+      control is exact.
+    - 6 of seed 42's answers and 23 of seed 2026's, asks all, lose the
+      closing quote of their last key, as in `"intent_ir:null}`, and 4 and 22
+      of them then run to the token cap. No other row has such an answer.
+    - Of the 491 pairs 34 prefer an answer that asks over one that does not,
+      10, 20 and 4 by seed, and 2 the reverse. R4 had named that push before
+      any sampling: it "pushes DPO toward asking, and the control feels no
+      such push". In all but one pair the two answers are the same up to
+      their status, so where the status is the same too DPO's loss cancels on
+      it, and only the 38 pairs whose statuses differ act on it directly.
+    - In the last logged entry of each DPO run the chosen answers' reward is
+      -0.49, -0.43 and -0.34. At beta 0.1 that makes the right answers
+      themselves 4.9, 4.3 and 3.4 nats less likely than the SFT start made
+      them. The rejected ones fell much further, which is all the loss asks
+      for, and the probability both gave up went to other answers. [Razin et
+      al. (2024)](https://arxiv.org/abs/2410.08847) describe the effect as
+      likelihood displacement.
+    - So the likely account is that a few pairs taught DPO to ask, and that
+      nothing in its loss held the right answers up. The counts fit it and do
+      not test it; a test would need pairs without the asking ones, which
+      this stage does not register.
+  - Limits: one recipe, on 138 to 180 pairs a seed, from template requests
+    whose sampled answers were already 96 to 97 percent right. The result
+    says that this DPO lost to its control here, not that DPO would with
+    other pairs or another beta.
+  - What follows: nothing is re-tuned, and no further seed or recipe is run,
+    as Power registers for a null result. The stage ends here.
