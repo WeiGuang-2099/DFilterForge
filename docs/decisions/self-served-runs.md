@@ -556,6 +556,23 @@ The tag `img` names the one change, as `ord` named the corrected client
   is sent to that host too: `scripts/preference_ladder.py` refuses a pass
   from another one, which would have to be registered here first.
 
+Sent 2026-12-27. The registration and the test set's admission were on
+GitHub first: hosted CI started on 3c36e5d, which holds both, at 10:39:14
+UTC, the first dev request went at 10:45:24 UTC and the first test request
+at 10:58:00 UTC. One session sent the twelve runs in the registered order,
+the last ending at 11:43:25 UTC, each as one invocation at source revision
+3c36e5d, and each of the 912 requests settled on its first attempt with a
+completed reply. The deploy printed no image build, so it reused the image
+of 2026-10-08: every reply carries `vllm-0.21.0-84f508c7`, and the
+preference ladder takes the base and SFT rows' runs of 2026-10-07. The four
+runs on a new image were not needed, and their seeded directories are
+removed. The gate passed for all six rows: in the order sent, 39, 37, 33,
+38, 36 and 37 of a row's 40 dev answers parse, where the base row's 28 is
+the floor, and none holds a think block. One test reply does, a closing tag
+alone, at the end of the seed 42 control's answer to `mei-1008`. No pass met
+an outage, and none was resumed or sent again. The reading is in the
+[preference-stage note](preference-stage.md#results-and-corrections).
+
 ## Field generalization rows
 
 Added 2026-12-19, before their requests (protocol, Field generalization;
@@ -799,6 +816,20 @@ from the runs' manifests.
 | 2026-12-27, `ap-ZdavLZmqeE1YvK8T09fHGx` | `dpo-v1-s2026`: 36 steps, 1,221 s | 0.29 | 0.26 (21 min) |
 | 2026-12-27, `ap-UXdjdrbIxogy645lTSdVhY` | `ctl-v1-s2026`: 36 steps, 403 s | 0.10 | 0.09 (8 min) |
 | 2026-12-27, `ap-obL39UiLSDYNDNNwSpclBF` | `dpo-v1-s17` started a second time, found finished and left as it was | 0.01 | 0.01 (under 1 min) |
+
+The preference stage's evaluation session ran on the server that evening.
+Its bill was read the same way that day, after the app had stopped, and its
+rows are in
+[`evidence/self-served/modal-billing-2026-12-27-evaluation.json`](evidence/self-served/modal-billing-2026-12-27-evaluation.json);
+the daily report again showed nothing else billed in December but the
+sessions above. Modal billed USD 0.84. No estimate was registered: at the
+USD 1.03 per 1,000 requests measured before, the 912 would have come to USD
+0.94. The minutes use USD 0.74 an hour, as above, and include the start of
+the server.
+
+| Session | Work | Total, USD | L4, USD (about) |
+| --- | --- | ---: | ---: |
+| 2026-12-27, `ap-5k7pNbBq91oi4eBPb7YlRT` | The twelve evaluation runs, the DPO and the control adapters of seeds 17, 42 and 2026 on the dev and the test prompts, C4 alone: 912 requests | 0.84 | 0.77 (62 min) |
 
 ## Limits
 
