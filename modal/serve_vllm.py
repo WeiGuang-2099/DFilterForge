@@ -11,8 +11,8 @@ which carries the chat template, at the commit training/train_sft.py
 pins, in bf16, with enable_thinking false as the server's default
 chat-template argument, because the scoring client sends no switch. LoRA
 is on for the base rows too, so base and adapter rows share the flags;
-each trained seed's adapter on the adapters volume is served under its
-own model name, and the base keeps the hub id.
+each trained adapter on the adapters volume, a seed's SFT, DPO or control
+run, is served under its own model name, and the base keeps the hub id.
 
 Modal's proxy checks every request, on every path, for a Proxy Auth
 Token of the owner's workspace, which the client sends unchanged as its
@@ -53,6 +53,9 @@ GPU = "L4"
 # training/train_sft.py's SEEDS and its recipe's LoRA rank.
 SEEDS = (17, 42, 2026)
 LORA_RANK = 16
+# The arms trained per seed: SFT, then from its adapter DPO and the control
+# (modal/train_preference.py).
+ARMS = ("sft", "dpo", "ctl")
 PORT = 8000
 SCALEDOWN_SECONDS = 5 * 60
 STARTUP_SECONDS = 15 * 60
@@ -66,14 +69,14 @@ ADAPTER_ROOT = PurePosixPath("/adapters")
 THINKING_OFF = json.dumps({"enable_thinking": False})
 
 
-def adapter_name(seed: int) -> str:
-    """The model name a request sends to reach one seed's adapter."""
-    return f"qwen3-1.7b-sft-s{seed}"
+def adapter_name(seed: int, arm: str = "sft") -> str:
+    """The model name a request sends to reach one adapter."""
+    return f"qwen3-1.7b-{arm}-s{seed}"
 
 
-def adapter_dir(seed: int) -> str:
-    """The directory modal/train_sft.py writes one seed's run to."""
-    return f"sft-v1-s{seed}"
+def adapter_dir(seed: int, arm: str = "sft") -> str:
+    """The directory the arm's training app writes one seed's run to."""
+    return f"{arm}-v1-s{seed}"
 
 
 def vllm_command(adapter_root: PurePath = ADAPTER_ROOT) -> list[str]:
@@ -90,12 +93,13 @@ def vllm_command(adapter_root: PurePath = ADAPTER_ROOT) -> list[str]:
         *("--enable-lora", "--max-lora-rank", str(LORA_RANK)),
         *("--host", "0.0.0.0", "--port", str(PORT)),
     ]
-    # train_sft.py writes run_manifest.json last, after the adapter.
+    # Every trainer writes run_manifest.json last, after the adapter.
     root = Path(adapter_root)
     modules = [
-        f"{adapter_name(seed)}={root / adapter_dir(seed) / 'adapter'}"
+        f"{adapter_name(seed, arm)}={root / adapter_dir(seed, arm) / 'adapter'}"
+        for arm in ARMS
         for seed in SEEDS
-        if (root / adapter_dir(seed) / "run_manifest.json").is_file()
+        if (root / adapter_dir(seed, arm) / "run_manifest.json").is_file()
     ]
     if modules:
         command += ["--lora-modules", *modules]
