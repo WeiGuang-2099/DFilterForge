@@ -1034,6 +1034,42 @@ with its row's registered settings, prices, host and call options, and
 runs answered on more than one image. A null result is published as measured, and no case,
 wording, prompt or rule changes after the first field-set request.
 
+## List arms
+
+Registered 2026-12-28, before any request it governs. The [list-arms
+note](decisions/list-arms.md), part of this protocol, holds the arms'
+prompts, their runs with ids, models, settings and caps, the readings and
+what each outcome would mean. It was written after every hosted score was
+public, and those scores suggested its question: a post hoc reading of the
+hosted passes of 2026-09-26, `docs/results/list-arms/post-hoc.json`, found
+that the models use a field name the reference answer needs less often when
+the retrieved list lacks it than when they see no list. So this is a
+registered follow-up on a test split that has been read before, not a fresh
+confirmation, and it changes no result above.
+
+Three hosted models answer the test requests again in four arms, each in
+both answer forms. `none` is C1 and C3 and `closed` is C2 and C4, byte for
+byte as frozen. `open` is C2 and C4 with a sentence that calls the list
+incomplete and allows standard field names in place of the one that tells
+the model to use only the listed ones. `full` is C2 and C4 with every field
+and protocol name the reference answer tests put into the list. It is an
+oracle: its prompts hold names from the reference answers on purpose, the
+one exception to the rule under Conditions that a list is never built from
+evaluator gold, and it is no candidate system. C1 to C4 keep their meaning,
+and no other run may send `open` or `full`.
+
+The primary reading is, of the needed field names the ranker's list lacks,
+the share the answers use, `open` minus `closed`, pooled over the models and
+both forms, with the case bootstrap; it is expected above zero. It is above
+or below zero only if its interval excludes 0 and the two arms' counts differ
+in at least 10 cases, and inconclusive otherwise. The note lists the
+secondary readings, on correct, silent-wrong, invalid and abstained answers
+and against no list.
+`scripts/list_reading.py`, committed before the first request, computes them
+all from the scored test runs. A dev round of the two new arms checks the
+pipeline and is never read. A null result is published as measured, and no
+wording, list, prompt or rule changes after the first request.
+
 ## Claim boundary
 
 Results hold for Wireshark 4.6.8, the isolated profile, and these synthetic IPv4
