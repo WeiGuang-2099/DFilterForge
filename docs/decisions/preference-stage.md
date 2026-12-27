@@ -632,8 +632,10 @@ sets before the first (owner ruling of 2026-12-10).
 - needs_clarification samples are rewarded on status and slots alone;
   their question is not read.
 - Neither v1 nor the pool has a not_expressible row, so neither arm sees
-  that status in training; the test's not_expressible items are shown
-  apart, as false-ready per gold status is.
+  that status in training (2026-12-27: not in a chosen answer; ten of
+  DPO's rejected ones, seven of seed 17's and three of seed 42's, have
+  it); the test's not_expressible items are shown apart, as false-ready
+  per gold status is.
 - The offline path is not the server. The self-check bounds the
   difference on 40 dev items only, and loosely: up to 8 of the 40 may
   differ and up to 4 fewer may parse, so offline samples may fail to
@@ -1404,6 +1406,9 @@ and its partial output is never read.
   - What follows: Order's step 6, unchanged. None of the six is a failure,
     so the Failures rule leaves the primary reading to be run. No run is
     made again, and no setting changes because of these numbers.
+
+#### The evaluation of 2026-12-27
+
 - 2026-12-27, the evaluation: the primary reading is a loss. DPO did worse
   than continued SFT on the same chosen answers
   ([ladder](../results/preference/ladder.json)).
@@ -1413,7 +1418,8 @@ and its partial output is never read.
     the reading was committed before the first of them and has not changed.
   - Reading, DPO minus control on test C4 strong exact, paired by case. The
     interval excludes 0, 27 of the 40 cases are discordant and no seed
-    points the other way:
+    points the other way (the seed guard, [post hoc](#when-this-was-written)
+    to the SFT seeds' test scores, not to these):
 
     | | Difference [95% case bootstrap] | Cases DPO better / worse |
     | --- | --- | ---: |
@@ -1456,35 +1462,50 @@ and its partial output is never read.
     ([counts](../results/preference/analysis.json)).
     - DPO asks. On 39, 41 and 26 of the 80 ready items it asked for
       clarification, 106 of 240 answers; the control did on 4, 0 and 1, and
-      SFT on 6, 0 and 4. On those 106 the control has 42 exact and DPO none.
-      On the other 134 the control has 69 and DPO 59.
+      SFT on 6, 0 and 4. An ask is counted by the status in its text. Those
+      that do not parse, 0, 4 and 13 of DPO's by seed and one each of SFT's
+      and the control's in seed 2026, are malformed, so the over-abstention
+      above leaves them out. Where DPO asked, the control has 42 exact and
+      DPO none; on the other 134 the control has 69 and DPO 59. DPO's
+      answers are silent-wrong less often, 44 of 240 to the control's 80,
+      because fewer of them ran: of those that ran, 44 of 103 and 80 of 191
+      were.
     - The request often says what DPO asks for. To `mei-1033`, "Can you pull
       every TCP packet sent from port 443, whatever flags it's carrying?",
       seed 17's DPO row answers "Which port number do you mean?"; its
       control is exact.
-    - 6 of seed 42's answers and 23 of seed 2026's, asks all, lose the
-      closing quote of their last key, as in `"intent_ir:null}`, and 4 and 22
-      of them then run to the token cap. No other row has such an answer.
-    - Of the 491 pairs 34 prefer an answer that asks over one that does not,
-      10, 20 and 4 by seed, and 2 the reverse. R4 had named that push before
-      any sampling: it "pushes DPO toward asking, and the control feels no
-      such push". In all but one pair the two answers are the same up to
-      their status, so where the status is the same too DPO's loss cancels on
-      it, and only the 38 pairs whose statuses differ act on it directly.
-    - In the last logged entry of each DPO run the chosen answers' reward is
-      -0.49, -0.43 and -0.34. At beta 0.1 that makes the right answers
-      themselves 4.9, 4.3 and 3.4 nats less likely than the SFT start made
-      them. The rejected ones fell much further, which is all the loss asks
-      for, and the probability both gave up went to other answers. [Razin et
-      al. (2024)](https://arxiv.org/abs/2410.08847) describe the effect as
+    - 6 of seed 42's answers and 23 of seed 2026's, all of them asks, lose
+      the closing quote of their last key, as in `"intent_ir:null}`, and 4
+      and 22 of them then run to the token cap. No other row has such an
+      answer.
+    - In 100 of the 491 pairs the prompt leaves a detail open, so the chosen
+      answer asks, and the control trained on the same 100. In 34 of them,
+      10, 20 and 4 by seed, the rejected answer does not ask: 23 are marked
+      ready (3, 16 and 4), 10 not_expressible (7, 3 and 0) and 1 gives no
+      status. 2 pairs prefer the reverse, and 2 a ready answer over one that
+      gives no status. R4 had named the push before any sampling: it "pushes
+      DPO toward asking, and the control feels no such push". In all but one
+      pair the two answers share their text as far as the status. Where the
+      status is the same too, its terms cancel in DPO's objective, so only
+      the 38 pairs whose statuses differ act on it directly.
+    - In the last full logging window of each DPO run, 80 pairs of its third
+      epoch, the chosen answers' mean reward is -0.60, -0.45 and -0.31
+      ([records](../results/preference/README.md)). At beta 0.1 that makes
+      the right answers themselves, on average, 6.0, 4.5 and 3.1 nats less
+      likely than the SFT start made them. The rejected ones fell much
+      further, by 33 to 41, which is all the objective asks for, and the
+      probability both gave up went to other answers. [Razin et al.
+      (2024)](https://arxiv.org/abs/2410.08847) describe the effect as
       likelihood displacement.
     - So the likely account is that a few pairs taught DPO to ask, and that
-      nothing in its loss held the right answers up. The counts fit it and do
-      not test it; a test would need pairs without the asking ones, which
+      its objective, which rewards only the gap between the two answers, did
+      not stop the right ones from losing probability. The counts fit it and
+      do not test it; a test would need pairs without the asking ones, which
       this stage does not register.
-  - Limits: one recipe, on 138 to 180 pairs a seed, from template requests
-    whose sampled answers were already 96 to 97 percent right. The result
-    says that this DPO lost to its control here, not that DPO would with
-    other pairs or another beta.
+  - Limits: one recipe an arm, each at its own learning rate, 5e-5 for DPO
+    and 2e-4 for the control, on 138 to 180 pairs a seed, from template
+    requests whose sampled answers were already 96 to 97 percent right. The
+    result says that this DPO lost to its control here, not that DPO would
+    with other pairs, another beta or another learning rate.
   - What follows: nothing is re-tuned, and no further seed or recipe is run,
     as Power registers for a null result. The stage ends here.

@@ -566,12 +566,14 @@ completed reply. The deploy printed no image build, so it reused the image
 of 2026-10-08: every reply carries `vllm-0.21.0-84f508c7`, and the
 preference ladder takes the base and SFT rows' runs of 2026-10-07. The four
 runs on a new image were not needed, and their seeded directories are
-removed. The gate passed for all six rows: in the order sent, 39, 37, 33,
-38, 36 and 37 of a row's 40 dev answers parse, where the base row's 28 is
-the floor, and none holds a think block. One test reply does, a closing tag
-alone, at the end of the seed 42 control's answer to `mei-1008`. No pass met
-an outage, and none was resumed or sent again. The reading is in the
-[preference-stage note](preference-stage.md#results-and-corrections).
+removed. The gate passed for all six rows: `/v1/models` listed the six
+adapters before every pass, no row's 40 dev answers are all one string, and
+39, 37, 33, 38, 36 and 37 of them parse, in the order sent, where the base
+row's 28 is the floor. None holds a think block. One test reply does, a
+closing tag alone, at the end of the seed 42 control's answer to
+`mei-1008`. No pass met an outage, and none was resumed or sent again. The
+reading is in the [preference-stage
+note](preference-stage.md#the-evaluation-of-2026-12-27).
 
 ## Field generalization rows
 

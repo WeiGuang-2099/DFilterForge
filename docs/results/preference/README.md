@@ -8,9 +8,10 @@ the server that gave the published scores.
 
 `ladder.json` is the result, from the evaluation session of 2026-12-27: the
 registered reading, DPO minus control on test C4 strong exact over three
-seeds, which is a loss, and beside it the rates of the base model, SFT, DPO and
-the control, the steps between them and each row's guardrails, which are
-described and never read. The rows' answers and scores are in
+seeds, is -0.217 [-0.313, -0.125], a loss: DPO did worse than its control.
+Beside it, shown without a verdict, are the rates of the base model, SFT, DPO
+and the control, the steps between them and each row's guardrails. The rows'
+answers and scores are in
 `docs/results/test-qwen3-1.7b-{dpo,ctl}-s<seed>-2026-12-27`.
 
 `analysis.json` counts where those answers went: how often each row asks for

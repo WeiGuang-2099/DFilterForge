@@ -12,11 +12,11 @@ strong exact it is 0.217 [0.125, 0.313] lower over three seeds
 
 - The runs, their scores and the registered reading, which CI now rebuilds.
 - The post hoc counts of where DPO's answers went. It asked for clarification
-  on 106 of 240 ready answers, the control on 5
+  in 106 of its 240 answers to ready requests, the control in 5
   ([counts](results/preference/analysis.json)).
 - The result in the
-  [note](decisions/preference-stage.md#results-and-corrections) and the README,
-  and the session's bill.
+  [note](decisions/preference-stage.md#the-evaluation-of-2026-12-27) and the
+  README, and the session's bill.
 
 Next: the result on the training page.
 
@@ -3062,7 +3062,8 @@ where an item says it is the maintainer's order.
    Done since: the gate, which reads No-Go; the first sampling, which
    left every seed under 100 pairs; the fallback, which gave every seed
    enough; the six training runs (PR #59); and the evaluation, in which DPO
-   lost to its control ([note](decisions/preference-stage.md#results-and-corrections)).
+   lost to its control
+   ([note](decisions/preference-stage.md#the-evaluation-of-2026-12-27)).
    Next: that result on the training page.
 
 ## Blocked or unverified
