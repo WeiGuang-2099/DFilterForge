@@ -22,6 +22,8 @@ Those runs' results directories are seeded before the session and removed
 after one that reused the image, so a directory left means a new image.
 Every row read must have answered the base row's 2026-10-07 prompts under
 that run's settings, but for its own model id, and all on one fingerprint.
+A fingerprint names vLLM's version and configuration and not the image, so
+the sessions' deploy logs are what shows that one image served every row.
 
 ``--check`` rebuilds ``docs/results/preference/ladder.json`` and compares
 it byte for byte. Exit 0 on success, 1 on a mismatch, 2 when a row is
@@ -353,8 +355,13 @@ def _compare(
 
 
 def _primary(universe: Any, exact: Mapping[str, Shares]) -> dict[str, Any]:
-    """DPO minus control, with the registered reading under the guard."""
+    """DPO minus control, with the registered reading under the guard.
+
+    The guard was chosen after the test scores were public, and the note has
+    it labelled post hoc wherever it is shown.
+    """
     found = _compare(universe, exact, ("dpo", "control"), power.WORDS)
+    found["seed_guard"] = {"post_hoc": True}
     mean = found["mean"]
     if mean is None:
         return {**found, "reading": NOT_RUN_WORD}
@@ -386,11 +393,13 @@ def _guardrails(found: Pass) -> dict[str, Any]:
     """
     summary = found.summary
     answers = summary.items - summary.outcomes[OutcomeV1.PROVIDER_FAILED.value]
+    parsed = answers - summary.outcomes[OutcomeV1.MALFORMED.value]
     counted = summary.items - summary.usage.usage_missing
     return {
         "items": summary.items,
         "answers": answers,
-        "parsed": answers - summary.outcomes[OutcomeV1.MALFORMED.value],
+        "parsed": parsed,
+        "parse_share": round(parsed / answers, 6) if answers else None,
         "cut_at_token_cap": summary.finish_reasons.get("length", 0),
         "think_blocks": sum(
             any(tag in (reply.get("response_text") or "") for tag in _THINK)
@@ -438,7 +447,7 @@ def build(results: Path) -> dict[str, Any]:
     }
     if len(prints) != 1:
         raise DFilterForgeError(
-            "not_registered", "the rows were not answered on one image"
+            "not_registered", "the rows do not carry one fingerprint"
         )
     universe = headline.Universe(base.items)
     exact = {row: _exact(found.items) for row, found in passes.items()}

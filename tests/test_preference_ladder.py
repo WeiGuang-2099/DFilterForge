@@ -182,6 +182,7 @@ def test_the_primary_reading_is_dpo_minus_control_under_the_guard(
 
     assert (primary["first"], primary["second"]) == ("dpo", "control")
     assert primary["reading"] == reading
+    assert primary["seed_guard"] == {"post_hoc": True}
     assert [seed["seed"] for seed in primary["seeds"]] == [17, 42, 2026]
     expected = [
         (len(dpo[i]) - len(control[i])) / (2 * _CASES) for i in range(3)
@@ -284,6 +285,7 @@ def test_the_guardrails_count_every_c4_item(tmp_path: Path) -> None:
         "mean_completion_tokens": 101.0
     }
     assert (found["items"], found["answers"], found["parsed"]) == (27, 26, 24)
+    assert found["parse_share"] == round(24 / 26, 6)
     assert (found["cut_at_token_cap"], found["think_blocks"]) == (1, 1)
     assert found["over_abstention"]["value"] == round(1 / 24, 6)
     assert {
