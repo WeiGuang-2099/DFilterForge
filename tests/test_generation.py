@@ -18,6 +18,8 @@ from dfilterforge.generation import follow_up_prompt
 from dfilterforge.generation import FOLLOW_UP_TEXT
 from dfilterforge.generation import GenerationError
 from dfilterforge.generation import GenerationInputV1
+from dfilterforge.generation import list_wording
+from dfilterforge.generation import ListWordingV1
 from dfilterforge.generation import MAX_CARD_BYTES
 from dfilterforge.generation import MAX_PROMPT_BYTES
 from dfilterforge.generation import MAX_RESPONSE_BYTES
@@ -391,6 +393,40 @@ def test_committed_prompt_versions_rebuild_byte_for_byte(
     assert hashlib.sha256(system.encode("utf-8")).hexdigest() == (
         _COMMITTED_SYSTEMS[(output_contract, retrieval, version)]
     )
+
+
+@pytest.mark.parametrize("output_contract", list(OutputContractV1))
+def test_the_open_wording_changes_the_sentence_about_the_list_alone(
+    output_contract: OutputContractV1,
+) -> None:
+    """The registered sentence, word for word, after an unchanged prompt."""
+    closed = _batch(output_contract, RetrievalV1.LEXICAL).prompts[0]
+    opened = prepare_batch(
+        (_item(retrieved_fields=_FIELDS),),
+        output_contract=output_contract,
+        retrieval=RetrievalV1.LEXICAL,
+        wording=ListWordingV1.OPEN,
+    ).prompts[0]
+    unlisted = _batch(output_contract, RetrievalV1.NONE).prompts[0]
+
+    assert opened.messages[0].content == (
+        closed.messages[0].content.rpartition("\n")[0]
+        + "\nINPUT_JSON.retrieved_fields lists ranked catalog fields for this "
+        "request. The list may be incomplete: when it lacks a field you "
+        "need, use the standard Wireshark field name."
+    )
+    assert opened.messages[1] == closed.messages[1]
+    assert list_wording(opened) is ListWordingV1.OPEN
+    assert list_wording(closed) is ListWordingV1.CLOSED
+    assert list_wording(unlisted) is None
+    with pytest.raises(GenerationError) as refused:
+        prepare_batch(
+            (_item(),),
+            output_contract=output_contract,
+            retrieval=RetrievalV1.NONE,
+            wording=ListWordingV1.OPEN,
+        )
+    assert refused.value.code == "wording_forbidden"
 
 
 def test_new_batches_use_the_latest_prompt_version() -> None:

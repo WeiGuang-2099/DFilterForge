@@ -377,6 +377,26 @@ class FewShotSpecV1(FrozenModel):
     pool_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
+class ListArmV1(FrozenModel):
+    """Which registered list arm a prepare's C2 and C4 prompts belong to.
+
+    The open arm shows the ranker's lists under the open sentence. The full
+    arm keeps the closed sentence and completes the lists from
+    ``data/field-lists/full.json``, whose bytes ``lists_sha256`` digests. A
+    prepare of the prompts C2 and C4 mean records no arm.
+    """
+
+    name: Literal["open", "full"]
+    lists_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def validate_lists(self) -> "ListArmV1":
+        """Requires the digest on the full arm and on no other."""
+        if (self.name == "full") != (self.lists_sha256 is not None):
+            raise ValueError("the full arm, and only it, digests its lists")
+        return self
+
+
 class PrepareManifestV1(FrozenModel):
     """Everything the preparation step fixed before any request was sent.
 
@@ -406,6 +426,7 @@ class PrepareManifestV1(FrozenModel):
         min_length=1, max_length=4
     )
     few_shot: FewShotSpecV1 | None = None
+    list_arm: ListArmV1 | None = None
 
     @field_validator("created_at")
     @classmethod
@@ -422,19 +443,38 @@ class PrepareManifestV1(FrozenModel):
             raise ValueError("a few-shot prepare holds C4 alone")
         return self
 
+    @model_validator(mode="after")
+    def validate_list_arm(self) -> "PrepareManifestV1":
+        """Keeps a list arm to the conditions that show a list."""
+        if self.list_arm is not None and (
+            self.few_shot is not None
+            or any(
+                condition.retrieval is RetrievalV1.NONE
+                for condition in self.conditions
+            )
+        ):
+            raise ValueError("a list-arm prepare holds C2 and C4 alone")
+        return self
+
+    @property
+    def arm_name(self) -> str | None:
+        """The list arm these prompts belong to, if any."""
+        return None if self.list_arm is None else self.list_arm.name
+
     @model_serializer(mode="wrap")
-    def drop_unset_few_shot(
+    def drop_unset_rows(
         self, handler: SerializerFunctionWrapHandler
     ) -> dict[str, object]:
-        """Leaves few_shot out of the record while the prepare has none.
+        """Leaves few_shot and list_arm out while the prepare has neither.
 
         Committed prepare manifests, and the freeze record that admits the
-        test ones by digest, were written before the field existed, so a
-        prepare without examples must still serialize to the same bytes.
+        test ones by digest, were written before the fields existed, so a
+        prepare that sets neither must still serialize to the same bytes.
         """
         data = cast(dict[str, object], handler(self))
-        if self.few_shot is None:
-            data.pop("few_shot", None)
+        for name in ("few_shot", "list_arm"):
+            if data.get(name) is None:
+                data.pop(name, None)
         return data
 
 

@@ -172,6 +172,32 @@ control scores are the scorer's measured baseline; the model's numbers are in
 retrieval listed every gold field. `--check` (plus `--control reference`
 or `mutation`) reproduces any of them without a key.
 
+## List arms
+
+The [list-arms note](decisions/list-arms.md) registers these runs: `SET`
+below is one of its prompt sets, `RUN` a run id, `CONFIG` and `CAP` that
+model's config and the run's cap. The entries of the full lists and the five
+prompt sets are written in the test image, with no key:
+
+```powershell
+docker compose --profile dev run --rm --volume "${PWD}/data:/workspace/data" test python scripts/full_list_data.py
+docker compose --profile dev run --rm --volume "${PWD}/artifacts:/workspace/artifacts" test python scripts/model_run.py prepare --split test --output-dir /workspace/artifacts/model-eval/test-qwen3-32b-frozen-2026-12-28 --source-revision YOUR_REVISION
+docker compose --profile dev run --rm --volume "${PWD}/artifacts:/workspace/artifacts" test python scripts/model_run.py prepare --split test --conditions C2 C4 --list-arm open --output-dir /workspace/artifacts/model-eval/test-qwen3-32b-open-2026-12-28 --source-revision YOUR_REVISION
+docker compose --profile dev run --rm --volume "${PWD}/artifacts:/workspace/artifacts" test python scripts/model_run.py prepare --split test --conditions C2 C4 --list-arm full --output-dir /workspace/artifacts/model-eval/test-qwen3-32b-full-2026-12-28 --source-revision YOUR_REVISION
+```
+
+The two dev sets are made like the last two, with `--split dev`. All five
+are committed under `docs/results`, and a lost copy in `artifacts/model-eval`
+is restored from there. With the key in the shell, each run is one call
+(paid), sent again with `--resume` after a `transient_failure` or while items
+are pending; the note gives the order and the stop rules:
+
+```powershell
+uv run --frozen python scripts/model_run.py call --prepare-dir artifacts/model-eval/SET --run-id RUN --config docs/decisions/evidence/bakeoff/configs/CONFIG.json --max-usd CAP --source-revision (git rev-parse --short HEAD) --gate-first --max-attempts 3 --min-interval-seconds 1.0
+```
+
+Publish and score each complete run as under Hosted model run.
+
 ## Self-served runs on Modal
 
 Qwen/Qwen3-1.7B and its SFT adapters are served and trained on Modal by

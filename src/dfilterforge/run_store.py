@@ -44,6 +44,8 @@ from dfilterforge.completions import thinking_state
 from dfilterforge.errors import DFilterForgeError
 from dfilterforge.generation import condition_label
 from dfilterforge.generation import GenerationInputV1
+from dfilterforge.generation import list_wording
+from dfilterforge.generation import ListWordingV1
 from dfilterforge.generation import OutputContractV1
 from dfilterforge.generation import prepare_batch
 from dfilterforge.generation import PreparedBatchV1
@@ -283,22 +285,24 @@ def check_prepare(prepare: PrepareManifestV1, prepared: PreparedFiles) -> None:
         )
     declared = set(prepare.item_ids)
     shown = None if prepare.few_shot is None else prepare.few_shot.k
+    is_open = prepare.arm_name == "open"
     for label, (batch, digest) in prepared.items():
         condition = described[label]
         committed = {prompt.item_id for prompt in batch.prompts}
+        # Every prompt shows the k examples of a few-shot prepare, else none,
+        # and carries the open sentence in the open-list arm, else not.
+        undeclared = any(
+            (None if prompt.examples is None else len(prompt.examples)) != shown
+            or (list_wording(prompt) is ListWordingV1.OPEN) != is_open
+            for prompt in batch.prompts
+        )
         if (
             condition.sha256 != digest
             or condition.prompt_count != len(batch.prompts)
             or (condition.output_contract, condition.retrieval)
             != (batch.output_contract, batch.retrieval)
             or not committed <= declared
-            # A few-shot prepare shows k examples on every prompt, and any
-            # other prepare shows none.
-            or any(
-                (None if prompt.examples is None else len(prompt.examples))
-                != shown
-                for prompt in batch.prompts
-            )
+            or undeclared
         ):
             raise ScoringError(
                 "manifest_mismatch",
@@ -441,9 +445,10 @@ def check_prompts(
     """Re-prepares every committed prompt and requires an exact match.
 
     A condition's prompts are rebuilt under each system prompt version,
-    newest first, and must all match under one of them, so a run prepared
-    before a prompt change still re-scores while a batch mixing versions,
-    or a prompt no version reproduces, is refused.
+    newest first, and, where they show a field list, under each wording of
+    the sentence about it. They must all match under one of these, so a run
+    prepared before a prompt change still re-scores while a batch mixing
+    versions or wordings, or a prompt no version reproduces, is refused.
 
     A second turn is checked by the first turn it continues, its system
     and user messages, and is refused the same way when no version
@@ -454,14 +459,19 @@ def check_prompts(
     for label, (batch, _) in prepared.items():
         output_contract, retrieval = _CONDITIONS[label]
         versions = range(prompt_versions(output_contract), 0, -1)
+        wordings = (
+            tuple(ListWordingV1)
+            if retrieval is RetrievalV1.LEXICAL
+            else (ListWordingV1.CLOSED,)
+        )
         mismatches = [
             [
                 prompt.item_id
                 for prompt in batch.prompts
-                if _rebuilt(prompt, items_by_id, retrieval, version)
+                if _rebuilt(prompt, items_by_id, retrieval, version, wording)
                 != _first_turn(prompt)
             ]
-            for version in versions
+            for wording, version in itertools.product(wordings, versions)
         ]
         if all(mismatches):
             raise ScoringError("prompt_mismatch", f"{label} {mismatches[0][0]}")
@@ -481,6 +491,7 @@ def _rebuilt(
     items_by_id: Mapping[str, ModelInputItemV1],
     retrieval: RetrievalV1,
     version: int,
+    wording: ListWordingV1,
 ) -> PreparedPromptV1:
     """Prepares one committed prompt's item again under one prompt version."""
     item = items_by_id[prompt.item_id]
@@ -502,6 +513,7 @@ def _rebuilt(
         output_contract=prompt.output_contract,
         retrieval=retrieval,
         prompt_version=version,
+        wording=wording,
     ).prompts[0]
 
 
@@ -812,6 +824,7 @@ def render(
     code_revision: str,
     environment: LiveEnvironmentV1,
     non_ready: Sequence[ModelNonReadyCaseV1] = (),
+    list_arm: str | None = None,
 ) -> dict[str, bytes]:
     """Renders the whole scored tree in memory before anything is written.
 
@@ -829,7 +842,7 @@ def render(
         canonical_json(outcome) + "\n" for outcome in ordered
     ).encode("utf-8")
     rendered["summary.json"] = _encode(summary)
-    rendered["summary.md"] = render_markdown(summary).encode("utf-8")
+    rendered["summary.md"] = render_markdown(summary, list_arm).encode("utf-8")
     rendered[SCORE_MANIFEST_NAME] = _encode(
         {
             "schema_version": "score-manifest/1.0",

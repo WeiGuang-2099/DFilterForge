@@ -12,6 +12,7 @@ import pytest
 from dfilterforge.canonical import canonical_json
 from dfilterforge.completions import CatalogIdentityV1
 from dfilterforge.completions import FewShotSpecV1
+from dfilterforge.completions import ListArmV1
 from dfilterforge.completions import PreparedConditionV1
 from dfilterforge.completions import PrepareManifestV1
 from dfilterforge.few_shot import load_pool
@@ -20,10 +21,12 @@ from dfilterforge.few_shot import POOL_SHA256
 from dfilterforge.few_shot import select_examples
 from dfilterforge.generation import follow_up_prompt
 from dfilterforge.generation import GenerationInputV1
+from dfilterforge.generation import ListWordingV1
 from dfilterforge.generation import OutputContractV1
 from dfilterforge.generation import prepare_batch
 from dfilterforge.generation import PreparedBatchV1
 from dfilterforge.generation import PreparedPromptV1
+from dfilterforge.generation import prompt_versions
 from dfilterforge.generation import RetrievalV1
 from dfilterforge.model_split import generate_model_split
 from dfilterforge.model_split import ModelInputItemV1
@@ -95,9 +98,12 @@ def _c4(prompts: Sequence[PreparedPromptV1]) -> PreparedFiles:
 
 
 def _first_turn_at(
-    first: PreparedPromptV1, item: ModelInputItemV1, version: int
+    first: PreparedPromptV1,
+    item: ModelInputItemV1,
+    version: int,
+    wording: ListWordingV1 = ListWordingV1.CLOSED,
 ) -> PreparedPromptV1:
-    """Prepares an item's first turn under one system prompt version."""
+    """Prepares an item's first turn under one prompt version and wording."""
     return prepare_batch(
         [
             GenerationInputV1(
@@ -111,6 +117,7 @@ def _first_turn_at(
         output_contract=OutputContractV1.TYPED_IR,
         retrieval=RetrievalV1.LEXICAL,
         prompt_version=version,
+        wording=wording,
     ).prompts[0]
 
 
@@ -276,7 +283,9 @@ def _few_shot_c4(
 
 
 def _manifest_for(
-    prompts: Sequence[PreparedPromptV1], few_shot: FewShotSpecV1 | None
+    prompts: Sequence[PreparedPromptV1],
+    few_shot: FewShotSpecV1 | None,
+    list_arm: ListArmV1 | None = None,
 ) -> PrepareManifestV1:
     """A prepare manifest describing one committed C4 file of prompts."""
     return PrepareManifestV1(
@@ -307,7 +316,31 @@ def _manifest_for(
             ),
         ),
         few_shot=few_shot,
+        list_arm=list_arm,
     )
+
+
+def test_open_list_prompts_are_rebuilt_and_must_be_claimed(
+    items: dict[str, ModelInputItemV1],
+) -> None:
+    """The arm's prompts re-score, and only under the arm they belong to."""
+    closed = list(_first_turns().values())
+    latest = prompt_versions(OutputContractV1.TYPED_IR)
+    opened = [
+        _first_turn_at(first, items[first.item_id], latest, ListWordingV1.OPEN)
+        for first in closed
+    ]
+    arm = ListArmV1(name="open")
+
+    check_prompts(_c4(opened), items)
+    check_prepare(_manifest_for(opened, None, arm), _c4(opened))
+    with pytest.raises(ScoringError) as mixed:
+        check_prompts(_c4([opened[0], *closed[1:]]), items)
+    assert mixed.value.code == "prompt_mismatch"
+    for claimed, prompts in ((None, opened), (arm, closed)):
+        with pytest.raises(ScoringError) as refused:
+            check_prepare(_manifest_for(prompts, None, claimed), _c4(prompts))
+        assert refused.value.code == "manifest_mismatch"
 
 
 def test_a_few_shot_first_turn_is_rebuilt_with_its_recorded_examples(

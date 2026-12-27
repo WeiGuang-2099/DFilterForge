@@ -22,7 +22,7 @@ jobs:
       - run: docker compose --profile dev build test
       - run: docker compose --profile dev run --rm test pyink --check src tests scripts modal
       - run: docker compose --profile dev run --rm test isort --check-only src tests scripts modal
-      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py scripts/pool_labels.py scripts/preference_readings.py scripts/preference_runs.py scripts/preference_ladder.py
+      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/full_list_data.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py scripts/pool_labels.py scripts/preference_readings.py scripts/preference_runs.py scripts/preference_ladder.py
       - run: docker compose --profile dev run --rm test pyright
       - run: docker compose --profile dev run --rm test lint-imports --no-cache
       - run: docker compose --profile dev run --rm test
@@ -43,7 +43,8 @@ jobs:
         # byte, no reference filter in a primary request), the preference
         # stage's self-check and label rules against the served dev answers
         # and their published outcomes, the replay of every committed
-        # few-shot prompt's examples from the training pool, the preference
+        # few-shot prompt's examples from the training pool, every committed
+        # list-arm prompt against the frozen prompt it changes, the preference
         # trainers' reader on the committed pairs (every pair of the
         # fallback sampling, in the file's order, each with the paired
         # pool's prompt of its id, as many as the readings publish), and
@@ -75,6 +76,7 @@ jobs:
           tests/test_self_check.py
           tests/test_train_labels.py::test_dev_answers_get_the_outcomes_scoring_published
           tests/test_few_shot.py::test_committed_few_shot_prompts_replay_from_the_pool
+          tests/test_full_lists.py::test_committed_arm_prompts_change_the_frozen_ones_as_registered
           tests/test_pair_rows.py'
       - name: Re-count the committed A/A reruns with the pair report
         # The suite above skips these tests for the same missing docs/

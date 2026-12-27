@@ -987,6 +987,24 @@ def test_not_expressible_only_gold_names_why_slot_match_is_missing() -> None:
     assert "false_ready" not in summary.not_measured
 
 
+def test_a_list_arms_summary_says_what_its_lists_hold() -> None:
+    """The full arm's C2 and C4 must never pass for the frozen ones."""
+    summary = _summarize(_paired(2))
+
+    plain = render_markdown(summary).splitlines()
+    full = render_markdown(summary, "full").splitlines()
+    opened = render_markdown(summary, "open").splitlines()
+
+    assert [line for line in full if line not in plain] == [
+        "List arm: full, an oracle. The lists of C2 and C4 hold needed names"
+        " from the reference answers, so no number here is a candidate"
+        " system's."
+    ]
+    assert len(set(opened) - set(plain)) == 1
+    # Above the first table, where a reader meets it before any number.
+    assert full.index("## Conditions") == plain.index("## Conditions") + 1
+
+
 def test_render_markdown_prints_settings_and_spend_deterministically() -> None:
     """Both blocks render from the summary alone, the same way every time."""
     outcomes = [_item("C1", "case-1", "i1", OutcomeV1.STRONG_EXACT)]

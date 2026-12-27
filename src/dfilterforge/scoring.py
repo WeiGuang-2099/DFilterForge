@@ -932,6 +932,7 @@ def score_run(
         code_revision=code_revision,
         environment=environment,
         non_ready=non_ready,
+        list_arm=None if prepare is None else prepare.arm_name,
     )
     counts = {outcome.value: 0 for outcome in OutcomeV1}
     for item in outcomes:
