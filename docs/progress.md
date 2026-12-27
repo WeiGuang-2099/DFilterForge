@@ -4,32 +4,27 @@ Last updated: 2026-12-27
 
 ## Current slice
 
-Slice 9 goes on, `sampling-results`: the preference stage's two samplings,
-labelled and read as the
-[note](decisions/preference-stage.md#results-and-corrections) registers them.
-The stage trains DPO on pairs, each a right and a wrong answer to one prompt,
-and beside it a continued-SFT control on the right answers alone. Each seed
-needs 100 pairs. Each SFT seed answered the 749 pool prompts that pairs come
-from, new combinations in the training requests' own templates, with vLLM's
-offline engine, not the server behind the published scores. The first
-sampling, on 2026-12-25, eight answers at temperature 0.8, left 64, 44 and 63
-pairs for seeds 17, 42 and 2026, because 97 to 98 percent of the answers are
-right ([readings](results/preference/sampling-1/readings.json)). So the
-registered fallback ran, on 2026-12-26: 16 answers at temperature 1.0 gave
-173, 138 and 180 pairs
-([readings](results/preference/sampling-2/readings.json)), and the training
-goes ahead on those. Apart from the pairs, the first sampling measures whether
-GRPO, which is not funded here, would have a signal, and that gate reads
-No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
-13.43. PR #57 merged the two trainers with their checks, the parity test, a
-CPU smoke and the Modal training app
-([commands](usage.md#preference-stage-training)). On `preference-records` the
-script that publishes the six runs' records and the CI step that checks them
-are in place. The rehearsal of each arm on the GPU and the six training runs
-ran on 2026-12-27. All six finished, none as a failure, and their records are
-published ([records](results/preference/README.md),
-[note](decisions/preference-stage.md#results-and-corrections)). Next: the
-evaluation session.
+Slice 11, `dpo-ladder`: does DPO on verifier-labelled pairs do better on the
+frozen test than the same adapters trained on the right answers alone? The
+six adapters are trained (PR #59), each SFT seed's DPO run and its
+continued-SFT control ([records](results/preference/README.md)), and none has
+answered a dev or test prompt. The branch holds what the
+[note](decisions/preference-stage.md#order) asks for before they do:
+
+- `scripts/preference_ladder.py`, which computes the registered reading, DPO
+  minus control under the seed guard, and the numbers described beside it.
+  With the SFT rows in DPO's place and the base row in the control's, it
+  gives the committed SFT headline.
+- The six adapters' names on the server, with no flag, pin or image step
+  changed.
+- The new dev and test prompt sets, C4 alone, byte for byte the ones the
+  2026-10-07 rows answered, seeded for every registered run; the test set is
+  admitted as slot 30 of 32.
+- The [commands](usage.md#preference-stage-evaluation).
+
+Next: the owner's evaluation session, six dev passes, a gate that reads no
+score and six test passes, 912 requests, or 1,520 if the deploy builds a new
+image. Then the reading, whatever it says.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
