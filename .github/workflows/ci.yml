@@ -22,7 +22,7 @@ jobs:
       - run: docker compose --profile dev build test
       - run: docker compose --profile dev run --rm test pyink --check src tests scripts modal
       - run: docker compose --profile dev run --rm test isort --check-only src tests scripts modal
-      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py scripts/pool_labels.py scripts/preference_readings.py scripts/preference_runs.py
+      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py scripts/pool_labels.py scripts/preference_readings.py scripts/preference_runs.py scripts/preference_ladder.py
       - run: docker compose --profile dev run --rm test pyright
       - run: docker compose --profile dev run --rm test lint-imports --no-cache
       - run: docker compose --profile dev run --rm test
@@ -209,6 +209,18 @@ jobs:
           && python -m pytest -q -rs -p no:cacheprovider
           tests/test_baseline_ladder.py::test_on_the_committed_rows_the_sft_rung_is_the_headline_mean
           && python scripts/baseline_ladder.py --check'
+      - name: Check the preference ladder's estimator on the committed rows
+        # The code of the preference stage's reading, committed before any of
+        # its rows answered the test set. The test node puts the committed SFT
+        # rows in DPO's place and the base row in the control's, and must get
+        # the SFT headline CI has just rebuilt. The suite skips the node for
+        # the missing docs/ tree, and the test -d rules that out here.
+        run: >-
+          docker compose --profile dev run --rm
+          --volume "$PWD/docs:/workspace/docs:ro"
+          test sh -c 'test -d /workspace/docs/results
+          && python -m pytest -q -rs -p no:cacheprovider
+          tests/test_preference_ladder.py::test_on_the_committed_rows_the_estimator_gives_the_headline'
       - name: Rebuild the session cost from the committed runs and bills
         # Beside the other sft-v1 rebuilds, though it reads no score: the
         # committed bills, each listed run's manifest and attempt latencies,

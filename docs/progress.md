@@ -4,32 +4,27 @@ Last updated: 2026-12-27
 
 ## Current slice
 
-Slice 9 goes on, `sampling-results`: the preference stage's two samplings,
-labelled and read as the
-[note](decisions/preference-stage.md#results-and-corrections) registers them.
-The stage trains DPO on pairs, each a right and a wrong answer to one prompt,
-and beside it a continued-SFT control on the right answers alone. Each seed
-needs 100 pairs. Each SFT seed answered the 749 pool prompts that pairs come
-from, new combinations in the training requests' own templates, with vLLM's
-offline engine, not the server behind the published scores. The first
-sampling, on 2026-12-25, eight answers at temperature 0.8, left 64, 44 and 63
-pairs for seeds 17, 42 and 2026, because 97 to 98 percent of the answers are
-right ([readings](results/preference/sampling-1/readings.json)). So the
-registered fallback ran, on 2026-12-26: 16 answers at temperature 1.0 gave
-173, 138 and 180 pairs
-([readings](results/preference/sampling-2/readings.json)), and the training
-goes ahead on those. Apart from the pairs, the first sampling measures whether
-GRPO, which is not funded here, would have a signal, and that gate reads
-No-Go. The two sessions cost USD 1.84, which brings the project's total to USD
-13.43. PR #57 merged the two trainers with their checks, the parity test, a
-CPU smoke and the Modal training app
-([commands](usage.md#preference-stage-training)). On `preference-records` the
-script that publishes the six runs' records and the CI step that checks them
-are in place. The rehearsal of each arm on the GPU and the six training runs
-ran on 2026-12-27. All six finished, none as a failure, and their records are
-published ([records](results/preference/README.md),
-[note](decisions/preference-stage.md#results-and-corrections)). Next: the
-evaluation session.
+Slice 11, `dpo-ladder`: does DPO on verifier-labelled pairs do better on the
+frozen test than the same adapters trained on the right answers alone? The
+six adapters are trained (PR #59), each SFT seed's DPO run and its
+continued-SFT control ([records](results/preference/README.md)), and none has
+answered a dev or test prompt. The branch holds what the
+[note](decisions/preference-stage.md#order) asks for before they do:
+
+- `scripts/preference_ladder.py`, which computes the registered reading, DPO
+  minus control under the seed guard, and the numbers described beside it.
+  With the SFT rows in DPO's place and the base row in the control's, it
+  gives the committed SFT headline.
+- The six adapters' names on the server, with no flag, pin or image step
+  changed.
+- The new dev and test prompt sets, C4 alone, byte for byte the ones the
+  2026-10-07 rows answered, seeded for every registered run; the test set is
+  admitted as slot 30 of 32.
+- The [commands](usage.md#preference-stage-evaluation).
+
+Next: the owner's evaluation session, six dev passes, a gate that reads no
+score and six test passes, 912 requests, or 1,520 if the deploy builds a new
+image. Then the reading, whatever it says.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
@@ -3002,6 +2997,31 @@ learning rate to move. CI's docs-mounted step gained the test of the pairs'
 reader. Nothing was trained, and no published number changed. The PR merged
 before its Python job had finished; its six other checks had passed.
 
+## PR #58 merged: 2026-12-27
+
+PR #58 merged the fixes for 52 of Dependabot's 55 open alerts into `main` as
+2e3299b: filelock 4.7.0 in the training lock, pylint 4.0.10 in the root lock,
+and Next.js 16.4.6, cross-spawn 7.1.2, semver and minimatch 11.0.10 in the web
+lock. The other three, on transformers and black, stay open for a dismissal,
+because the flawed code never runs here. Only the locks, `package.json` and
+`pnpm-workspace.yaml` changed, and no registered pin or published number did.
+The PR merged before its Python job had finished; the job passed later.
+
+## PR #59 merged: 2026-12-27
+
+PR #59 merged `preference-records` into `main` as eaa0b15. It publishes the
+records of the preference stage's six training runs of 2026-12-27
+([folder](results/preference/README.md)), with the script that writes them
+and a CI step that holds them to the
+[registration](decisions/preference-stage.md#training). All six finished,
+none as a failure. DPO left 25 to 32 percent of the A matrices' entries with
+the bits of their SFT start, the control about 3
+([counts](results/preference/training/unchanged.json)). The session billed
+USD 1.13, which brought the project's total to USD 14.56
+([bill](decisions/self-served-runs.md#measured)). No published number
+changed. The PR merged before its Python job had finished; its six other
+checks had passed.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -3028,15 +3048,16 @@ where an item says it is the maintainer's order.
    brought Modal's total to USD 5.16, the schema and few-shot rows and
    the adapters' repair round (PRs #48 to #50) to USD 6.32, and the base
    row's and the seeds' answers to the two field sets (registered in PR
-   #53) to USD 8.06, and the preference stage's two samplings to USD
-   9.90 ([Measured in the self-served
-   note](decisions/self-served-runs.md#measured)).
+   #53) to USD 8.06, the preference stage's two samplings to USD 9.90,
+   and its six training runs with their rehearsal to USD 11.03 ([Measured
+   in the self-served note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds, and the
    registration of verifier-labelled DPO and a continued-SFT control,
    three seeds each, and the GRPO gate (PR #52), before any sampling.
    Done since: the gate, which reads No-Go; the first sampling, which
-   left every seed under 100 pairs; and the fallback, which gave every
-   seed enough. Next: the training and the readings PR #52 registers.
+   left every seed under 100 pairs; the fallback, which gave every seed
+   enough; and the six training runs (PR #59). Next: the evaluation and
+   the readings PR #52 registers.
 
 ## Blocked or unverified
 
@@ -3073,9 +3094,10 @@ where an item says it is the maintainer's order.
   2026-11-05: the baseline rows' passes, before and after their
   correction, and the 1.7B repair round's dev and test arms; and on
   2026-12-19: the eight field runs. The sampler, which needs no server,
-  ran on 2026-12-25 and again on 2026-12-26, each time once per seed.
+  ran on 2026-12-25 and again on 2026-12-26, each time once per seed,
+  and the preference trainers on 2026-12-27, a rehearsal and six runs.
   Every bill is in the [self-served
-  note](decisions/self-served-runs.md) (Measured), USD 9.90 in all, an
+  note](decisions/self-served-runs.md) (Measured), USD 11.03 in all, an
   app of 2026-10-29 that sent none of these requests included;
   `docs/usage.md` keeps the estimates. Not observed: a request
   without the token, which should get 401, and scale to zero, since each

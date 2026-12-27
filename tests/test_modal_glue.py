@@ -53,6 +53,7 @@ class _Serve(Protocol):
     VLLM_VERSION: str
     GPU: str
     SEEDS: tuple[int, ...]
+    ARMS: tuple[str, ...]
     LORA_RANK: int
     APP_NAME: str
     THINKING_OFF: str
@@ -61,10 +62,10 @@ class _Serve(Protocol):
     CACHE_ROOT: PurePosixPath
     ADAPTER_ROOT: PurePosixPath
 
-    def adapter_name(self, seed: int) -> str:
+    def adapter_name(self, seed: int, arm: str = "sft") -> str:
         ...
 
-    def adapter_dir(self, seed: int) -> str:
+    def adapter_dir(self, seed: int, arm: str = "sft") -> str:
         ...
 
     def vllm_command(self, adapter_root: PurePath) -> list[str]:
@@ -232,18 +233,19 @@ def test_the_call_template_sends_the_hosted_settings_to_the_server() -> None:
 def test_the_server_serves_the_trained_revision_with_thinking_off(
     tmp_path: Path,
 ) -> None:
-    """vLLM gets the training pins, thinking off and every finished seed.
+    """vLLM gets the training pins, thinking off and every finished adapter.
 
-    A seed's adapter is served once its run manifest, which the trainer
-    writes last, is on the volume; all of them follow one flag.
+    An adapter is served once its run manifest, which its trainer writes
+    last, is on the volume; all of them follow one flag.
     """
     model = ast.literal_eval(_training_value("MODEL"))
-    finished = (17, 2026)
-    for seed in serve.SEEDS:
-        run = tmp_path / serve.adapter_dir(seed)
-        (run / "adapter").mkdir(parents=True)
-        if seed in finished:
-            (run / "run_manifest.json").write_text("{}\n", encoding="utf-8")
+    finished = (("sft", 17), ("sft", 2026), ("dpo", 42), ("ctl", 17))
+    for arm in serve.ARMS:
+        for seed in serve.SEEDS:
+            run = tmp_path / serve.adapter_dir(seed, arm)
+            (run / "adapter").mkdir(parents=True)
+            if (arm, seed) in finished:
+                (run / "run_manifest.json").write_text("{}\n", "utf-8")
 
     command = serve.vllm_command(tmp_path)
     flags = _flags(command)
@@ -261,9 +263,9 @@ def test_the_server_serves_the_trained_revision_with_thinking_off(
     assert flags["--enable-lora"] == []
     assert flags["--max-lora-rank"] == [str(serve.LORA_RANK)]
     assert flags["--lora-modules"] == [
-        f"{serve.adapter_name(seed)}="
-        f"{tmp_path / serve.adapter_dir(seed) / 'adapter'}"
-        for seed in finished
+        f"{serve.adapter_name(seed, arm)}="
+        f"{tmp_path / serve.adapter_dir(seed, arm) / 'adapter'}"
+        for arm, seed in finished
     ]
     assert "--lora-modules" not in serve.vllm_command(tmp_path / "empty")
 
@@ -393,7 +395,8 @@ def test_the_preference_arms_train_on_one_image_from_the_sft_adapters() -> None:
     prompts, each seed's pairs of the fallback sampling and the published
     adapters' digests. The scripts import the training stack and each other,
     never the evaluation package, which is not in the image. No two runs
-    write to one directory, and none to an SFT run's.
+    write to one directory, and none to an SFT run's: each writes to the
+    one the server serves its arm and seed from.
     """
     ours, theirs = (cast(Any, module).modal for module in (preference, trainer))
     steps = theirs.Image.mock_calls[: -len(trainer.FILES)]
@@ -437,9 +440,10 @@ def test_the_preference_arms_train_on_one_image_from_the_sft_adapters() -> None:
                 *("--seed", str(seed), "--adapter", str(start)),
                 *("--output-dir", output),
             ]
-    assert len(outputs) == 6
-    assert {PurePosixPath(output).parent for output in outputs} == {
-        serve.ADAPTER_ROOT
+    assert outputs == {
+        str(serve.ADAPTER_ROOT / serve.adapter_dir(seed, arm))
+        for arm in ("dpo", "ctl")
+        for seed in serve.SEEDS
     }
     assert not outputs & {trainer.output_dir(seed) for seed in serve.SEEDS}
 
@@ -505,7 +509,11 @@ def test_the_note_names_the_served_stack_and_usable_run_ids() -> None:
         f"vLLM {serve.VLLM_VERSION}",
         f"one {serve.GPU}",
         serve.THINKING_OFF,
-        *(serve.adapter_name(seed) for seed in serve.SEEDS),
+        *(
+            serve.adapter_name(seed, arm)
+            for arm in serve.ARMS
+            for seed in serve.SEEDS
+        ),
     ):
         assert value in text, value
     assert len(run_ids) >= 8

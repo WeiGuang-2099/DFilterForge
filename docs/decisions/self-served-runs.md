@@ -445,9 +445,10 @@ committed row. Where this restates the protocol, the protocol holds.
 | Control, seed 42 | `dev-qwen3-1.7b-ctl-s42-<date>` | `test-qwen3-1.7b-ctl-s42-<date>` | `qwen3-1.7b-ctl-s42` |
 | Control, seed 2026 | `dev-qwen3-1.7b-ctl-s2026-<date>` | `test-qwen3-1.7b-ctl-s2026-<date>` | `qwen3-1.7b-ctl-s2026` |
 
-`<date>` is the day the rows' prepares are made, as 2026-10-07 is for the
-rows above, and the commit that seeds them writes it here. An outage
-re-run adds `-r2` after the tag (`test-qwen3-1.7b-ctl-s42-r2-<date>`).
+`<date>` is 2026-12-27, the day the rows' prepares were made, as
+2026-10-07 is for the rows above; the commit that seeded them wrote it
+here. An outage re-run adds `-r2` after the tag
+(`test-qwen3-1.7b-ctl-s42-r2-<date>`).
 
 - Adapters: each seed's DPO and control adapters, each the one after its
   final step (protocol, Preference stage), trained from that seed's SFT
@@ -545,6 +546,15 @@ The tag `img` names the one change, as `ord` named the corrected client
   are pipeline checks.
 - Cost: each session's Modal bill, the sampling and training sessions'
   included, recorded under Measured.
+- Added 2026-12-27, before any request of these rows, for two points the
+  items above leave open. An item can be settled without a completed
+  reply: the client refused the reply as too large, or its third attempt
+  failed. It then records no fingerprint, so the gate and the image rule
+  read "every reply" as every completed reply, as they did for the field
+  runs of 2026-12-19, and the one-string check compares the completed
+  answers. And Settings fix the endpoint host, so an `-r2` of these rows
+  is sent to that host too: `scripts/preference_ladder.py` refuses a pass
+  from another one, which would have to be registered here first.
 
 ## Field generalization rows
 
@@ -766,6 +776,29 @@ against an estimate of USD 0.70 to 0.80.
 | 2026-12-26, `ap-ZWT6v88yOUgtfjZtv2BqA9` | SFT seed 17: the 40 self-check answers and 11,984 samples | 0.22 | 0.20 (16 min) |
 | 2026-12-26, `ap-0QWCSoaHjaiYPvy9MWJ7MI` | SFT seed 42: the same | 0.21 | 0.19 (16 min) |
 | 2026-12-26, `ap-Q35XXWPDEcufM59HT9w64W` | SFT seed 2026: the same | 0.22 | 0.19 (16 min) |
+
+The preference stage's rehearsal and its six training runs ran on 2026-12-27,
+one app per command, through `modal/train_preference.py`. Their bill was read
+the same way that day, after the last app had stopped, and its rows are in
+[`evidence/self-served/modal-billing-2026-12-27.json`](evidence/self-served/modal-billing-2026-12-27.json);
+the daily report again showed nothing else billed in December but the sessions
+above. Modal billed USD 1.13 in all, before the rows below are rounded,
+against estimates of under USD 0.2 for the rehearsal and under USD 2 for the
+six runs. Each app's log names its run. The minutes include the start of the
+container and the loading of the model; the seconds are the training alone,
+from the runs' manifests.
+
+| Session | Work | Total, USD | L4, USD (about) |
+| --- | --- | ---: | ---: |
+| 2026-12-27, `ap-2mmtq6v9WLgcoqdsOq34L4` | Rehearsal of DPO on seed 17: 2 steps | 0.04 | 0.03 (2 min) |
+| 2026-12-27, `ap-OMej9J7VPp4DfeDi0IrlKJ` | Rehearsal of the control on seed 17: 2 steps | 0.02 | 0.02 (1 min) |
+| 2026-12-27, `ap-rxawbbpV27fSTTqLnaeM7e` | `dpo-v1-s17`: 33 steps, 1,000 s of training | 0.28 | 0.26 (21 min) |
+| 2026-12-27, `ap-Y5YR8z4HrFC7Y4ZxqrEsai` | `ctl-v1-s17`: 33 steps, 384 s | 0.10 | 0.09 (7 min) |
+| 2026-12-27, `ap-eNo5aPiiBPuaaNloeisRJT` | `dpo-v1-s42`: 27 steps, 817 s | 0.21 | 0.19 (15 min) |
+| 2026-12-27, `ap-ee051XtM1OFxY6fEdk7BVK` | `ctl-v1-s42`: 27 steps, 315 s | 0.08 | 0.07 (6 min) |
+| 2026-12-27, `ap-ZdavLZmqeE1YvK8T09fHGx` | `dpo-v1-s2026`: 36 steps, 1,221 s | 0.29 | 0.26 (21 min) |
+| 2026-12-27, `ap-UXdjdrbIxogy645lTSdVhY` | `ctl-v1-s2026`: 36 steps, 403 s | 0.10 | 0.09 (8 min) |
+| 2026-12-27, `ap-obL39UiLSDYNDNNwSpclBF` | `dpo-v1-s17` started a second time, found finished and left as it was | 0.01 | 0.01 (under 1 min) |
 
 ## Limits
 

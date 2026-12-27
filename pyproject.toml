@@ -61,6 +61,7 @@ include = [
   "scripts/model_run.py",
   "scripts/pool_data.py",
   "scripts/pool_labels.py",
+  "scripts/preference_ladder.py",
   "scripts/preference_readings.py",
   "scripts/preference_runs.py",
   "scripts/probe_adequacy.py",
