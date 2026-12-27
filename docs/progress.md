@@ -3002,6 +3002,31 @@ learning rate to move. CI's docs-mounted step gained the test of the pairs'
 reader. Nothing was trained, and no published number changed. The PR merged
 before its Python job had finished; its six other checks had passed.
 
+## PR #58 merged: 2026-12-27
+
+PR #58 merged the fixes for 52 of Dependabot's 55 open alerts into `main` as
+2e3299b: filelock 4.7.0 in the training lock, pylint 4.0.10 in the root lock,
+and Next.js 16.4.6, cross-spawn 7.1.2, semver and minimatch 11.0.10 in the web
+lock. The other three, on transformers and black, stay open for a dismissal,
+because the flawed code never runs here. Only the locks, `package.json` and
+`pnpm-workspace.yaml` changed, and no registered pin or published number did.
+The PR merged before its Python job had finished; the job passed later.
+
+## PR #59 merged: 2026-12-27
+
+PR #59 merged `preference-records` into `main` as eaa0b15. It publishes the
+records of the preference stage's six training runs of 2026-12-27
+([folder](results/preference/README.md)), with the script that writes them
+and a CI step that holds them to the
+[registration](decisions/preference-stage.md#training). All six finished,
+none as a failure. DPO left 25 to 32 percent of the A matrices' entries with
+the bits of their SFT start, the control about 3
+([counts](results/preference/training/unchanged.json)). The session billed
+USD 1.13, which brought the project's total to USD 14.56
+([bill](decisions/self-served-runs.md#measured)). No published number
+changed. The PR merged before its Python job had finished; its six other
+checks had passed.
+
 ## Planned next
 
 The owner's rulings of 2026-10-06 fix three points of this order. The site
@@ -3035,8 +3060,9 @@ where an item says it is the maintainer's order.
    registration of verifier-labelled DPO and a continued-SFT control,
    three seeds each, and the GRPO gate (PR #52), before any sampling.
    Done since: the gate, which reads No-Go; the first sampling, which
-   left every seed under 100 pairs; and the fallback, which gave every
-   seed enough. Next: the training and the readings PR #52 registers.
+   left every seed under 100 pairs; the fallback, which gave every seed
+   enough; and the six training runs (PR #59). Next: the evaluation and
+   the readings PR #52 registers.
 
 ## Blocked or unverified
 
