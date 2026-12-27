@@ -190,14 +190,21 @@ The two dev sets are made like the last two, with `--split dev`. All five
 are committed under `docs/results`, and a lost copy in `artifacts/model-eval`
 is restored from there. With the key in the shell, each run is one call
 (paid), sent again with `--resume` after a `transient_failure` or while items
-are pending; the note gives the order and the stop rules:
+are pending; the note gives the order and the stop rules. Send every run
+from this one folder: a run id that is also sent from another folder is paid
+twice.
 
 ```powershell
 uv run --frozen python scripts/model_run.py call --prepare-dir artifacts/model-eval/SET --run-id RUN --config docs/decisions/evidence/bakeoff/configs/CONFIG.json --max-usd CAP --source-revision (git rev-parse --short HEAD) --gate-first --max-attempts 3 --min-interval-seconds 1.0
 ```
 
-Publish and score each complete run as under Hosted model run. Then write
-the readings to `docs/results/list-arms/` and check them as CI does:
+Publish and score each complete run that is no outage under the note's rule
+4, as under Hosted model run. In the place of an outage publish its re-run,
+and copy the outage's `run_manifest.json` to
+`docs/results/list-arms/first-try-RUN.json`. A test run that is not run gets
+its reason in `docs/results/list-arms/not-run.json`, a JSON object from run
+id to reason. Then write the readings to `docs/results/list-arms/` and check
+them as CI does:
 
 ```powershell
 uv run --frozen python scripts/list_reading.py

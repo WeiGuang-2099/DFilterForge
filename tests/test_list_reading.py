@@ -79,6 +79,12 @@ def _run(
 ) -> None:
     """Publishes one scored run; ``says`` gives each condition's answers."""
     run = results / name
+    failed = {
+        condition: sum(
+            said(case)[0] == "provider_failed" for case in range(_CASES)
+        )
+        for condition, said in says.items()
+    }
     prepare = {
         "conditions": [{"sha256": label} for label in says],
         **({"list_arm": {"name": arm}} if arm else {}),
@@ -87,7 +93,13 @@ def _run(
     _write(
         run / "run_manifest.json",
         {
+            "run_id": name,
             "status": "complete",
+            "conditions": [
+                {"completed": _CASES - lost, "failed": lost, "pending": 0}
+                for lost in failed.values()
+            ],
+            "charged_usd_upper_bound": 0.25,
             "settings": {"temperature": 0.0},
             "prices": _PRICES,
             "endpoint_host": "server.invalid",
@@ -95,7 +107,9 @@ def _run(
             "min_interval_seconds": 1.0,
             "prepare": prepare,
             "prepare_sha256": file_sha256(run / "prepare.json"),
-            "invocations": [{"started_at": "t0", "finished_at": "t1"}],
+            "invocations": [
+                {"started_at": "t0", "finished_at": "t1", "stop_reason": None}
+            ],
         },
     )
     rows: list[str] = []
@@ -275,6 +289,71 @@ def test_every_contrast_is_read_again_without_the_reset_cases(
         assert cell["counted"] == 54
 
 
+def test_every_contrast_is_read_again_without_the_port_443_cases(
+    results: Path,
+) -> None:
+    """Their request asks for more than their reference answer tests."""
+    scored = results / reading.test_pass(reading.MODELS[0]) / "scored"
+    rows = (scored / "outcomes.jsonl").read_text("utf-8")
+    names = ("https-without-syn", "https-syn-no-ack", "https-syn-or-reset")
+    for case, name in enumerate(names):
+        rows = rows.replace(f'"case-{_item(case)}"', f'"{name}"')
+        spec = scored / "specs" / f"case-{_item(case)}.json"
+        spec.rename(spec.with_name(f"{name}.json"))
+    (scored / "outcomes.jsonl").write_text(rows, "utf-8")
+
+    built: Any = reading.registered(results)
+
+    for contrast in built["contrasts"].values():
+        without = contrast["without_port_443_exclusions"]["strong_exact"]
+        assert contrast["all"]["strong_exact"]["pooled"]["counted"] == 72
+        assert without["pooled"]["counted"] == 54
+
+
+def test_silent_errors_are_read_by_form_and_by_what_the_gold_tests(
+    results: Path,
+) -> None:
+    """Four reference answers test a flag; the others compare with 1."""
+    specs = results / reading.test_pass(reading.MODELS[0]) / "scored" / "specs"
+    for case in range(_CASES):
+        path = specs / f"case-{_item(case)}.json"
+        spec = json.loads(path.read_text("utf-8"))
+        operands = spec["canonical_ir"]["operands"]
+        operands[0]["value"] = 1
+        operands[1]["value"] = [False, True, False, True, 1][min(case, 4)]
+        _write(path, spec)
+    run = reading.run_id(reading.MODELS[0], "open")
+    shutil.rmtree(results / run)
+    # One model's display filters stay wrong under the open list.
+    _run(results, run, {"C2": ONE, "C4": BOTH}, "open")
+
+    built: Any = reading.registered(results)
+
+    assert set(built["silent_wrong_by_flag"]) == set(built["contrasts"])
+    cells = built["silent_wrong_by_flag"]["open_minus_closed"]
+    assert {
+        (form, flag): _shares(cell)
+        for form, by_flag in cells["all"].items()
+        for flag, cell in by_flag.items()
+    } == {
+        ("display_filter", "flag"): (12, 4, 12, pytest.approx(-2 / 3)),
+        ("display_filter", "no_flag"): (24, 8, 24, pytest.approx(-2 / 3)),
+        ("typed_ir", "flag"): (12, 0, 12, -1.0),
+        ("typed_ir", "no_flag"): (24, 0, 24, -1.0),
+    }
+    # Only the first case's list lacks nothing, and its gold tests a flag.
+    assert {
+        (subset, flag): cells[subset]["typed_ir"][flag]["counted"]
+        for subset in ("changed_lists", "unchanged_lists")
+        for flag in ("flag", "no_flag")
+    } == {
+        ("changed_lists", "flag"): 9,
+        ("changed_lists", "no_flag"): 24,
+        ("unchanged_lists", "flag"): 3,
+        ("unchanged_lists", "no_flag"): 0,
+    }
+
+
 @pytest.mark.parametrize(
     "evidence", [{"reasoning_tokens": 7}, {"reasoning_present": True}]
 )
@@ -344,8 +423,13 @@ def test_answers_are_counted_by_their_charge_against_the_listed_price(
     assert built["sent"][run] == {
         "started_at": "t0",
         "finished_at": "t1",
+        "answered": 24,
+        "prompts": 24,
         "reasoned": 0,
-        "charged": {"below": 1, "at": 20, "above": 1},
+        "charged": {
+            "C2": {"below": 0, "at": 12, "above": 0},
+            "C4": {"below": 1, "at": 8, "above": 1},
+        },
     }
 
 
@@ -358,6 +442,7 @@ def test_a_rerun_answers_for_its_run_but_never_beside_it(
     (results / run).rename(results / rerun)
     (results / run).mkdir()
     shutil.copy(results / rerun / "prepare.json", results / run)
+    _first_try(results, run, 11)
 
     built: Any = reading.registered(results)
     _run(results, run, _arm(BOTH), "open")
@@ -366,7 +451,51 @@ def test_a_rerun_answers_for_its_run_but_never_beside_it(
 
     assert rerun == f"test-qwen3-32b-open-r2-{reading.PREPARED}"
     assert rerun in built["sent"] and run not in built["sent"]
+    assert built["sent"][rerun]["first_try"] == {
+        "answered": 11,
+        "prompts": 24,
+        "charged_usd": 0.02,
+    }
     assert both.value.code == "run_not_resolved"
+
+
+def _first_try(results: Path, run: str, answered: int) -> None:
+    """Publishes the manifest of a run whose re-run answers for it."""
+    counts = {"completed": answered, "failed": 20 - answered, "pending": 4}
+    _write(
+        results / reading.FOLDER / f"first-try-{run}.json",
+        {
+            "run_id": run,
+            "conditions": [counts],
+            "charged_usd_upper_bound": 0.02,
+        },
+    )
+
+
+def test_a_rerun_counts_only_after_a_published_outage(results: Path) -> None:
+    """Half of the prompts answered is no outage, so nothing is replaced."""
+    run = reading.run_id("qwen3-32b", "open")
+    (results / run).rename(results / reading.rerun_id(run))
+    (results / run).mkdir()
+    shutil.copy(results / reading.rerun_id(run) / "prepare.json", results / run)
+
+    with pytest.raises(DFilterForgeError) as unpublished:
+        reading.registered(results)
+    _first_try(results, run, 12)
+    with pytest.raises(DFilterForgeError) as answered:
+        reading.registered(results)
+    # An outage, but another run's.
+    other = reading.run_id("qwen3.5-9b", "open")
+    _first_try(results, other, 11)
+    folder = results / reading.FOLDER
+    shutil.copy(
+        folder / f"first-try-{other}.json", folder / f"first-try-{run}.json"
+    )
+    with pytest.raises(DFilterForgeError) as misnamed:
+        reading.registered(results)
+
+    assert f"first-try-{run}.json" in str(unpublished.value)
+    assert answered.value.code == misnamed.value.code == "not_registered"
 
 
 def test_a_model_without_an_arm_leaves_only_that_arms_contrasts(
@@ -391,6 +520,29 @@ def test_a_model_without_an_arm_leaves_only_that_arms_contrasts(
     assert opened["pooled"]["counted"] == 72
 
 
+def test_what_nobody_ran_and_what_no_list_lacks_is_not_read(
+    results: Path,
+) -> None:
+    """An inconclusive reading needs something that was counted."""
+    lacks_none = _cell(
+        results, "full_minus_closed", "lacked_names", "unchanged_lists"
+    )
+    lost = [reading.run_id(model, "full") for model in reading.MODELS]
+    for run in lost:
+        shutil.rmtree(results / run)
+    _write(
+        results / reading.FOLDER / "not-run.json",
+        {run: _REASON for run in lost},
+    )
+
+    never_sent = _cell(results, "full_minus_none", "strong_exact")
+
+    for cell in (lacks_none, never_sent):
+        assert (cell["counted"], cell["reading"]) == (0, "not read")
+    held = _cell(results, "open_minus_closed", "held_names")
+    assert held["reading"] == "inconclusive"
+
+
 @pytest.mark.parametrize(
     ("run", "path", "value"),
     [
@@ -400,6 +552,13 @@ def test_a_model_without_an_arm_leaves_only_that_arms_contrasts(
         ("open", ("max_attempts",), 1),
         ("open", ("min_interval_seconds",), 0.5),
         ("open", ("status",), "partial"),
+        # Fewer than half of the prompts answered, and a stopped gate.
+        (
+            "open",
+            ("conditions", 1),
+            {"completed": 0, "failed": 13, "pending": 0},
+        ),
+        ("open", ("invocations", 0, "stop_reason"), "thinking_not_honoured"),
         # The full lists were sent under the open arm's run id.
         ("open", ("prepare", "list_arm", "name"), "full"),
         # Other prompts than the committed set's, and than the frozen ones.
@@ -408,7 +567,7 @@ def test_a_model_without_an_arm_leaves_only_that_arms_contrasts(
     ],
 )
 def test_a_run_not_sent_as_registered_is_refused(
-    results: Path, run: str, path: tuple[str, ...], value: Any
+    results: Path, run: str, path: tuple[str | int, ...], value: Any
 ) -> None:
     target = results / reading.run_id("qwen3-32b", run) / "run_manifest.json"
     manifest = json.loads(target.read_text("utf-8"))
@@ -422,6 +581,21 @@ def test_a_run_not_sent_as_registered_is_refused(
         reading.registered(results)
 
     assert refused.value.code == "not_registered"
+
+
+def test_a_run_with_half_of_its_prompts_answered_is_no_outage(
+    results: Path,
+) -> None:
+    run = reading.run_id("qwen3-32b", "open")
+    target = results / run / "run_manifest.json"
+    manifest = json.loads(target.read_text("utf-8"))
+    manifest["conditions"][1].update(completed=0, failed=_CASES)
+    _write(target, manifest)
+
+    built: Any = reading.registered(results)
+
+    sent = built["sent"][run]
+    assert (sent["answered"], sent["prompts"]) == (12, 24)
 
 
 def test_the_registered_reading_waits_for_a_scored_arm(results: Path) -> None:

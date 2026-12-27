@@ -18,7 +18,8 @@ minus the second's: of needed names used, or of pairs with one outcome.
 Pairs are summed inside their case, and the interval comes from the
 project's bootstrap over all ready cases of the split (1,000 resamples,
 seed 17). A reading is above or below zero only if its interval excludes 0
-and at least 10 cases have unequal sums, and inconclusive otherwise.
+and at least 10 cases have unequal sums, and inconclusive otherwise; where
+nothing was counted it is not read.
 
 Two documents go to ``docs/results/list-arms/``. ``post-hoc.json`` reads
 closed minus none in the hosted passes of 2026-09-26, the finding the arms
@@ -28,10 +29,12 @@ test runs; it is written once one of them is scored. Each model's
 other two. A run answers for itself or, after an outage, through its
 ``-r2`` re-run. A run with neither needs a reason in ``not-run.json``, and
 its model then leaves the contrasts that need it. A run is refused unless
-it sent the settings, prices, host and call options of its model's
-2026-09-26 test pass and the committed prompt set of its arm. Beside the
-readings the document says when each run was sent, how many of its answers
-reasoned, and how many were charged below, at and above its listed prices.
+it sent the settings, prices, host, attempts and pacing of its model's
+2026-09-26 test pass and the committed prompt set of its arm. An outage, a
+run that the reasoning gate stopped and a re-run of a run that was no outage
+are refused too. Beside the readings the document says when each run was
+sent, how many of its prompts were answered, how many answers reasoned, and
+how many were charged below, at and above its listed prices.
 
 ``--check`` rebuilds both documents and compares them byte for byte. Exit
 0 on success, 1 on a mismatch, 2 when a run is missing or refused.
@@ -101,6 +104,11 @@ CONTRASTS = (
     ("full", "closed"),
     ("full", "none"),
 )
+# The three test cases whose requests also leave out packets from port 443.
+# Their reference answers do not test that, so no list offers tcp.srcport.
+_PORT_443_CASES = frozenset(
+    {"https-without-syn", "https-syn-no-ack", "https-syn-or-reset"}
+)
 # What an arm's run must have sent as its model's 2026-09-26 test pass did.
 _SENT_AS_BEFORE = tuple(
     "settings prices endpoint_host max_attempts min_interval_seconds".split()
@@ -110,11 +118,16 @@ _MISMATCH = 1
 
 
 class Request(NamedTuple):
-    """One ready request: its case, the names it needs, the names shown."""
+    """One ready request: its case, the names it needs, the names shown.
+
+    ``flag`` says whether its reference answer tests a flag, that is,
+    compares a field with true or false.
+    """
 
     case_id: str
     needed: frozenset[str]
     listed: frozenset[str]
+    flag: bool
 
 
 class Answer(NamedTuple):
@@ -164,13 +177,17 @@ METRICS: dict[str, Metric] = {
 }
 # Every contrast is read over all requests and, as the registered
 # sensitivity, without the cases that need tcp.flags.reset, which no list
-# shows them. The full arm changes a list only where it lacks a needed name,
-# protocol names included, and repeats the closed prompt elsewhere, so its
-# contrasts are also read over each of these two groups.
+# shows them, and without the port-443 cases. The full arm changes a list
+# only where it lacks a needed name, protocol names included, and repeats the
+# closed prompt elsewhere, so its contrasts are also read over each of these
+# two groups. So are silent errors by flag, which a complete list can add too.
 SUBSETS: dict[str, Callable[[Request], bool]] = {
     "all": lambda _: True,
     "without_tcp_flags_reset": lambda request: (
         "tcp.flags.reset" not in request.needed
+    ),
+    "without_port_443_exclusions": lambda request: (
+        request.case_id not in _PORT_443_CASES
     ),
 }
 FULL_SUBSETS: dict[str, Callable[[Request], bool]] = {
@@ -194,17 +211,22 @@ def _read(path: Path) -> Any:
         ) from None
 
 
-def _fields(node: Any) -> Iterator[str]:
-    """Every string a JSON tree holds under a ``field`` key."""
+def _predicates(node: Any) -> Iterator[dict[str, Any]]:
+    """Every object of a JSON tree that names a ``field``."""
     if isinstance(node, dict):
         branch = cast(dict[str, Any], node)
         if isinstance(branch.get("field"), str):
-            yield branch["field"]
+            yield branch
         for value in branch.values():
-            yield from _fields(value)
+            yield from _predicates(value)
     elif isinstance(node, list):
         for value in cast(list[Any], node):
-            yield from _fields(value)
+            yield from _predicates(value)
+
+
+def _fields(node: Any) -> frozenset[str]:
+    """The field names of a typed IR."""
+    return frozenset(predicate["field"] for predicate in _predicates(node))
 
 
 def used_names(form: int, reply: Mapping[str, Any]) -> frozenset[str]:
@@ -215,7 +237,7 @@ def used_names(form: int, reply: Mapping[str, Any]) -> frozenset[str]:
             return frozenset()
         answer = cast(dict[str, Any], parsed)
         if form:
-            return frozenset(_fields(answer.get("intent_ir")))
+            return _fields(answer.get("intent_ir"))
     except (ValueError, RecursionError):
         # Scoring calls an answer nested this deep malformed as well.
         return frozenset()
@@ -282,16 +304,20 @@ def requests(run_dir: Path) -> dict[str, Request]:
         if row["gold_status"] == "ready"
     }
     specs = run_dir / "scored" / "specs"
-    needed = {
-        case: frozenset(_fields(_read(specs / f"{case}.json")["canonical_ir"]))
+    gold = {
+        case: _read(specs / f"{case}.json")["canonical_ir"]
         for case in sorted(set(cases.values()))
     }
     return {
         prompt["item_id"]: Request(
             case_id=cases[prompt["item_id"]],
-            needed=needed[cases[prompt["item_id"]]],
+            needed=_fields(gold[cases[prompt["item_id"]]]),
             listed=frozenset(
                 field["abbreviation"] for field in prompt["retrieved_fields"]
+            ),
+            flag=any(
+                isinstance(predicate.get("value"), bool)
+                for predicate in _predicates(gold[cases[prompt["item_id"]]])
             ),
         )
         for prompt in _read(run_dir / "prepared" / "C2.json")["prompts"]
@@ -301,6 +327,8 @@ def requests(run_dir: Path) -> dict[str, Request]:
 
 def _word(difference: RateV1, discordant: int) -> str:
     """Reads an interval by the project's rule."""
+    if difference.value is None:
+        return "not read"
     if (
         difference.low is None
         or difference.high is None
@@ -377,6 +405,17 @@ def cell(
     }
 
 
+def _paired(
+    models: Mapping[str, Mapping[str, Answers]], first: str, second: str
+) -> dict[str, tuple[Answers, Answers]]:
+    """The two arms' answers of every model that has both."""
+    return {
+        model: (arms[first], arms[second])
+        for model, arms in models.items()
+        if {first, second} <= arms.keys()
+    }
+
+
 def _contrast(
     asked: Mapping[str, Request],
     models: Mapping[str, Mapping[str, Answers]],
@@ -384,11 +423,7 @@ def _contrast(
     second: str,
 ) -> dict[str, Any]:
     """Every metric of one contrast, pooled and per model with both arms."""
-    paired = {
-        model: (arms[first], arms[second])
-        for model, arms in models.items()
-        if {first, second} <= arms.keys()
-    }
+    paired = _paired(models, first, second)
     scopes = {"pooled": list(paired.values())} | {
         model: [pair] for model, pair in paired.items()
     }
@@ -402,6 +437,41 @@ def _contrast(
             for name, metric in METRICS.items()
         }
         for subset, keep in subsets.items()
+    }
+
+
+def _silent_by_flag(
+    asked: Mapping[str, Request],
+    models: Mapping[str, Mapping[str, Answers]],
+    first: str,
+    second: str,
+) -> dict[str, Any]:
+    """One contrast's silent-wrong answers by answer form and by flag."""
+
+    def read(
+        form: int, flag: bool, keep: Callable[[Request], bool]
+    ) -> dict[str, Any]:
+        # Only keys that both arms hold are paired, so one side picks the form.
+        pairs = [
+            ({key: one[key] for key in one if key[0] == form}, two)
+            for one, two in _paired(models, first, second).values()
+        ]
+        return cell(
+            asked,
+            pairs,
+            METRICS[OutcomeV1.SILENT_WRONG.value],
+            lambda request: request.flag is flag and keep(request),
+        )
+
+    return {
+        subset: {
+            name: {
+                "flag": read(form, True, keep),
+                "no_flag": read(form, False, keep),
+            }
+            for form, name in enumerate(("display_filter", "typed_ir"))
+        }
+        for subset, keep in FULL_SUBSETS.items()
     }
 
 
@@ -452,6 +522,9 @@ def post_hoc(results: Path) -> dict[str, Any]:
         splits[split] = {
             "requests": len(asked),
             "closed_minus_none": _contrast(asked, models, "closed", "none"),
+            "silent_wrong_by_flag": _silent_by_flag(
+                asked, models, "closed", "none"
+            ),
         }
     return _document(
         "post hoc", {"splits": splits, "sources": _digests(results, read)}
@@ -508,9 +581,9 @@ def _resolve(results: Path, run: str, reasons: Mapping[str, str]) -> str | None:
 
 
 def charges(
-    run_dir: Path, conditions: Sequence[str], prices: Mapping[str, Any]
+    replies: Sequence[Mapping[str, Any]], prices: Mapping[str, Any]
 ) -> dict[str, int]:
-    """Counts a run's answers by their charge against its listed prices.
+    """Counts answers by their charge against the listed prices.
 
     The pinned provider also sells these models in a cheaper and a dearer
     service tier, and no answer names the tier that served it. Its charge
@@ -519,23 +592,53 @@ def charges(
     whose charge or tokens were not recorded is not counted.
     """
     counts = {"below": 0, "at": 0, "above": 0}
-    for condition in conditions:
-        for reply in _replies(run_dir, condition):
-            listed = (
-                (reply["prompt_tokens"] or 0) * prices["usd_per_million_input"]
-                + (reply["completion_tokens"] or 0)
-                * prices["usd_per_million_output"]
-            ) / 1e6
-            if reply["cost_usd"] is None or not listed:
-                continue
-            ratio = reply["cost_usd"] / listed
-            if ratio < 0.99:
-                counts["below"] += 1
-            elif ratio > 1.01:
-                counts["above"] += 1
-            else:
-                counts["at"] += 1
+    for reply in replies:
+        listed = (
+            (reply["prompt_tokens"] or 0) * prices["usd_per_million_input"]
+            + (reply["completion_tokens"] or 0)
+            * prices["usd_per_million_output"]
+        ) / 1e6
+        if reply["cost_usd"] is None or not listed:
+            continue
+        ratio = reply["cost_usd"] / listed
+        if ratio < 0.99:
+            counts["below"] += 1
+        elif ratio > 1.01:
+            counts["above"] += 1
+        else:
+            counts["at"] += 1
     return counts
+
+
+def _answered(manifest: Mapping[str, Any]) -> tuple[int, int]:
+    """How many of a run's prompts were answered, and how many it has."""
+    return (
+        sum(each["completed"] for each in manifest["conditions"]),
+        sum(
+            each["completed"] + each["failed"] + each["pending"]
+            for each in manifest["conditions"]
+        ),
+    )
+
+
+def _first_try(results: Path, run: str) -> dict[str, Any]:
+    """What the outage that a re-run replaces answered and was charged.
+
+    Raises:
+        DFilterForgeError: Its manifest is not published, or is another
+            run's, or shows no outage.
+    """
+    manifest = _read(results / FOLDER / f"first-try-{run}.json")
+    answered, prompts = _answered(manifest)
+    if manifest["run_id"] != run or 2 * answered >= prompts:
+        raise DFilterForgeError(
+            "not_registered", f"{run} was no outage, so no re-run counts"
+        )
+    return {
+        "answered": answered,
+        "prompts": prompts,
+        "charged_usd": manifest["charged_usd_upper_bound"],
+    }
 
 
 def _check_sent(
@@ -545,17 +648,27 @@ def _check_sent(
 
     Returns:
         When its first request was sent and its last invocation ended, how
-        many of its answers reasoned, and what its answers were charged.
+        many prompts it has and how many were answered, how many answers
+        reasoned, and what each condition's answers were charged.
 
     Raises:
-        DFilterForgeError: The run is incomplete, or sent other settings,
-            prices, call options or prompts.
+        DFilterForgeError: The run is incomplete, was an outage or stopped
+            at the reasoning gate, or sent other settings, prices, attempts,
+            pacing or prompts.
     """
     sent = _read(results / name / "run_manifest.json")
     before = _read(results / test_pass(model) / "run_manifest.json")
     wrong = [key for key in _SENT_AS_BEFORE if sent.get(key) != before.get(key)]
     if sent["status"] != "complete":
         wrong.append("status")
+    answered, prompt_count = _answered(sent)
+    if 2 * answered < prompt_count:
+        wrong.append("an outage")
+    if any(
+        each["stop_reason"] == "thinking_not_honoured"
+        for each in sent["invocations"]
+    ):
+        wrong.append("stopped by the reasoning gate")
     arm = sent["prepare"].get("list_arm") or {"name": "frozen"}
     if arm["name"] != run:
         wrong.append("list_arm")
@@ -585,12 +698,19 @@ def _check_sent(
     return {
         "started_at": sent["invocations"][0]["started_at"],
         "finished_at": sent["invocations"][-1]["finished_at"],
+        "answered": answered,
+        "prompts": prompt_count,
         "reasoned": sum(
             reasoned(reply)
             for condition in conditions
             for reply in _replies(results / name, condition)
         ),
-        "charged": charges(results / name, conditions, sent["prices"]),
+        "charged": {
+            condition: charges(
+                _replies(results / name, condition), sent["prices"]
+            )
+            for condition in conditions
+        },
     }
 
 
@@ -606,6 +726,10 @@ def registered(results: Path) -> dict[str, Any]:
             if name is None:
                 continue
             sent[name] = _check_sent(results, model, run, name)
+            if name != run_id(model, run):
+                sent[name]["first_try"] = _first_try(
+                    results, run_id(model, run)
+                )
             for arm, (source, conditions) in ARMS.items():
                 if source == run:
                     models[model][arm] = answers(results / name, conditions)
@@ -623,6 +747,12 @@ def registered(results: Path) -> dict[str, Any]:
             "sent": sent,
             "contrasts": {
                 f"{first}_minus_{second}": _contrast(
+                    asked, models, first, second
+                )
+                for first, second in CONTRASTS
+            },
+            "silent_wrong_by_flag": {
+                f"{first}_minus_{second}": _silent_by_flag(
                     asked, models, first, second
                 )
                 for first, second in CONTRASTS
