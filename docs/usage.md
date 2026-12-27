@@ -850,8 +850,7 @@ After a session that reused the image, the maintainer removes the eight unsent
 `-img` directories from `docs/results`, since one left there tells the script
 below that the session ran on a new image. Once the test passes are scored,
 write the reading and the ladder to `docs/results/preference/ladder.json`,
-then rebuild it and compare it byte for byte, as CI will from the commit that
-adds the file:
+then rebuild it and compare it byte for byte, as CI does:
 
 ```powershell
 uv run --frozen python scripts/preference_ladder.py
