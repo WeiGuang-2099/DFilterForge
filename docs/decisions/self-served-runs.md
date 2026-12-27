@@ -546,6 +546,15 @@ The tag `img` names the one change, as `ord` named the corrected client
   are pipeline checks.
 - Cost: each session's Modal bill, the sampling and training sessions'
   included, recorded under Measured.
+- Added 2026-12-27, before any request of these rows, for two points the
+  items above leave open. An item can be settled without a completed
+  reply: the client refused the reply as too large, or its third attempt
+  failed. It then records no fingerprint, so the gate and the image rule
+  read "every reply" as every completed reply, as they did for the field
+  runs of 2026-12-19, and the one-string check compares the completed
+  answers. And Settings fix the endpoint host, so an `-r2` of these rows
+  is sent to that host too: `scripts/preference_ladder.py` refuses a pass
+  from another one, which would have to be registered here first.
 
 ## Field generalization rows
 

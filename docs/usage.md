@@ -816,9 +816,12 @@ Then open a session as above, its keyless check covering every call, and
 wait until `$m.data.id` lists the six adapters. If the deploy's output shows
 an image build, the note's image rule holds: the four `-img` runs go first
 among the dev passes and first among the test passes, with the base and SFT
-configs, and the session's first reply sets the fingerprint. Every dev pass
-goes before any test pass, seeds 17, 42 and 2026 in turn, DPO before control,
-for example (paid):
+configs, and the session's first reply sets the fingerprint. If it shows one
+after an earlier session has sent any of these runs, stop the app and send
+nothing: runs of two images are not read together (the note's Image item),
+and a fingerprint names vLLM's version and configuration, so it may not tell
+the two apart. Every dev pass goes before any test pass, seeds 17, 42 and
+2026 in turn, DPO before control, for example (paid):
 
 ```powershell
 uv run --frozen python scripts/model_run.py call --prepare-dir artifacts/model-eval/dev-qwen3-1.7b-dpo-s17-2026-12-27 --run-id dev-qwen3-1.7b-dpo-s17-2026-12-27 --config artifacts/modal/qwen3-1.7b-dpo-s17.json --max-usd 0.05 --source-revision (git rev-parse --short HEAD) --gate-first --max-attempts 3 --min-interval-seconds 1.0
@@ -828,24 +831,27 @@ Then the gate, run by run. It sets a run's dev answers against the base row's
 of 2026-10-07 and reads no score:
 
 ```powershell
-uv run --frozen python -c "import collections, json, sys; from dfilterforge.self_check import self_check; run, base = (json.load(open(p, encoding='utf-8'))['completions'] for p in sys.argv[1:]); print(collections.Counter(x.get('system_fingerprint') for x in run), self_check(*([x.get('response_text') or '' for x in c] for c in (run, base))))" artifacts/model-eval/dev-qwen3-1.7b-dpo-s17-2026-12-27/runs/dev-qwen3-1.7b-dpo-s17-2026-12-27/completions/C4.json docs/results/dev-qwen3-1.7b-2026-10-07/completions/C4.json
+uv run --frozen python -c "import collections, json, sys; from dfilterforge.self_check import self_check; run, base = (json.load(open(p, encoding='utf-8'))['completions'] for p in sys.argv[1:]); done = [x for x in run if x['status'] == 'completed']; print(collections.Counter(x.get('system_fingerprint') for x in done), len({x.get('response_text') for x in done}), 'different answers', self_check(*([x.get('response_text') or '' for x in c] for c in (run, base))))" artifacts/model-eval/dev-qwen3-1.7b-dpo-s17-2026-12-27/runs/dev-qwen3-1.7b-dpo-s17-2026-12-27/completions/C4.json docs/results/dev-qwen3-1.7b-2026-10-07/completions/C4.json
 ```
 
-The run's test pass is sent if its dev pass is complete, all 40 replies carry
-the session's fingerprint, `vllm-0.21.0-84f508c7` on the image of 2026-10-08,
-`parsed` is at least `served_parsed`, the base row's 28, `thinking` is 0,
-`distinct` is over 1, and `$m.data.id` still lists the six adapters; `equal`
-is not part of this gate. A run that fails waits for a later session, and the
-maintainer looks for a defect first. The test passes go in the dev passes'
-order, with each run's `test-` id and `--max-usd 0.10`. Exit 1 with
-`stop_reason` `transient_failure`: wake the server, then the same command with
-`--resume`. Publish and score each complete run as under Base model.
+The run's test pass is sent if its dev pass is complete, every completed
+reply carries the session's fingerprint, `vllm-0.21.0-84f508c7` on the image
+of 2026-10-08, there are at least two different answers, `parsed` is at least
+`served_parsed`, the base row's 28, `thinking` is 0, and `$m.data.id` still
+lists the six adapters; `distinct`, which counts a lost item as an answer,
+and `equal` are not part of this gate. A run that fails waits for a later
+session, and the maintainer looks for a defect first. The test passes go in
+the dev passes' order, with each run's `test-` id and `--max-usd 0.10`. Exit
+1 with `stop_reason` `transient_failure`: wake the server, then the same
+command with `--resume`. Publish and score each complete run as under Base
+model.
 
 After a session that reused the image, the maintainer removes the eight unsent
 `-img` directories from `docs/results`, since one left there tells the script
 below that the session ran on a new image. Once the test passes are scored,
 write the reading and the ladder to `docs/results/preference/ladder.json`,
-then rebuild it and compare it byte for byte, as CI does:
+then rebuild it and compare it byte for byte, as CI will from the commit that
+adds the file:
 
 ```powershell
 uv run --frozen python scripts/preference_ladder.py
