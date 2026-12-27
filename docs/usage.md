@@ -802,8 +802,10 @@ of the finished runs.
 The note's [Preference stage
 rows](decisions/self-served-runs.md#preference-stage-rows) register these
 runs: each of the six adapters answers the dev prompts and then the test
-prompts, C4 alone, 912 requests in all. Four more runs, the base model and
-the SFT adapters, go only if the deploy builds a new image. Its Rules hold.
+prompts, C4 alone, 912 requests in all. All twelve ran on 2026-12-27, in 62
+minutes for USD 0.84, and none is due; this section is the record of how.
+Four more runs, the base model and the SFT adapters, would have gone only if
+the deploy had built a new image, and it built none. Its Rules hold.
 First, with no key and no GPU, write each adapter's config and copy each run's
 prompt set to where the call step reads it:
 

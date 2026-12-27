@@ -1,9 +1,22 @@
-# Preference-stage samplings and training runs
+# Preference stage: samplings, training runs and result
 
-The three SFT adapters' answers to training prompts, drawn for the
-[preference stage](../../decisions/preference-stage.md). Every answer here
-comes from vLLM's offline engine, a second inference path beside the server
-that gave the published scores.
+The records of the [preference stage](../../decisions/preference-stage.md):
+the three SFT adapters' answers to training prompts, the six training runs on
+the pairs made from them, and what the six new adapters scored. Every sampled
+answer here comes from vLLM's offline engine, a second inference path beside
+the server that gave the published scores.
+
+`ladder.json` is the result, from the evaluation session of 2026-12-27: the
+registered reading, DPO minus control on test C4 strong exact over three
+seeds, which is a loss, and beside it the rates of the base model, SFT, DPO and
+the control, the steps between them and each row's guardrails, which are
+described and never read. The rows' answers and scores are in
+`docs/results/test-qwen3-1.7b-{dpo,ctl}-s<seed>-2026-12-27`.
+
+`analysis.json` counts where those answers went: how often each row asks for
+clarification, how the outcomes moved from one arm to another, and which
+status the training pairs prefer. It was written after the result was known,
+so it is post hoc and decides nothing.
 
 `sampling-1` is the first sampling, of 2026-12-25. It holds a folder per seed
 and `readings.json`: the pair counts, the tables of how many of a prompt's
@@ -44,5 +57,7 @@ adapter that still hold the value its SFT start holds, the A and the B matrices
 apart. The adapters themselves are not committed.
 
 `scripts/pool_labels.py` wrote the labels, `scripts/preference_readings.py`
-the pairs and the readings, and `scripts/preference_runs.py` published the
-runs' records. CI runs all three with `--check`.
+the pairs and the readings, `scripts/preference_runs.py` published the runs'
+records, and `scripts/preference_ladder.py` and
+`scripts/preference_analysis.py` wrote the two files of the result. CI runs all
+five with `--check`.
