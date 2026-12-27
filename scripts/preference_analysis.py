@@ -178,8 +178,8 @@ def _seed(results: Path, seed: int, arms: Mapping[str, Row]) -> Document:
         "seed": seed,
         "moves": [
             {
-                "first": first,
-                "second": second,
+                "from": first,
+                "to": second,
                 "outcomes": _flows(
                     (outcomes[first][key].value, outcomes[second][key].value)
                     for key in outcomes[first]

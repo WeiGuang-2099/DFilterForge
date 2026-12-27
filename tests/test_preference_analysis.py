@@ -1,4 +1,4 @@
-"""The post hoc counts of the preference rows, on one small seed."""
+"""The post hoc counts of the preference rows, on two small seeds."""
 
 from __future__ import annotations
 
@@ -18,6 +18,9 @@ _READY = '{"status":"ready","intent_ir":{}}'
 _ASK = '{"status": "needs_clarification","intent_ir":null}'
 # The key never closes, so the answer ran to the token cap.
 _BROKEN = '{"status":"needs_clarification","intent_ir:null}\ufeff\ufeff'
+# The same slip in an answer that stopped, and a cut with its key closed.
+_STOPPED = '{"status":"needs_clarification","intent_ir:null}'
+_CUT = '{"status":"ready","intent_ir":{'
 _CLOSED = {"answers": 0, "asks": 0, "cut_at_token_cap": 0}
 
 Answers = Mapping[str, tuple[OutcomeV1, str]]
@@ -42,7 +45,7 @@ _SFT: Answers = {
     "a": (OutcomeV1.STRONG_EXACT, _READY),
     "b": (OutcomeV1.SILENT_WRONG, _READY),
     "c": (OutcomeV1.STRONG_EXACT, _READY),
-    "d": (OutcomeV1.INVALID, _READY),
+    "d": (OutcomeV1.MALFORMED, _CUT),
     "q": (OutcomeV1.ABSTAINED, _ASK),
 }
 _CONTROL: Answers = _SFT | {"b": (OutcomeV1.STRONG_EXACT, _READY)}
@@ -51,7 +54,7 @@ _DPO: Answers = {
     "b": (OutcomeV1.MALFORMED, _BROKEN),
     "c": (OutcomeV1.STRONG_EXACT, _READY),
     "d": (OutcomeV1.STRONG_EXACT, _READY),
-    "q": (OutcomeV1.ABSTAINED, _ASK),
+    "q": (OutcomeV1.MALFORMED, _STOPPED),
 }
 
 
@@ -74,7 +77,7 @@ def _write(results: Path, run: str, answers: Answers) -> None:
         {
             "item_id": key,
             "response_text": text,
-            "finish_reason": "length" if text == _BROKEN else "stop",
+            "finish_reason": "length" if text in (_BROKEN, _CUT) else "stop",
         }
         for key, (_, text) in answers.items()
     ]
@@ -87,21 +90,42 @@ def _write(results: Path, run: str, answers: Answers) -> None:
 
 
 def _tree(results: Path) -> Path:
-    """One seed's three rows, the ladder that names them and its pairs."""
-    arms = {"sft": _SFT, "dpo": _DPO, "control": _CONTROL}
-    for arm, answers in arms.items():
-        _write(results, f"run-{arm}", answers)
-    rows = [{"arm": arm, "seed": 17, "run": f"run-{arm}"} for arm in arms]
-    folder = results / "preference" / "sampling-2" / "s17"
-    folder.mkdir(parents=True)
+    """Two seeds' rows, the ladder that names them and their pairs.
+
+    Seed 42's arms all answer as the control does, so no total is one seed's.
+    """
+    arms = {
+        ("sft", 17): _SFT,
+        ("sft", 42): _CONTROL,
+        ("dpo", 17): _DPO,
+        ("dpo", 42): _CONTROL,
+        ("control", 17): _CONTROL,
+        ("control", 42): _CONTROL,
+    }
+    for (arm, seed), answers in arms.items():
+        _write(results, f"run-{arm}-s{seed}", answers)
+    rows = [{"arm": a, "seed": s, "run": f"run-{a}-s{s}"} for a, s in arms]
+    (results / "preference").mkdir()
     (results / "preference" / "ladder.json").write_text(
         json.dumps({"rows": rows}), "utf-8"
     )
-    pairs = [(_READY, _READY), (_ASK, _READY), (_ASK, "{"), (_READY, _ASK)]
-    lines = [json.dumps({"chosen": c, "rejected": r}) for c, r in pairs]
-    (folder / "pairs.jsonl.gz").write_bytes(
-        gzip.compress("\n".join(lines).encode("utf-8"))
-    )
+    pairs = {
+        17: [
+            (_READY, _READY),
+            (_ASK, _READY),
+            (_ASK, "{"),
+            (_ASK, _ASK),
+            (_READY, _ASK),
+        ],
+        42: [(_ASK, _READY)],
+    }
+    for seed, own in pairs.items():
+        folder = results / "preference" / "sampling-2" / f"s{seed}"
+        folder.mkdir(parents=True)
+        lines = [json.dumps({"chosen": c, "rejected": r}) for c, r in own]
+        (folder / "pairs.jsonl.gz").write_bytes(
+            gzip.compress("\n".join(lines).encode("utf-8"))
+        )
     return results
 
 
@@ -110,7 +134,10 @@ def test_it_counts_the_asks_the_moves_and_what_the_pairs_teach(
 ) -> None:
     built = analysis.build(_tree(tmp_path))
 
-    rows = {row["arm"]: row for row in built["rows"]}
+    rows, others = (
+        {row["arm"]: row for row in built["rows"] if row["seed"] == seed}
+        for seed in (17, 42)
+    )
     assert built["post_hoc"] is True
     assert built["ready_items"] == 4
     assert rows["sft"]["asks"] == {
@@ -123,16 +150,21 @@ def test_it_counts_the_asks_the_moves_and_what_the_pairs_teach(
     assert rows["dpo"]["asks"]["ready"] == 2
     assert rows["dpo"]["ready_asks_malformed"] == 1
     assert rows["dpo"]["unclosed_intent_ir"] == {
-        "answers": 1,
-        "asks": 1,
+        "answers": 2,
+        "asks": 2,
         "cut_at_token_cap": 1,
     }
-    (seed,) = built["seeds"]
+    seed, other = built["seeds"]
+    assert [(move["from"], move["to"]) for move in seed["moves"]] == [
+        ("sft", "dpo"),
+        ("sft", "control"),
+        ("control", "dpo"),
+    ]
     assert seed["moves"][2] == {
-        "first": "control",
-        "second": "dpo",
+        "from": "control",
+        "to": "dpo",
         "outcomes": {
-            "invalid": {"strong_exact": 1},
+            "malformed": {"strong_exact": 1},
             "strong_exact": {
                 "abstained": 1,
                 "malformed": 1,
@@ -146,14 +178,22 @@ def test_it_counts_the_asks_the_moves_and_what_the_pairs_teach(
     }
     assert seed["pairs"] == {
         "by_status": {
-            "needs_clarification": {"ready": 1, "unreadable": 1},
+            "needs_clarification": {
+                "needs_clarification": 1,
+                "ready": 1,
+                "unreadable": 1,
+            },
             "ready": {"needs_clarification": 1, "ready": 1},
         },
         "toward_asking": 2,
         "away_from_asking": 1,
     }
-    assert built["over_seeds"] == seed["split"] | {
-        "toward_asking": 2,
+    assert others["dpo"]["asks"]["ready"] == 0
+    assert (other["seed"], other["pairs"]["toward_asking"]) == (42, 1)
+    assert built["over_seeds"] == {
+        "dpo_asked": {"items": 2, "control_exact": 2, "dpo_exact": 0},
+        "dpo_answered": {"items": 6, "control_exact": 4, "dpo_exact": 5},
+        "toward_asking": 3,
         "away_from_asking": 1,
     }
 
@@ -165,7 +205,7 @@ def test_check_passes_only_on_the_written_counts(tmp_path: Path) -> None:
     missing = analysis.main(["--check", *where])
     written = analysis.main(where)
     checked = analysis.main(["--check", *where])
-    (results / "run-dpo" / "scored" / "outcomes.jsonl").unlink()
+    (results / "run-dpo-s17" / "scored" / "outcomes.jsonl").unlink()
     without = analysis.main(["--check", *where])
 
     assert (missing, written, checked, without) == (1, 0, 0, 2)
