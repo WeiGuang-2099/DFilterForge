@@ -3028,9 +3028,9 @@ where an item says it is the maintainer's order.
    brought Modal's total to USD 5.16, the schema and few-shot rows and
    the adapters' repair round (PRs #48 to #50) to USD 6.32, and the base
    row's and the seeds' answers to the two field sets (registered in PR
-   #53) to USD 8.06, and the preference stage's two samplings to USD
-   9.90 ([Measured in the self-served
-   note](decisions/self-served-runs.md#measured)).
+   #53) to USD 8.06, the preference stage's two samplings to USD 9.90,
+   and its six training runs with their rehearsal to USD 11.03 ([Measured
+   in the self-served note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds, and the
    registration of verifier-labelled DPO and a continued-SFT control,
    three seeds each, and the GRPO gate (PR #52), before any sampling.
@@ -3073,9 +3073,10 @@ where an item says it is the maintainer's order.
   2026-11-05: the baseline rows' passes, before and after their
   correction, and the 1.7B repair round's dev and test arms; and on
   2026-12-19: the eight field runs. The sampler, which needs no server,
-  ran on 2026-12-25 and again on 2026-12-26, each time once per seed.
+  ran on 2026-12-25 and again on 2026-12-26, each time once per seed,
+  and the preference trainers on 2026-12-27, a rehearsal and six runs.
   Every bill is in the [self-served
-  note](decisions/self-served-runs.md) (Measured), USD 9.90 in all, an
+  note](decisions/self-served-runs.md) (Measured), USD 11.03 in all, an
   app of 2026-10-29 that sent none of these requests included;
   `docs/usage.md` keeps the estimates. Not observed: a request
   without the token, which should get 401, and scale to zero, since each
