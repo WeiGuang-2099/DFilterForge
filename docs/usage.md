@@ -196,7 +196,13 @@ are pending; the note gives the order and the stop rules:
 uv run --frozen python scripts/model_run.py call --prepare-dir artifacts/model-eval/SET --run-id RUN --config docs/decisions/evidence/bakeoff/configs/CONFIG.json --max-usd CAP --source-revision (git rev-parse --short HEAD) --gate-first --max-attempts 3 --min-interval-seconds 1.0
 ```
 
-Publish and score each complete run as under Hosted model run.
+Publish and score each complete run as under Hosted model run. Then write
+the readings to `docs/results/list-arms/` and check them as CI does:
+
+```powershell
+uv run --frozen python scripts/list_reading.py
+uv run --frozen python scripts/list_reading.py --check
+```
 
 ## Self-served runs on Modal
 
