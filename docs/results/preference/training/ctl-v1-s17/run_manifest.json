@@ -1,0 +1,114 @@
+{
+  "schema_version": "preference-run/1.0",
+  "arm": "control",
+  "mode": "qlora",
+  "rehearsal": false,
+  "model": {
+    "id": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "tokenizer": {
+    "id": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "start": {
+    "adapter_model.safetensors": "906104d4b304531e916a42ad8520de4ffa27a0e2292dfca0d27a5792e01bc97e",
+    "adapter_config.json": "6b37941dccaa27be64c5f77a2c205b4d77c54f4ce64887c7ea9661586160c23a"
+  },
+  "pairs": {
+    "file": "docs/results/preference/sampling-2/s17/pairs.jsonl.gz",
+    "lines_sha256": "f2a797f36902b438f23ac6c06127ac916bad696a182a6f2eefaedf117885159b",
+    "prompts_sha256": "c6ea7a158356cc21cc58d5b7671d507e771c131a07da77c9efe9712cd9d4d9ca",
+    "rows": 173,
+    "prompt_tokens": 216039,
+    "chosen_tokens": 17499,
+    "rejected_tokens": 17370,
+    "max_tokens": 1527
+  },
+  "seed": 17,
+  "recipe": {
+    "quantization": "nf4, double quant, bf16 compute",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "epochs": 3,
+    "max_steps": -1,
+    "batch_size": 4,
+    "gradient_accumulation": 4,
+    "learning_rate": 0.0002,
+    "lr_scheduler": "cosine",
+    "warmup": 0.03,
+    "max_grad_norm": 0.3,
+    "optim": "adamw_torch",
+    "logging_steps": 5,
+    "rows": null,
+    "loss": "cross_entropy",
+    "max_length": null
+  },
+  "out_of_memory": [],
+  "checkpoint": "final step; no selection on dev or test",
+  "steps": 33,
+  "epochs": 3.0,
+  "train_loss": 0.004828357822120641,
+  "loss_curve": [
+    [
+      1,
+      0.005539163015782833
+    ],
+    [
+      5,
+      0.003883741097524762
+    ],
+    [
+      10,
+      0.012607136368751526
+    ],
+    [
+      15,
+      0.005387873575091362
+    ],
+    [
+      20,
+      0.003282121196389198
+    ],
+    [
+      25,
+      0.0034497104585170745
+    ],
+    [
+      30,
+      0.0007118156645447016
+    ]
+  ],
+  "runtime_seconds": 384.3,
+  "device": "NVIDIA L4",
+  "image": "im-dHDSp8A0CDBmQSL4czBARe",
+  "libraries": {
+    "torch": "2.14.1+cu126",
+    "transformers": "5.18.0",
+    "trl": "1.14.1",
+    "peft": "0.21.2",
+    "accelerate": "1.15.0",
+    "datasets": "5.0.1",
+    "bitsandbytes": "0.50.2"
+  },
+  "code": {
+    "train_control.py": "c37b18abdfeb1d070941532b3e65559d223c8567baa59c2a75b819c41581682f",
+    "pair_rows.py": "97ebd0ff5dc3791fb80871245e1c87323fe853f6414ec5c66e5f9bc5350d464e",
+    "preference_run.py": "02d8a72e2fd659d643c7c0f9facd9b861fbf0a7ebfc6f68e1a597ddbfe6583ed",
+    "train_sft.py": "cc118ef0e601fcce94381f765f77433be0396f105165bd1131778ac052c7e62c"
+  },
+  "adapter": {
+    "adapter_model.safetensors": "b8bdf48ac5ab99394d58423e660d823cdb5fb4b00ec356b05b2b7567df45e9bf",
+    "adapter_config.json": "6b37941dccaa27be64c5f77a2c205b4d77c54f4ce64887c7ea9661586160c23a"
+  }
+}

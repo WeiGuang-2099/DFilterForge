@@ -204,8 +204,9 @@ COPY data ./data
 # rest of docs/ stays out, so the tests that read it still skip here.
 COPY docs/usage.md ./docs/usage.md
 # The Modal glue and the scripts it runs on the GPU, which
-# tests/test_modal_glue.py, tests/test_sample_pool.py and
-# tests/test_pair_rows.py read without modal, torch or vLLM installed.
+# tests/test_modal_glue.py, tests/test_sample_pool.py,
+# tests/test_pair_rows.py and tests/test_preference_runs.py read without
+# modal, torch or vLLM installed.
 COPY modal ./modal
 COPY training/train_sft.py training/sample_pool.py training/pair_rows.py \
     training/preference_run.py training/train_dpo.py \

@@ -1,4 +1,4 @@
-# Preference-stage samplings
+# Preference-stage samplings and training runs
 
 The three SFT adapters' answers to training prompts, drawn for the
 [preference stage](../../decisions/preference-stage.md). Every answer here
@@ -22,8 +22,27 @@ seed had the 100 pairs it needs: sixteen answers to each of the 749 prompts
 that pairs come from, at temperature 1.0 instead of 0.8. Its folders hold the
 same files but no `greedy.jsonl.gz`, and its `readings.json` has the pair
 counts but no tables and no gate, since those read the first sampling alone.
-The preference adapters will be trained on these pairs; none is trained yet.
-Nothing trains on `sampling-1`'s.
+The preference adapters are trained on these pairs. Nothing trains on
+`sampling-1`'s.
 
-`scripts/pool_labels.py` wrote the labels and `scripts/preference_readings.py`
-the pairs and the readings. CI runs both with `--check`.
+`training` holds the records of the six training runs of 2026-12-27, one
+folder per run: `dpo-v1-s<seed>` is DPO on a seed's pairs, and
+`ctl-v1-s<seed>` its control, continued SFT on the same pairs' chosen answers.
+In each folder:
+
+- `run_manifest.json`: the recipe, seed, pairs, steps, libraries, image and
+  scripts of the run, and the digests of its start adapter and of the adapter
+  it trained.
+- `log.jsonl`: the trainer's log, at the first step and then every fifth, with
+  DPO's rewards.
+- `out_of_memory.jsonl`, where a run halved its pairs per device: the error of
+  each attempt that ran out of memory.
+
+Beside the folders, `adapters.sha256` lists the digests of each trained
+adapter's weights and config, and `unchanged.json` counts the entries of each
+adapter that still hold the value its SFT start holds, the A and the B matrices
+apart. The adapters themselves are not committed.
+
+`scripts/pool_labels.py` wrote the labels, `scripts/preference_readings.py`
+the pairs and the readings, and `scripts/preference_runs.py` published the
+runs' records. CI runs all three with `--check`.

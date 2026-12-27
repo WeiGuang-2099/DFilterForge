@@ -641,9 +641,11 @@ from `sft-v1-s<seed>/adapter` on the `dfilterforge-adapters` volume and writes
 `dpo-v1-s<seed>/` or `ctl-v1-s<seed>/` there: the adapter, `log.jsonl` and
 `run_manifest.json`. It needs no deploy, no key and no call config.
 
-No session has measured the pace. From SFT's, 12 seconds a step on the same
-GPU, a DPO run should take 20 to 25 minutes and a control run about 8,
-loading included, and the six under USD 2. A run is cut off at two hours.
+The six ran on 2026-12-27 ([records](results/preference/README.md)): a DPO
+run trained for 14 to 20 minutes and a control run for 5 to 7, loading not
+included. The estimate before them, from SFT's 12 seconds a step on the same
+GPU, was 20 to 25 minutes for a DPO run and about 8 for a control run, loading
+included, and the six under USD 2. A run is cut off at two hours.
 
 The six train on one image, which Modal builds from `training/uv.lock` when
 the rehearsal below starts. Change nothing under `training/` between the
@@ -672,8 +674,8 @@ foreach ($a in "dpo", "control") { modal run --detach modal/train_preference.py 
 ```
 
 Each ends with a line such as `{"arm": "dpo", "steps": 2, ...}`, and DPO's
-will probably print `out of memory` once before it, as described below. Copy
-both out (free):
+may print `out of memory` once before it, as described below. Copy both out
+(free):
 
 ```powershell
 New-Item -ItemType Directory -Force artifacts/preference | Out-Null
@@ -701,11 +703,11 @@ modal run --detach modal/train_preference.py --arm dpo --seed 17
 The log shows the trainer's lines, step 1 first and then every fifth step, of
 33, 27 and 36 steps for seeds 17, 42 and 2026. `out of memory` is no stop:
 the script starts over with half the pairs per device and twice the
-accumulation, as registered, up to twice. A DPO run will probably print it
-once: at 4 pairs per device the logits of its eight sequences, the
-reference's and the gradients come to more than the L4's 22 GiB, by an
-estimate from the pairs' lengths that no run has checked. Four things end
-the session:
+accumulation, as registered, up to twice. A DPO run may print it once: at 4
+pairs per device the logits of its eight sequences, the reference's and the
+gradients come to more than the L4's 22 GiB, by an estimate from the pairs'
+lengths. On 2026-12-27 the DPO runs of seeds 17 and 42 printed it once, and
+seed 2026's and the rehearsal did not. Four things end the session:
 
 - `stopped, pipeline defect`: a check found the pipeline wrong, so the run
   says nothing about the model. Start no other run. The maintainer fixes the
@@ -756,6 +758,44 @@ modal app list
 
 Then read the session's GPU time and cost on Modal's usage page and give them
 to the maintainer, who commits the six runs' records.
+
+The maintainer publishes the records in the test image, where `--source` and
+`--starts` name the two copies of the volume under `artifacts/`:
+
+```powershell
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" --volume "${PWD}/artifacts:/workspace/artifacts:ro" test python scripts/preference_runs.py --source artifacts/preference --starts artifacts/sft
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs:ro" test python scripts/preference_runs.py --check
+```
+
+The first line copies each run's `run_manifest.json` and `log.jsonl` to
+`docs/results/preference/training/<run>/`, with `out_of_memory.jsonl` where a
+run halved its batch, and writes two files beside the six folders:
+`adapters.sha256`, the digests of each adapter's weights and config, and
+`unchanged.json`, how many entries of each adapter still hold the value its
+SFT start has. It counts those from the two adapters, which stay in
+`artifacts/`, and reads nothing under `rehearsal/`. It writes nothing unless
+the six pass the checks of the second line, which CI runs: each run's arm,
+seed, pairs, start and steps, one image, one set of libraries and one copy of
+each script across the six, the two arms' recipes, DPO's first rewards and
+every logged loss and gradient norm. A run that stopped as a failure is
+published by its `stopped.json` and the log so far, and both lines then say
+that the primary reading is reported not run. A pipeline defect, a run cut
+off and a run not made are not published, and neither are the other five
+until that run is settled: the script publishes six runs or none, so after a
+failure the others still have to end before any record is committed.
+
+A run is finished once its `run_manifest.json` is written
+([entry of 2026-12-27](decisions/preference-stage.md#results-and-corrections)).
+If its process then dies of a fault of its own, the `modal run` line ends
+with an error and the directory holds `stopped.json` beside the manifest.
+That run is finished: leave its directory as it is. The first line publishes
+the two files, and each line names the run and the signal. Any other
+`stopped.json` beside a manifest is reported, and nothing is published.
+
+One thing the script leaves to the note. A correction that changes a script
+under `training/` after some runs have finished leaves two copies of it among
+the six, and the check reports that: the correction's entry says what becomes
+of the finished runs.
 
 ## Judge study
 

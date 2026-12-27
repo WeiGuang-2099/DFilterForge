@@ -1,0 +1,116 @@
+{
+  "schema_version": "preference-run/1.0",
+  "arm": "dpo",
+  "mode": "qlora",
+  "rehearsal": false,
+  "model": {
+    "id": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "tokenizer": {
+    "id": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "start": {
+    "adapter_model.safetensors": "f3126d07cb8e08da4c7d3486bd9f2fc6edc08e4edef8dece24e1c41f53f1cf3c",
+    "adapter_config.json": "6b37941dccaa27be64c5f77a2c205b4d77c54f4ce64887c7ea9661586160c23a"
+  },
+  "pairs": {
+    "file": "docs/results/preference/sampling-2/s42/pairs.jsonl.gz",
+    "lines_sha256": "f32c424c20191af6ab9b7055216ef96d3774d1040621858223ec6e4f116e3511",
+    "prompts_sha256": "c6ea7a158356cc21cc58d5b7671d507e771c131a07da77c9efe9712cd9d4d9ca",
+    "rows": 138,
+    "prompt_tokens": 174274,
+    "chosen_tokens": 12853,
+    "rejected_tokens": 14295,
+    "max_tokens": 1574
+  },
+  "seed": 42,
+  "recipe": {
+    "quantization": "nf4, double quant, bf16 compute",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "epochs": 3,
+    "max_steps": -1,
+    "batch_size": 2,
+    "gradient_accumulation": 8,
+    "learning_rate": 5e-05,
+    "lr_scheduler": "cosine",
+    "warmup": 0.03,
+    "max_grad_norm": 0.3,
+    "optim": "adamw_torch",
+    "logging_steps": 5,
+    "rows": null,
+    "loss": "sigmoid",
+    "beta": 0.1,
+    "max_length": null
+  },
+  "out_of_memory": [
+    {
+      "batch_size": 4,
+      "error": "CUDA out of memory. Tried to allocate 6.51 GiB. GPU 0 has a total capacity of 22.08 GiB of which 5.90 GiB is free. Process 1 has 16.17 GiB memory in use. Of the allocated memory 12.50 GiB is allocated by PyTorch, and 3.44 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+  ],
+  "checkpoint": "final step; no selection on dev or test",
+  "steps": 27,
+  "epochs": 3.0,
+  "train_loss": 0.3218550604802591,
+  "loss_curve": [
+    [
+      1,
+      0.6931471824645996
+    ],
+    [
+      5,
+      0.6271601319313049
+    ],
+    [
+      10,
+      0.40029129981994627
+    ],
+    [
+      15,
+      0.26294655799865724
+    ],
+    [
+      20,
+      0.21280739307403565
+    ],
+    [
+      25,
+      0.15908113718032837
+    ]
+  ],
+  "runtime_seconds": 817.1,
+  "device": "NVIDIA L4",
+  "image": "im-dHDSp8A0CDBmQSL4czBARe",
+  "libraries": {
+    "torch": "2.14.1+cu126",
+    "transformers": "5.18.0",
+    "trl": "1.14.1",
+    "peft": "0.21.2",
+    "accelerate": "1.15.0",
+    "datasets": "5.0.1",
+    "bitsandbytes": "0.50.2"
+  },
+  "code": {
+    "train_dpo.py": "26569521f35bd1176ef1500d558d0c74099ea90256e563b5287ead35cb44efe7",
+    "pair_rows.py": "97ebd0ff5dc3791fb80871245e1c87323fe853f6414ec5c66e5f9bc5350d464e",
+    "preference_run.py": "02d8a72e2fd659d643c7c0f9facd9b861fbf0a7ebfc6f68e1a597ddbfe6583ed",
+    "train_sft.py": "cc118ef0e601fcce94381f765f77433be0396f105165bd1131778ac052c7e62c"
+  },
+  "adapter": {
+    "adapter_model.safetensors": "081d16cf151cb44c56fa50d426eebc1a33555142e191ebf83e519dedcdac445f",
+    "adapter_config.json": "6b37941dccaa27be64c5f77a2c205b4d77c54f4ce64887c7ea9661586160c23a"
+  }
+}

@@ -21,8 +21,8 @@ failed on 2026-12-25, so there is no second pool and no secondary reading,
 and the stage runs as registered on 2026-12-10, with the two changes that
 [Results and corrections](#results-and-corrections) dates to that day. The
 first sampling followed the same day and left every seed under 100 pairs. The
-registered fallback, on 2026-12-26, gave every seed enough, so the training is
-next.)
+registered fallback, on 2026-12-26, gave every seed enough, and the six
+training runs finished on 2026-12-27, so the evaluation is next.)
 
 ## When this was written
 
@@ -1326,6 +1326,11 @@ and its partial output is never read.
     named here, and the rehearsal is made again. If it shows that the
     recipe cannot run as registered, no run starts until an amendment here
     says what changes and why. Failures holds for the six runs unchanged.
+  - 2026-12-27, what the rehearsal showed: both arms wrote a manifest and
+    no stop record, on image `im-dHDSp8A0CDBmQSL4czBARe`, and saved their
+    adapter in bf16. DPO trained at 4 pairs per device, with no
+    out-of-memory note in two steps that hold 32 of seed 17's 173 pairs,
+    and those steps took 73.2 seconds; the control's took 26.2.
   - A limit known before the runs. On a 4-bit model TRL keeps the trained
     adapter in bf16, in both arms as in SFT's runs, so a step smaller than
     half the distance between neighbouring bf16 values leaves a weight as
@@ -1337,3 +1342,64 @@ and its partial output is never read.
     them, and the control can move every entry. No setting changes for
     this. The entries each run left unchanged are counted from its saved
     adapter and reported with its records.
+- 2026-12-27, when a run is finished, on the owner's ruling, before any of
+  the six runs. It changes no setting under Training. A run is finished
+  once its manifest is written: by then its adapter and its log are saved,
+  the saved weights are checked and the adapter's two files are digested.
+  What the run's process does after that is no part of the run. The entry
+  of 2026-12-26 calls a process that dies of a fault of its own a failure,
+  and that holds for one that dies before its manifest is written. One
+  that dies after it leaves a stop record beside the manifest, written by
+  the process that started it: the run is finished, and the stop record is
+  published with the manifest, so the crash stays on record. A process
+  killed from outside once its manifest is written leaves no stop record,
+  and that run was a finished one already. Why: the training code takes a
+  directory with a manifest for a finished run, whatever else it holds,
+  while the entry of 2026-12-26 would make the same directory a failure.
+  Once the adapter is on file, nothing the Failures rule guards against is
+  in play: no run is made again, re-tuned or judged by its curves.
+  `scripts/preference_runs.py` publishes such a run with both records, and
+  reports any other stop record that lies beside a manifest.
+- 2026-12-27, the six training runs: all six finished and none is a
+  failure ([records](../results/preference/README.md)), so the stage goes
+  on to the evaluation.
+  - Session, 2026-12-27, started after the entry above was pushed: the
+    rehearsal and then the six runs, all on image
+    `im-dHDSp8A0CDBmQSL4czBARe`. No run left a stop record. Each DPO run's
+    first logged rewards are 0, as the reference check requires, and no
+    logged loss or gradient norm is a NaN or an infinity.
+
+    | | Seed 17 | Seed 42 | Seed 2026 |
+    | --- | ---: | ---: | ---: |
+    | Optimizer steps, three epochs of the seed's pairs | 33 | 27 | 36 |
+    | DPO: pairs per device / seconds of training | 2 / 999.6 | 2 / 817.1 | 4 / 1,221.1 |
+    | Control: pairs per device / seconds of training | 4 / 384.3 | 4 / 315.1 | 4 / 402.9 |
+
+  - Out of memory: DPO's runs of seeds 17 and 42 ran out of memory once, at
+    4 pairs per device, and trained at 2 with 8 accumulation steps, as
+    registered. Seed 2026's DPO run and the three controls trained at 4. Of
+    the cases the entry of 2026-12-26 names under Halving, one therefore
+    applies: in seed 17's DPO run an epoch's last micro-batch is short, and
+    its pair weighs more than the others in that one step.
+  - Entries left as the start has them, counted bit for bit from each saved
+    adapter against its SFT start
+    ([counts](../results/preference/training/unchanged.json)). Every
+    adapter is saved in bf16, with 8,257,536 entries in its A matrices and
+    9,175,040 in its B matrices:
+
+    | Unchanged entries | Seed 17 | Seed 42 | Seed 2026 |
+    | --- | ---: | ---: | ---: |
+    | DPO, A matrices | 2,068,621 (25.1%) | 2,316,275 (28.1%) | 2,654,991 (32.2%) |
+    | DPO, B matrices | 92,266 (1.0%) | 107,438 (1.2%) | 89,722 (1.0%) |
+    | DPO, share of the adapter | 12.4% | 13.9% | 15.7% |
+    | Control, A matrices | 233,418 (2.8%) | 225,140 (2.7%) | 245,386 (3.0%) |
+    | Control, B matrices | 39,302 (0.4%) | 42,848 (0.5%) | 39,879 (0.4%) |
+    | Control, share of the adapter | 1.6% | 1.5% | 1.6% |
+
+    The entry of 2026-12-26 counted 20 percent of the A entries too large
+    for DPO's rate to move. DPO left 25 to 32 percent of the A entries
+    unchanged, and the control about 3 percent. The count does not say
+    which entries those are. No setting changes for this.
+  - What follows: Order's step 6, unchanged. None of the six is a failure,
+    so the Failures rule leaves the primary reading to be run. No run is
+    made again, and no setting changes because of these numbers.
