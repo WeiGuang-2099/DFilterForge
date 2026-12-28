@@ -113,6 +113,8 @@ _PORT_443_CASES = frozenset(
 _SENT_AS_BEFORE = tuple(
     "settings prices endpoint_host max_attempts min_interval_seconds".split()
 )
+# After this many calls a run has ended, whatever is still pending.
+_MAX_CALLS = 30
 _FAILURE = 2
 _MISMATCH = 1
 
@@ -622,7 +624,7 @@ def _answered(manifest: Mapping[str, Any]) -> tuple[int, int]:
 
 
 def _first_try(results: Path, run: str) -> dict[str, Any]:
-    """What the outage that a re-run replaces answered and was charged.
+    """What the outage that a re-run replaces answered and was charged at most.
 
     Raises:
         DFilterForgeError: Its manifest is not published, or is another
@@ -630,14 +632,25 @@ def _first_try(results: Path, run: str) -> dict[str, Any]:
     """
     manifest = _read(results / FOLDER / f"first-try-{run}.json")
     answered, prompts = _answered(manifest)
-    if manifest["run_id"] != run or 2 * answered >= prompts:
+    stops = [each["stop_reason"] for each in manifest["invocations"]]
+    ended = (
+        not any(each["pending"] for each in manifest["conditions"])
+        or len(stops) >= _MAX_CALLS
+        or (not answered and stops[-1] == "budget")
+    )
+    if (
+        manifest["run_id"] != run
+        or 2 * answered >= prompts
+        or not ended
+        or "thinking_not_honoured" in stops
+    ):
         raise DFilterForgeError(
             "not_registered", f"{run} was no outage, so no re-run counts"
         )
     return {
         "answered": answered,
         "prompts": prompts,
-        "charged_usd": manifest["charged_usd_upper_bound"],
+        "charged_usd_at_most": manifest["charged_usd_upper_bound"],
     }
 
 

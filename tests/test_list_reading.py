@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 import importlib.util
 import json
 from pathlib import Path
@@ -454,22 +454,78 @@ def test_a_rerun_answers_for_its_run_but_never_beside_it(
     assert built["sent"][rerun]["first_try"] == {
         "answered": 11,
         "prompts": 24,
-        "charged_usd": 0.02,
+        "charged_usd_at_most": 0.02,
     }
     assert both.value.code == "run_not_resolved"
 
 
-def _first_try(results: Path, run: str, answered: int) -> None:
+def _first_try(
+    results: Path,
+    run: str,
+    answered: int,
+    pending: int = 0,
+    stops: Sequence[str | None] = (None,),
+) -> None:
     """Publishes the manifest of a run whose re-run answers for it."""
-    counts = {"completed": answered, "failed": 20 - answered, "pending": 4}
+    counts = {
+        "completed": answered,
+        "failed": 24 - answered - pending,
+        "pending": pending,
+    }
     _write(
         results / reading.FOLDER / f"first-try-{run}.json",
         {
             "run_id": run,
             "conditions": [counts],
+            "invocations": [{"stop_reason": stop} for stop in stops],
             "charged_usd_upper_bound": 0.02,
         },
     )
+
+
+@pytest.mark.parametrize(
+    ("answered", "pending", "stops", "counts"),
+    [
+        (11, 0, [None], True),
+        (0, 20, ["budget"], True),
+        (5, 19, ["transient_failure"] * 30, True),
+        (5, 19, ["transient_failure"] * 29, False),
+        (1, 23, ["thinking_not_honoured"], False),
+        (11, 0, ["thinking_not_honoured"], False),
+        (3, 21, [None], False),
+        (8, 16, ["budget"], False),
+    ],
+    ids=[
+        "lost",
+        "no answer",
+        "30 calls",
+        "29 calls",
+        "gate",
+        "gate at the last prompt",
+        "not ended",
+        "budget",
+    ],
+)
+def test_only_an_ended_outage_is_sent_again(
+    results: Path,
+    answered: int,
+    pending: int,
+    stops: list[str | None],
+    counts: bool,
+) -> None:
+    """A gate stop is not run, and an unended run is resumed instead."""
+    run = reading.run_id("qwen3-32b", "open")
+    (results / run).rename(results / reading.rerun_id(run))
+    (results / run).mkdir()
+    shutil.copy(results / reading.rerun_id(run) / "prepare.json", results / run)
+    _first_try(results, run, answered, pending, stops)
+
+    if counts:
+        assert reading.rerun_id(run) in reading.registered(results)["sent"]
+        return
+    with pytest.raises(DFilterForgeError) as refused:
+        reading.registered(results)
+    assert refused.value.code == "not_registered"
 
 
 def test_a_rerun_counts_only_after_a_published_outage(results: Path) -> None:
