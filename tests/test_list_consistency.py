@@ -28,6 +28,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 _CASES = 12
 _PRINT = "vllm-0.21.0-84f508c7"
 _ABOVE, _BELOW, _UNSURE = "above 0", "below 0", "inconclusive"
+_UNKNOWN = "no.such.name"
 
 Names = frozenset[str]
 # What an answer is scored, and the names it uses, from the names it needs and
@@ -63,9 +64,14 @@ def _recalls(needed: Names, _: Names) -> tuple[OutcomeV1, Names]:
     return OutcomeV1.STRONG_EXACT, needed
 
 
-def _invents(*_: Names) -> tuple[OutcomeV1, Names]:
-    """Uses a name no list and no catalog holds."""
-    return OutcomeV1.INVALID, frozenset({"no.such.name"})
+def _invents(needed: Names, _: Names) -> tuple[OutcomeV1, Names]:
+    """Uses every needed name, and one that no list and no catalog holds."""
+    return OutcomeV1.INVALID, needed | {_UNKNOWN}
+
+
+def _mistypes(needed: Names, _: Names) -> tuple[OutcomeV1, Names]:
+    """Uses every needed name, one of them with a value of the wrong type."""
+    return OutcomeV1.INVALID, needed
 
 
 def _contradicts(needed: Names, listed: Names) -> tuple[OutcomeV1, Names]:
@@ -85,9 +91,9 @@ _SAYS: dict[tuple[str, str], Says] = {
     ("newfield", "lcs"): _reads,
     ("seenfield", "base"): _reads,
     ("seenfield", "sft"): _recalls,
-    ("seenfield", "lcs"): _recalls,
+    ("seenfield", "lcs"): _reads,
     ("test", "base"): _invents,
-    ("test", "sft"): _recalls,
+    ("test", "sft"): _reads,
     ("test", "lcs"): _invents,
 }
 
@@ -119,6 +125,7 @@ def _publish(
             item_id = f"mei-{len(prompts) + 1:04d}"
             listed = {"frame"} | needed if side == flipped else {"frame"}
             outcome, used = says(needed, frozenset(listed))
+            refused = "unknown_field" if _UNKNOWN in used else "type_mismatch"
             prompts.append(
                 {
                     "item_id": item_id,
@@ -142,9 +149,7 @@ def _publish(
                 item_id=item_id,
                 case_id=case_id,
                 outcome=outcome,
-                error_code=(
-                    "unknown_field" if outcome is OutcomeV1.INVALID else None
-                ),
+                error_code=refused if outcome is OutcomeV1.INVALID else None,
                 gold_field_count=len(needed),
                 retrieved_gold_field_count=len(needed & listed),
                 latency_ms=1.0,
@@ -190,6 +195,7 @@ def _train(results: Path, arm: str, seed: int) -> None:
 def _tree(tmp_path: Path, changed: Mapping[tuple[str, str], Says]) -> Path:
     """Every row of every set; ``changed`` says otherwise for an arm or a row."""
     results = tmp_path / "results"
+    right, wrong = OutcomeV1.STRONG_EXACT, OutcomeV1.SILENT_WRONG
     for split in ("dev", "test", *FIELD_SPLITS):
         for flipped in (False, True)[: 1 + (split in FIELD_SPLITS)]:
             for row, run in script.run_ids(split, flipped).items():
@@ -201,18 +207,21 @@ def _tree(tmp_path: Path, changed: Mapping[tuple[str, str], Says]) -> Path:
     for seed in _SEEDS:
         _train(results, "sft", seed)
         _train(results, "lcs", seed)
-    # The snap turns each adapter's answers into right ones.
+    # The snap turns the old adapters' answers into right ones and the new
+    # ones' into wrong ones. It leaves each row's last case as it was.
     snapped = {
         run: {
             "answers": {
                 f"mei-{number + 1:04d}": {
-                    "protocol": {"outcome": "strong_exact"}
+                    "protocol": {"outcome": right if old else wrong},
+                    "distance": {"outcome": wrong if old else right},
                 }
-                for number in range(2 * _CASES)
+                for number in range(2 * _CASES - 2)
             }
         }
         for row, run in script.run_ids("newfield").items()
         if row != "base"
+        for old in (row.startswith("sft"),)
     }
     _write(results / script.SNAP, {"runs": snapped})
     return results
@@ -240,20 +249,27 @@ def test_each_reading_compares_its_own_rows_on_its_own_measure(
         (1.0, _ABOVE),
         (1.0, _ABOVE),
         (-1.0, _BELOW),
-        (0.0, _UNSURE),
-        (0.0, _UNSURE),
-        (-1.0, _BELOW),
-        (0.0, _UNSURE),
+        (0.083333, _UNSURE),
+        (-0.833333, _BELOW),
+        (-0.5, _BELOW),
+        (1.0, _ABOVE),
         (-1.0, _BELOW),
         (-1.0, _BELOW),
     ]
+    # Fewer unknown names: every case goes down, and none is called better.
+    counts = document["readings"][2]["mean"]
+    assert (counts["cases_up"], counts["cases_down"]) == (0, _CASES)
 
 
-def test_an_adapter_no_better_than_an_old_one_leaves_no_conclusion(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("row", "says"),
+    [("sft-s17", _reads), ("lcs-s17", _invents)],
+    ids=["an old one like the new", "a new one like the old"],
+)
+def test_an_adapter_like_the_other_side_leaves_no_conclusion(
+    tmp_path: Path, row: str, says: Says
 ) -> None:
-    """Seed 17's SFT adapter does as well as the three new ones."""
-    results = _tree(tmp_path, {("newfield", "sft-s17"): _reads})
+    results = _tree(tmp_path, {("newfield", row): says})
 
     document = script.build(results)
 
@@ -261,6 +277,16 @@ def test_an_adapter_no_better_than_an_old_one_leaves_no_conclusion(
     seeds = document["readings"][0]["seeds"]
     assert [seed["difference"]["value"] for seed in seeds] == [0.0, 1.0, 1.0]
     assert _words(document)[:3] == ["rows overlap, no conclusion"] * 3
+
+
+def test_only_a_name_the_catalog_lacks_is_an_unknown_name(
+    tmp_path: Path,
+) -> None:
+    results = _tree(tmp_path, {("newfield", "sft"): _mistypes})
+
+    third = script.build(results)["readings"][2]
+
+    assert third["mean"]["difference"]["value"] == 0.0
 
 
 def test_a_primary_reading_is_taken_again_without_each_field(
@@ -326,6 +352,7 @@ def test_a_lost_row_costs_only_the_readings_that_need_it(
     results = _tree(tmp_path, {})
     lost = [
         script.run_ids("newfield", True)["lcs-s42"],
+        script.run_ids("seenfield")["lcs-s17"],
         script.run_ids("seenfield", True)["base"],
     ]
     for run in lost:
@@ -338,9 +365,17 @@ def test_a_lost_row_costs_only_the_readings_that_need_it(
         },
     )
 
-    words = _words(script.build(results))
+    document = script.build(results)
 
-    assert [n for n, word in enumerate(words, 1) if word == "not run"] == [2, 9]
+    words = enumerate(_words(document), 1)
+    assert [number for number, word in words if word == "not run"] == [2, 7, 9]
+    # What the row did under its flipped lists is still told.
+    (left,) = (
+        row
+        for row in document["described"]["rows"]["seenfield"]
+        if row["row"] == "lcs-s17"
+    )
+    assert left["needed_names"].keys() == {"flipped"}
 
 
 @contextlib.contextmanager
@@ -495,4 +530,7 @@ def test_committed_rows_give_the_published_differences() -> None:
     ):
         found = script.read_set(script.RESULTS, split, unmade)
         read = script.compare(script.RESULTS, found, measure, ("sft", "base"))
-        assert read["mean"].items() <= expected["mean"].items()
+        told = read["mean"]
+        told["first_better_cases"] = told.pop("cases_up")
+        told["second_better_cases"] = told.pop("cases_down")
+        assert told.items() <= expected["mean"].items()

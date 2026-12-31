@@ -504,6 +504,23 @@ def _apart(
     return reading
 
 
+def _paired(
+    universe: Any,
+    first: Shares,
+    second: Shares,
+    denominators: Shares,
+    words: Sequence[str] | None,
+) -> dict[str, Any]:
+    """The estimator's difference, its two counts named for its sign.
+
+    The headline calls them better cases; more unknown names are not.
+    """
+    told: dict[str, Any] = universe.paired(first, second, denominators, words)
+    told["cases_up"] = told.pop("first_better_cases")
+    told["cases_down"] = told.pop("second_better_cases")
+    return told
+
+
 def _compare(
     universe: Any,
     shares: Mapping[str, Shares],
@@ -522,7 +539,8 @@ def _compare(
     if not {*names[0], *names[1]} <= shares.keys():
         return {"reading": NOT_RUN_WORD}
     first, second = ([shares[row] for row in side] for side in names)
-    mean = universe.paired(
+    mean = _paired(
+        universe,
         _mean(first),
         _mean(second),
         denominators,
@@ -541,7 +559,7 @@ def _compare(
             for row in side
         },
         "seeds": [
-            {"seed": seed, **universe.paired(one, other, denominators, None)}
+            {"seed": seed, **_paired(universe, one, other, denominators, None)}
             for seed, one, other in zip(SEEDS, first, second, strict=True)
         ],
         "mean": mean,
@@ -621,7 +639,10 @@ def _snapped(results: Path, ranked: Mapping[str, Pass]) -> dict[str, Items]:
     Raises:
         DFilterForgeError: The snapped scores lack one of the runs.
     """
-    runs = json.loads((results / SNAP).read_bytes())["runs"]
+    path = results / SNAP
+    runs: dict[str, Any] = {}
+    if path.is_file():
+        runs = json.loads(path.read_bytes())["runs"]
     found: dict[str, Items] = {}
     for row, sent in ranked.items():
         if row == "base":
@@ -701,7 +722,9 @@ def _counts(items: Items, keep: Test) -> dict[str, int]:
     )
 
 
-def _use(ranked: Pass, flipped: Pass | None, found: Set) -> dict[str, Any]:
+def _use(
+    ranked: Pass | None, flipped: Pass | None, found: Set
+) -> dict[str, Any]:
     """How many needed names a row uses, by whether its list holds them."""
     use: dict[str, Any] = {}
     for lists, sent in (("ranked", ranked), ("flipped", flipped)):
@@ -720,7 +743,7 @@ def _use(ranked: Pass, flipped: Pass | None, found: Set) -> dict[str, Any]:
         use[lists] = {
             key: dict(zip(("used", "of"), pair)) for key, pair in counts.items()
         }
-    if flipped is not None:
+    if ranked is not None and flipped is not None:
         use["list_effect"] = found.universe.rate(
             _effects(ranked, flipped, found.needed, "list_effect"),
             dict.fromkeys(found.universe.case_ids, float(_WHOLE)),
@@ -748,8 +771,11 @@ def _described_set(found: Set) -> list[dict[str, Any]]:
                     ),
                 },
             }
-            if found.needed and lists == "ranked":
-                told["needed_names"] = _use(sent, found.flipped.get(row), found)
+            # Once a row, beside its ranker's lists unless that run is lost.
+            if found.needed and (lists == "ranked" or row not in found.ranked):
+                told["needed_names"] = _use(
+                    found.ranked.get(row), found.flipped.get(row), found
+                )
             rows.append(told)
     return rows
 
