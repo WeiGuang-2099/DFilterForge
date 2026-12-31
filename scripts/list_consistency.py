@@ -851,6 +851,7 @@ def build(results: Path) -> dict[str, Any]:
     sources += [SNAP, *([NOT_RUN] if reasons else [])]
     return {
         "schema_version": SCHEMA_VERSION,
+        "post_hoc": True,
         "condition": CONDITION,
         "bootstrap": {
             "seed": BOOTSTRAP_SEED,
