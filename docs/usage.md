@@ -898,6 +898,76 @@ uv run --frozen python scripts/preference_ladder.py
 uv run --frozen python scripts/preference_ladder.py --check
 ```
 
+### List-consistency rows
+
+The [list-consistency note](decisions/list-consistency.md) registers these
+runs: three adapters trained on consistent field lists answer the dev, test
+and field-set prompts, and every row answers the field sets under flipped
+lists. What they are made from is written in the test image, with no key: the
+training set, the entries of the flipped lists, and the snapped answers'
+scores.
+
+```powershell
+docker compose --profile dev run --rm --volume "${PWD}/data:/workspace/data" test python scripts/sft_dataset.py --lists consistent
+docker compose --profile dev run --rm --volume "${PWD}/data:/workspace/data" test python scripts/full_list_data.py
+docker compose --profile dev run --rm --volume "${PWD}/docs:/workspace/docs" test python scripts/name_snap.py
+```
+
+The six prompt sets are made in the test image too, four as under Hosted model
+run with `--conditions C4`, and each field set once more with flipped lists:
+
+```powershell
+docker compose --profile dev run --rm --volume "${PWD}/artifacts:/workspace/artifacts" test python scripts/model_run.py prepare --split newfield --conditions C4 --list-arm flipped --output-dir /workspace/artifacts/model-eval/newfield-qwen3-1.7b-flip-2026-12-31 --source-revision YOUR_REVISION
+```
+
+The three trainings come first (paid), as under Training, one after another.
+Each writes `lcs-v1-s<seed>/` to the volume:
+
+```powershell
+modal run --detach modal/train_sft.py --arm lcs --seed 17
+modal run --detach modal/train_sft.py --arm lcs --seed 42
+modal run --detach modal/train_sft.py --arm lcs --seed 2026
+New-Item -ItemType Directory -Force artifacts/lcs | Out-Null
+foreach ($s in 17, 42, 2026) { modal volume get dfilterforge-adapters "lcs-v1-s$s" artifacts/lcs }
+```
+
+The maintainer publishes each run's `run_manifest.json` and `log.jsonl` under
+`docs/results/lcs-v1/lcs-v1-s<seed>/`, and the digests of the adapters'
+weights and configs in `docs/results/lcs-v1/adapters.sha256`.
+
+Then, with no key and no GPU, write each new adapter's config and copy each
+run's prompt set to where the call step reads it:
+
+```powershell
+foreach ($s in 17, 42, 2026) { (Get-Content artifacts/modal/qwen3-1.7b-sft-s17.json -Raw).Replace("qwen3-1.7b-sft-s17", "qwen3-1.7b-lcs-s$s") | Set-Content -Encoding ascii -NoNewline "artifacts/modal/qwen3-1.7b-lcs-s$s.json" }
+foreach ($id in (Get-ChildItem docs/results -Directory | Where-Object { $_.Name -match '-qwen3-1\.7b(-(sft|lcs)-s[0-9]+)?(-flip)?-2026-12-31$' }).Name) { New-Item -ItemType Directory -Force "artifacts/model-eval/$id" | Out-Null; Copy-Item "docs/results/$id/prepare.json", "docs/results/$id/prepared" "artifacts/model-eval/$id" -Recurse -Force }
+```
+
+Open a session as above, its keyless check covering every call. A deploy that
+builds an image sends nothing: stop the app and tell the maintainer. Wait
+until `$m.data.id` lists the three SFT adapters and each new one whose
+training did not fail. The new adapters' dev passes go first, for example
+(paid):
+
+```powershell
+uv run --frozen python scripts/model_run.py call --prepare-dir artifacts/model-eval/dev-qwen3-1.7b-lcs-s17-2026-12-31 --run-id dev-qwen3-1.7b-lcs-s17-2026-12-31 --config artifacts/modal/qwen3-1.7b-lcs-s17.json --max-usd 0.05 --source-revision (git rev-parse --short HEAD) --gate-first --max-attempts 3 --min-interval-seconds 1.0
+```
+
+The gate is the note's, read run by run with the line under Preference-stage
+evaluation. The other passes follow in the note's order with `--max-usd 0.10`.
+Exit 1 with `stop_reason` `transient_failure`: wake the server, then the same
+command with `--resume`. Publish and score the runs as under Base model once
+each of the 26 is complete or has its reason in
+`docs/results/list-consistency/not-run.json`: with only some of them scored the
+reading's check exits 2 (`run_not_resolved`). Then snap the new adapters'
+answers with the third line of this section, and write the reading to
+`docs/results/list-consistency/reading.json`:
+
+```powershell
+uv run --frozen python scripts/list_consistency.py
+uv run --frozen python scripts/list_consistency.py --check
+```
+
 ## Judge study
 
 The [judge note](decisions/judge-study.md) registers the study and its

@@ -22,7 +22,7 @@ jobs:
       - run: docker compose --profile dev build test
       - run: docker compose --profile dev run --rm test pyink --check src tests scripts modal
       - run: docker compose --profile dev run --rm test isort --check-only src tests scripts modal
-      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/full_list_data.py scripts/list_reading.py scripts/name_snap.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py scripts/pool_labels.py scripts/preference_readings.py scripts/preference_runs.py scripts/preference_ladder.py scripts/preference_analysis.py
+      - run: docker compose --profile dev run --rm test pylint src scripts/model_run.py scripts/provider_reply_replay.py scripts/retrieval_recall.py scripts/probe_adequacy.py scripts/dev_bakeoff.py scripts/dev_bakeoff_configs.py scripts/test_passes.py scripts/two_turn_smoke.py scripts/repair_arms.py scripts/sft_headline.py scripts/sft_analysis.py scripts/judge_study.py scripts/baseline_ladder.py scripts/session_cost.py scripts/dpo_power.py scripts/field_data.py scripts/field_reading.py scripts/full_list_data.py scripts/list_reading.py scripts/list_consistency.py scripts/name_snap.py scripts/pool_data.py scripts/reword_data.py scripts/reword_pool.py scripts/sampling_prompts.py scripts/pool_labels.py scripts/preference_readings.py scripts/preference_runs.py scripts/preference_ladder.py scripts/preference_analysis.py
       - run: docker compose --profile dev run --rm test pyright
       - run: docker compose --profile dev run --rm test lint-imports --no-cache
       - run: docker compose --profile dev run --rm test
@@ -205,6 +205,18 @@ jobs:
           --volume "$PWD/docs:/workspace/docs:ro"
           test sh -c 'test -d /workspace/docs/results
           && python scripts/name_snap.py --check'
+      - name: Rebuild the list-consistency reading from the committed scores
+        # After the snap. The test node holds this reading's estimator to the
+        # field reading and the SFT headline on committed rows. Then, once a
+        # list-consistent run is scored, the committed reading must equal its
+        # rebuild byte for byte.
+        run: >-
+          docker compose --profile dev run --rm
+          --volume "$PWD/docs:/workspace/docs:ro"
+          test sh -c 'test -d /workspace/docs/results
+          && python -m pytest -q -rs -p no:cacheprovider
+          tests/test_list_consistency.py::test_committed_rows_give_the_published_differences
+          && python scripts/list_consistency.py --check'
       - name: Rebuild the SFT analyses from the committed scores
         # After the headline, which names the rows and whose coverage split
         # and mean the analyses must reproduce; the training set is in the
