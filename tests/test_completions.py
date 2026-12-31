@@ -16,6 +16,7 @@ from dfilterforge.completions import CompletionV1
 from dfilterforge.completions import ConditionRunV1
 from dfilterforge.completions import FewShotSpecV1
 from dfilterforge.completions import InvocationV1
+from dfilterforge.completions import ListArmV1
 from dfilterforge.completions import PreparedConditionV1
 from dfilterforge.completions import PrepareManifestV1
 from dfilterforge.completions import RequestSettingsV1
@@ -212,6 +213,32 @@ def test_a_few_shot_spec_is_recorded_only_on_a_c4_prepare() -> None:
     )
     with pytest.raises(ValidationError, match="C4 alone"):
         _prepare(few_shot=spec)
+
+
+def test_a_list_arm_is_recorded_only_on_a_prepare_that_shows_lists() -> None:
+    """A prepare without an arm keeps the bytes every committed one hashed."""
+    c2 = PreparedConditionV1(
+        label="C2",
+        output_contract=OutputContractV1.DISPLAY_FILTER,
+        retrieval=RetrievalV1.LEXICAL,
+        path="prepared/C2.json",
+        sha256="f" * 64,
+        system_prompt_sha256="0" * 64,
+        prompt_count=2,
+    )
+    full = ListArmV1(name="full", lists_sha256="a" * 64)
+    prepare = _prepare(conditions=(c2,), list_arm=full)
+
+    assert "list_arm" not in json.loads(canonical_json(_prepare()))
+    assert PrepareManifestV1.model_validate_json(canonical_json(prepare)) == (
+        prepare
+    )
+    with pytest.raises(ValidationError, match="C2 and C4 alone"):
+        _prepare(list_arm=full)
+    with pytest.raises(ValidationError, match="digests its lists"):
+        ListArmV1(name="full")
+    with pytest.raises(ValidationError, match="digests its lists"):
+        ListArmV1(name="open", lists_sha256="a" * 64)
 
 
 def _run_manifest(**overrides: Any) -> RunManifestV1:

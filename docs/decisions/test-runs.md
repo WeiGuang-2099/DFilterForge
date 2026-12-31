@@ -346,6 +346,11 @@ row's config, `deepseek-v4-pro-0813_nextbit_enabled-false`, under the repair
 frontier test cap of 0.50 USD, which the repair note's Caps table gives, not
 this registry's 1.25. No row or status here changes.
 
+Amended 2026-12-28: the list arms' test runs, which answer these prompts
+again and two changed copies of C2 and C4, are registered in the [list-arms
+note](list-arms.md) before their first request. No row or status here
+changes.
+
 ## Limits
 
 - Prices, quantizations and endpoints may change before a call; each run

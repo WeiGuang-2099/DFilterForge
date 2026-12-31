@@ -46,6 +46,7 @@ from dfilterforge.field_catalog import FieldType
 from dfilterforge.field_retrieval import FieldRetrievalError
 from dfilterforge.field_retrieval import FieldRetrievalItemV1
 from dfilterforge.field_retrieval import FieldRetrievalResultV1
+from dfilterforge.full_lists import FullListsV1
 from dfilterforge.generation import condition_label
 from dfilterforge.generation import COUNTEREXAMPLE_PREFIX
 from dfilterforge.generation import DirectFilterResultV1
@@ -546,6 +547,87 @@ def test_prepare_few_shot_shows_eight_examples_on_each_c4_prompt(
     assert refused == 2
     error = json.loads(capsys.readouterr().err)
     assert error["error"]["code"] == "few_shot_conditions"
+
+
+_LIST_ARM = ("--conditions", "C2", "C4", "--list-arm")
+
+
+@pytest.fixture(name="needed_field")
+def fixture_needed_field(
+    prepared: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[str, RetrievedFieldV1]:
+    """Points the full arm at a file that replaces one item's last field."""
+    prompt = _batch(prepared, "C2").prompts[0]
+    entry = prompt.retrieved_fields[-1].model_copy(
+        update={"abbreviation": "ip.needed", "display_name": "Needed"}
+    )
+    path = tmp_path / "full.json"
+    path.write_text(
+        canonical_json(
+            FullListsV1(top_k=16, entries={prompt.item_id: (entry,)})
+        ),
+        "utf-8",
+    )
+    monkeypatch.setattr(model_run, "FULL_LISTS_PATH", str(path))
+    return prompt.item_id, entry
+
+
+@pytest.mark.parametrize("arm", ["open", "full"])
+def test_prepare_list_arm_changes_the_sentence_or_the_named_entries_alone(
+    catalog: _Catalog,
+    prepared: Path,
+    tmp_path: Path,
+    needed_field: tuple[str, RetrievedFieldV1],
+    arm: str,
+) -> None:
+    """The open arm shows the same lists; the full arm says the same words."""
+    item_id, entry = needed_field
+    output_dir = tmp_path / "dev-arm"
+
+    assert _prepare(catalog.path, output_dir, *_LIST_ARM, arm) == 0
+
+    manifest = _manifest(output_dir)
+    assert manifest.list_arm is not None and manifest.list_arm.name == arm
+    assert [c.label for c in manifest.conditions] == ["C2", "C4"]
+    for label in ("C2", "C4"):
+        before = _batch(prepared, label).prompts
+        after = _batch(output_dir, label).prompts
+        assert [p.item_id for p in after] == [p.item_id for p in before]
+        for old, new in zip(before, after, strict=True):
+            same_words = new.messages[0] == old.messages[0]
+            assert same_words is (arm == "full")
+            shown = old.retrieved_fields
+            if arm == "full" and old.item_id == item_id:
+                shown = (*shown[:-1], entry)
+            assert new.retrieved_fields == shown
+
+
+@pytest.mark.parametrize(
+    ("options", "code"),
+    [
+        (("--list-arm", "open"), "list_arm_conditions"),
+        (
+            ("--conditions", "C4", "--few-shot", "--list-arm", "open"),
+            "list_arm_conditions",
+        ),
+        ((*_LIST_ARM, "open", "--split", "newfield"), "list_arm_conditions"),
+        ((*_LIST_ARM, "full", "--top-k", "8"), "full_lists_depth"),
+    ],
+)
+@pytest.mark.usefixtures("needed_field")
+def test_prepare_refuses_a_list_arm_outside_its_registration(
+    catalog: _Catalog,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    options: tuple[str, ...],
+    code: str,
+) -> None:
+    output_dir = tmp_path / "dev-arm"
+
+    assert _prepare(catalog.path, output_dir, *options) == 2
+
+    assert json.loads(capsys.readouterr().err)["error"]["code"] == code
+    assert not output_dir.exists()
 
 
 @pytest.mark.parametrize(
@@ -3032,19 +3114,25 @@ def test_follow_up_refuses_unusable_sources_and_outputs(
     assert not list(tmp_path.glob(".*.partial"))
 
 
-def test_follow_up_refuses_a_few_shot_run(
+@pytest.mark.parametrize(
+    ("option", "code"),
+    [
+        (("--few-shot",), "few_shot_follow_up"),
+        (("--list-arm", "open"), "list_arm_follow_up"),
+    ],
+)
+def test_follow_up_refuses_a_run_no_second_turn_is_registered_for(
     catalog: _Catalog,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    option: tuple[str, ...],
+    code: str,
 ) -> None:
-    """No second turn is registered for the few-shot row, so none is made."""
+    """Neither the few-shot row nor a list arm has a second turn."""
     monkeypatch.setenv(API_KEY_ENV, _API_KEY)
     workspace = tmp_path / "dev-fs8"
-    assert (
-        _prepare(catalog.path, workspace, "--conditions", "C4", "--few-shot")
-        == 0
-    )
+    assert _prepare(catalog.path, workspace, "--conditions", "C4", *option) == 0
     answers = _GoldReplies(_dev_routing(generate_model_split(tmp_path / "x")))
     config = tmp_path / "call.json"
     with _provider(answers) as provider:
@@ -3057,7 +3145,7 @@ def test_follow_up_refuses_a_few_shot_run(
     assert _follow_up(workspace / "runs" / _C4_RUN_ID, output) == 2
 
     error = cast(dict[str, Any], json.loads(capsys.readouterr().err))
-    assert error["error"]["code"] == "few_shot_follow_up"
+    assert error["error"]["code"] == code
     assert not output.exists()
 
 
@@ -4279,6 +4367,7 @@ _REQUEST_BUILDERS = (
     "field_retrieval",
     "model_client",
     "few_shot",
+    "full_lists",
 )
 _CLOSURE_STOPS = frozenset({"completions", "errors"})
 # The case tables and the split writer decide every intent a prompt holds;
@@ -4346,4 +4435,4 @@ def test_model_side_files_are_the_request_builders_import_closure() -> None:
         ),
         *(f"src/dfilterforge/{name}" for name in _CASE_DATA),
     }
-    assert len(side_files) == len(set(side_files)) == 16
+    assert len(side_files) == len(set(side_files)) == 17

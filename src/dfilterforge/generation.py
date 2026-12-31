@@ -89,6 +89,13 @@ class RetrievalV1(StrEnum):
     LEXICAL = "lexical"
 
 
+class ListWordingV1(StrEnum):
+    """Whether a prompt orders the model to keep to the names in its list."""
+
+    CLOSED = "closed"
+    OPEN = "open"
+
+
 ConditionLabel: TypeAlias = Literal["C1", "C2", "C3", "C4"]
 
 _CONDITION_LABELS: dict[
@@ -497,15 +504,22 @@ _SYSTEM_PROMPT_VERSIONS: dict[OutputContractV1, tuple[str, ...]] = {
     OutputContractV1.DISPLAY_FILTER: (_DISPLAY_FILTER_SYSTEM,),
     OutputContractV1.TYPED_IR: (_TYPED_IR_SYSTEM_V1, _TYPED_IR_SYSTEM),
 }
-_RETRIEVAL_CLAUSES = {
-    RetrievalV1.NONE: (
-        "INPUT_JSON carries no field catalog; use standard Wireshark field "
-        "names."
-    ),
-    RetrievalV1.LEXICAL: (
+_NO_LIST_CLAUSE = (
+    "INPUT_JSON carries no field catalog; use standard Wireshark field names."
+)
+# The two registered sentences about a field list. C2 and C4 mean the closed
+# one, which stays the default; the open one is sent only by the open-list
+# arm (docs/decisions/list-arms.md). Neither is ever edited or removed.
+_LIST_CLAUSES: dict[ListWordingV1, str] = {
+    ListWordingV1.CLOSED: (
         "INPUT_JSON.retrieved_fields lists ranked catalog fields for this "
         "request; use only those field names. When that list is empty, no "
         "catalog field matched; use standard Wireshark field names."
+    ),
+    ListWordingV1.OPEN: (
+        "INPUT_JSON.retrieved_fields lists ranked catalog fields for this "
+        "request. The list may be incomplete: when it lacks a field you "
+        "need, use the standard Wireshark field name."
     ),
 }
 
@@ -565,11 +579,25 @@ def prompt_versions(output_contract: OutputContractV1) -> int:
     return len(_SYSTEM_PROMPT_VERSIONS[output_contract])
 
 
+def list_wording(prompt: PreparedPromptV1) -> ListWordingV1 | None:
+    """Reads which sentence about the field list a prompt carries.
+
+    Returns:
+        The wording, or None when the system message ends in neither
+        sentence, as every prompt without retrieval does.
+    """
+    clause = prompt.messages[0].content.rpartition("\n")[2]
+    return next(
+        (name for name, text in _LIST_CLAUSES.items() if text == clause), None
+    )
+
+
 def _prepare_prompt(
     item: GenerationInputV1,
     output_contract: OutputContractV1,
     retrieval: RetrievalV1,
     version: int,
+    wording: ListWordingV1,
 ) -> PreparedPromptV1:
     lexical = retrieval == RetrievalV1.LEXICAL
     if lexical and item.retrieved_fields is None:
@@ -594,7 +622,7 @@ def _prepare_prompt(
     system = (
         _SYSTEM_PROMPT_VERSIONS[output_contract][version - 1]
         + "\n"
-        + _RETRIEVAL_CLAUSES[retrieval]
+        + (_LIST_CLAUSES[wording] if lexical else _NO_LIST_CLAUSE)
     )
     user = _INPUT_PREFIX + canonical_json(
         _input_payload(item, include_fields=lexical)
@@ -623,6 +651,7 @@ def prepare_batch(
     output_contract: OutputContractV1,
     retrieval: RetrievalV1,
     prompt_version: int | None = None,
+    wording: ListWordingV1 = ListWordingV1.CLOSED,
 ) -> PreparedBatchV1:
     """Prepares a deterministic batch for one condition without IO.
 
@@ -636,6 +665,8 @@ def prepare_batch(
         retrieval: Whether ranked field context is placed in the prompt.
         prompt_version: The 1-based system prompt version, or ``None`` for
             the current one. Only re-scoring a committed run passes it.
+        wording: The sentence about the field list. Only the open-list arm
+            and re-scoring its runs pass the open one.
 
     Returns:
         A batch whose prompts all share the requested condition.
@@ -643,7 +674,8 @@ def prepare_batch(
     Raises:
         GenerationError: If the batch is empty, keys repeat, the prompt
             version is unknown, retrieval context does not match the
-            treatment, or a prompt is too large.
+            treatment, the open wording is asked for without retrieval, or
+            a prompt is too large.
     """
     if not items:
         raise GenerationError("batch_empty", "Generation batch is empty")
@@ -659,11 +691,15 @@ def prepare_batch(
             "prompt_version_unknown",
             f"{output_contract.value} has no prompt version {version}",
         )
+    if wording is ListWordingV1.OPEN and retrieval is not RetrievalV1.LEXICAL:
+        raise GenerationError(
+            "wording_forbidden", "Only a prompt with a field list has a wording"
+        )
     return PreparedBatchV1(
         output_contract=output_contract,
         retrieval=retrieval,
         prompts=tuple(
-            _prepare_prompt(item, output_contract, retrieval, version)
+            _prepare_prompt(item, output_contract, retrieval, version, wording)
             for item in items
         ),
     )

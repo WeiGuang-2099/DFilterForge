@@ -6,11 +6,13 @@ items of the requested split are kept, and the gold contract is deleted
 with that directory before the first prompt file is written. ``follow-up``
 prepares second-turn C4 prompts from a complete dev run's own answers,
 with no socket, no gold and no catalog. Given a repair plan, it prepares
-one arm of a dev or test pass's repair round instead. That plan is the
-only gold-derived input any step here reads: a closed ``repair-plan/1.0``
-record of the triggered item ids, their base outcomes and their cards,
-which the counterexample leak test confines and this script reads as
-data, never deriving one.
+one arm of a dev or test pass's repair round instead. That plan is a
+closed ``repair-plan/1.0`` record of the triggered item ids, their base
+outcomes and their cards, which the counterexample leak test confines.
+The full-list arm (``prepare --list-arm full``) reads the list entries
+``scripts/full_list_data.py`` took from the reference answers. These two
+are the only gold-derived inputs any step here reads, both as data, never
+deriving one.
 
 The call step is the only one that opens a connection. It reads the
 credential from the environment, sends each prepared prompt at most once
@@ -67,6 +69,7 @@ from dfilterforge.completions import ConditionRunV1
 from dfilterforge.completions import ENDPOINT_KIND
 from dfilterforge.completions import FewShotSpecV1
 from dfilterforge.completions import InvocationV1
+from dfilterforge.completions import ListArmV1
 from dfilterforge.completions import MAX_RECORDED_USD
 from dfilterforge.completions import PreparedConditionV1
 from dfilterforge.completions import PrepareManifestV1
@@ -85,11 +88,15 @@ from dfilterforge.field_retrieval import FieldRetrievalItemV1
 from dfilterforge.field_retrieval import FieldRetrievalResultV1
 from dfilterforge.field_retrieval import RetrievalLimits
 from dfilterforge.field_retrieval import retrieve_fields
+from dfilterforge.full_lists import completed
+from dfilterforge.full_lists import FULL_LISTS_PATH
+from dfilterforge.full_lists import load_full_lists
 from dfilterforge.generation import condition_label
 from dfilterforge.generation import ConditionLabel
 from dfilterforge.generation import follow_up_prompt
 from dfilterforge.generation import GenerationError
 from dfilterforge.generation import GenerationInputV1
+from dfilterforge.generation import ListWordingV1
 from dfilterforge.generation import OutputContractV1
 from dfilterforge.generation import parse_response
 from dfilterforge.generation import prepare_batch
@@ -156,6 +163,7 @@ _MODEL_SIDE_FILES: tuple[str, ...] = (
     "src/dfilterforge/field_cases.py",
     "src/dfilterforge/field_catalog.py",
     "src/dfilterforge/field_retrieval.py",
+    "src/dfilterforge/full_lists.py",
     "src/dfilterforge/generation.py",
     "src/dfilterforge/intent_ir.py",
     "src/dfilterforge/model_cases.py",
@@ -406,9 +414,9 @@ def _generation_inputs(
 def _write_conditions(
     prepared_dir: Path,
     split: ModelSplit,
-    none_inputs: Sequence[GenerationInputV1],
-    lexical_inputs: Sequence[GenerationInputV1],
+    inputs: Mapping[RetrievalV1, Sequence[GenerationInputV1]],
     labels: Collection[str],
+    wording: ListWordingV1,
 ) -> tuple[PreparedConditionV1, ...]:
     """Writes one hashed prompt file per chosen condition, in protocol order.
 
@@ -416,10 +424,11 @@ def _write_conditions(
         prepared_dir: Existing directory that receives ``C1.json`` to
             ``C4.json``, or the chosen ones among them.
         split: The split every prompt must be from.
-        none_inputs: Items prepared for the no-retrieval conditions.
-        lexical_inputs: Items prepared for the lexical conditions.
+        inputs: The items prepared for each retrieval treatment.
         labels: The conditions to write, such as C4 alone for a row that
             answers only C4.
+        wording: What the prompts say about the field list: closed, unless
+            this is the open-list arm.
 
     Returns:
         One record per written file, in protocol order.
@@ -433,11 +442,11 @@ def _write_conditions(
         label: ConditionLabel = condition_label(contract, retrieval)
         if label not in labels:
             continue
-        lexical = retrieval is RetrievalV1.LEXICAL
         batch = prepare_batch(
-            lexical_inputs if lexical else none_inputs,
+            inputs[retrieval],
             output_contract=contract,
             retrieval=retrieval,
+            wording=wording,
         )
         if any(prompt.split != split for prompt in batch.prompts):
             raise RunError(
@@ -487,6 +496,43 @@ def _few_shot_inputs(
     )
 
 
+def _arm_lists(
+    name: str, results: Sequence[FieldRetrievalResultV1], top_k: int
+) -> tuple[Sequence[FieldRetrievalResultV1], ListArmV1]:
+    """Gives one registered list arm its field lists.
+
+    The open arm changes only the sentence about the list, so it shows the
+    retrieved lists as they are.
+
+    Returns:
+        One result per item, in the same order, and the arm's record.
+
+    Raises:
+        RunError: If the full lists were made for another retrieval depth.
+        FullListsError: If their file is unusable, or does not fit a list.
+    """
+    if name == "open":
+        return results, ListArmV1(name="open")
+    lists, digest = load_full_lists(_PROJECT_ROOT / FULL_LISTS_PATH)
+    if lists.top_k != top_k:
+        raise RunError(
+            "full_lists_depth", "The full lists were made for another top-k"
+        )
+    return (
+        tuple(
+            result.model_copy(
+                update={
+                    "fields": completed(
+                        result.fields, lists.entries.get(result.item_id, ())
+                    )
+                }
+            )
+            for result in results
+        ),
+        ListArmV1(name="full", lists_sha256=digest),
+    )
+
+
 def _build_prepare(
     staging: Path,
     arguments: argparse.Namespace,
@@ -506,10 +552,12 @@ def _build_prepare(
     Returns:
         The manifest that was written to ``prepare.json``.
     """
-    catalog = cast(Path, arguments.catalog)
     top_k = cast(int, arguments.top_k)
     split = cast(ModelSplit, arguments.split)
-    identity, results = _retrieved(catalog, items, top_k)
+    identity, results = _retrieved(cast(Path, arguments.catalog), items, top_k)
+    list_arm = None
+    if arguments.list_arm is not None:
+        results, list_arm = _arm_lists(arguments.list_arm, results, top_k)
     none_inputs, lexical_inputs = _generation_inputs(items, results)
     few_shot = None
     if cast(bool, arguments.few_shot):
@@ -517,9 +565,13 @@ def _build_prepare(
     conditions = _write_conditions(
         staging / "prepared",
         split,
-        none_inputs,
-        lexical_inputs,
+        {RetrievalV1.NONE: none_inputs, RetrievalV1.LEXICAL: lexical_inputs},
         cast(list[str], arguments.conditions),
+        (
+            ListWordingV1.OPEN
+            if arguments.list_arm == "open"
+            else ListWordingV1.CLOSED
+        ),
     )
     manifest = PrepareManifestV1(
         prepare_id=cast(Path, arguments.output_dir).name,
@@ -536,6 +588,7 @@ def _build_prepare(
         ),
         conditions=conditions,
         few_shot=few_shot,
+        list_arm=list_arm,
     )
     _write_json(staging / "prepare.json", manifest)
     return manifest
@@ -561,11 +614,19 @@ def _prepare(arguments: argparse.Namespace) -> int:
             "prepare_id_invalid",
             "The output directory name is not a valid prepare id",
         )
-    if cast(bool, arguments.few_shot) and set(
-        cast(list[str], arguments.conditions)
-    ) != {"C4"}:
+    conditions = set(cast(list[str], arguments.conditions))
+    if cast(bool, arguments.few_shot) and conditions != {"C4"}:
         raise RunError(
             "few_shot_conditions", "A few-shot prepare holds C4 alone"
+        )
+    if arguments.list_arm is not None and (
+        cast(bool, arguments.few_shot)
+        or not conditions <= {"C2", "C4"}
+        or arguments.split not in ("dev", "test")
+    ):
+        raise RunError(
+            "list_arm_conditions",
+            "A list-arm prepare holds C2 and C4 alone, on dev or test",
         )
     if output_dir.exists():
         raise RunError("output_exists", "The prepare directory already exists")
@@ -601,6 +662,8 @@ def _prepare(arguments: argparse.Namespace) -> int:
     }
     if manifest.few_shot is not None:
         report["few_shot"] = manifest.few_shot
+    if manifest.list_arm is not None:
+        report["list_arm"] = manifest.list_arm
     print(canonical_json(report))
     return 0
 
@@ -2254,12 +2317,17 @@ def _follow_up(arguments: argparse.Namespace) -> int:
     manifest, manifest_sha256, first, answers = _follow_up_source(
         cast(Path, arguments.from_run), any_split=arm is not None
     )
-    # No second turn is registered for the few-shot row, and one written
-    # here would carry its examples under a manifest without the rule,
-    # which scoring refuses only after the requests were paid for.
+    # No second turn is registered for the few-shot row or a list arm, and
+    # one written here would carry their prompts under a manifest that
+    # records neither, which scoring refuses only after the requests were
+    # paid for.
     if manifest.prepare.few_shot is not None:
         raise RunError(
             "few_shot_follow_up", "A few-shot run has no second turn"
+        )
+    if manifest.prepare.list_arm is not None:
+        raise RunError(
+            "list_arm_follow_up", "A list-arm run has no second turn"
         )
     if arm is not None:
         _check_plan(arm, manifest, manifest_sha256, prepare_id)
@@ -2334,6 +2402,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     # The few-shot row: C4 alone, with eight training examples per prompt.
     prepare.add_argument("--few-shot", action="store_true")
+    # The list arms (docs/decisions/list-arms.md): C2 and C4 with the open
+    # sentence about the list, or with the list completed from gold.
+    prepare.add_argument("--list-arm", choices=("open", "full"))
     prepare.set_defaults(handler=_prepare)
     call = commands.add_parser(
         "call",

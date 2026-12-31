@@ -56,6 +56,18 @@ _COST_NOTE = (
     "Cost USD/item is derived from recorded token counts and the prices in"
     " the run manifest; it is a lower bound where usage was missing."
 )
+# What docs/decisions/list-arms.md says of the two arms' C2 and C4.
+_LIST_ARM_NOTES = {
+    "open": (
+        "List arm: open. C2 and C4 carry the open sentence about the list, not"
+        " the frozen one."
+    ),
+    "full": (
+        "List arm: full, an oracle. The lists of C2 and C4 hold needed names"
+        " from the reference answers, so no number here is a candidate"
+        " system's."
+    ),
+}
 _CONDITIONS_HEADING = "## Conditions"
 _NON_READY_HEADING = "## Non-ready gold"
 _COMPARISONS_HEADING = "## Comparisons"
@@ -413,11 +425,15 @@ def _non_ready_lines(summary: ScoreSummaryV1) -> list[str]:
     return lines
 
 
-def render_markdown(summary: ScoreSummaryV1) -> str:
+def render_markdown(
+    summary: ScoreSummaryV1, list_arm: str | None = None
+) -> str:
     """Renders the summary as Markdown that cannot contain model text.
 
     Args:
         summary: The aggregated run summary.
+        list_arm: The list arm whose prompts the run sent, if any. Its C2
+            and C4 are not the frozen ones, so the summary says so.
 
     Returns:
         At most seventy lines of Markdown ending in a newline.
@@ -448,6 +464,7 @@ def render_markdown(summary: ScoreSummaryV1) -> str:
                 f" {summary.bootstrap['cases']} cases."
             )
         ),
+        *([] if list_arm is None else [_LIST_ARM_NOTES[list_arm]]),
         "",
         _CONDITIONS_HEADING,
         "",
