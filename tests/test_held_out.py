@@ -137,7 +137,7 @@ def _record_fields(**overrides: Any) -> dict[str, Any]:
         ),
         pytest.param({"admitted_prepares": ()}, id="no_admitted"),
         pytest.param(
-            {"admitted_prepares": tuple(f"{n:064x}" for n in range(34))},
+            {"admitted_prepares": tuple(f"{n:064x}" for n in range(39))},
             id="too_many_admitted",
         ),
         pytest.param(

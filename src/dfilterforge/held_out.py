@@ -29,7 +29,7 @@ from dfilterforge.intent_ir import FrozenModel
 # Read at call time, so the tests can point it elsewhere.
 RECORD_PATH = Path(__file__).with_name("held_out_freeze.json")
 MAX_RECORD_BYTES = 1 << 20
-_MAX_ADMITTED = 33
+_MAX_ADMITTED = 38
 _FROZEN_LABELS = ("C1", "C2", "C3", "C4")
 
 _Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
