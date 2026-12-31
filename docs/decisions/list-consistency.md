@@ -208,12 +208,18 @@ and the base and SFT runs of 2026-12-19 on the field sets.
   finite, is a failure. (The recipe's logger leaves such a loss out of its
   mean, so it is the gradient norm that shows it.) A failure is reported and
   not run again, with these settings or others, and its adapter's passes are
-  not run.
+  not run. Added later on 2026-12-31, before any run: a run is finished once
+  its `run_manifest.json` is written, as ruled on 2026-12-27 for the
+  [preference runs](preference-stage.md). What its process does after that is
+  no part of it.
 - Outages: as under Rules in the self-served note. A run lost after its `-r2`,
   or never sent, is not run. Nor is a run with a completed reply that lacks
   the fingerprint: it is not scored and not sent again. The reason goes to
   `docs/results/list-consistency/not-run.json`, and every reading that needs
-  it is reported not run.
+  it is reported not run. Added later on 2026-12-31, before any request: a run
+  that a session leaves unfinished, even without a completed answer, is
+  resumed by the next one under its own id, and `-r2` is only for a changed
+  endpoint host.
 - Cost: about USD 8. The three trainings take 2.3 of it, what the SFT
   trainings cost; the requests are counted at the USD 1.03 per 1,000 measured
   on the baseline rows and the repair rounds. At the rate of the costliest
