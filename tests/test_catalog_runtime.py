@@ -12,6 +12,7 @@ from dfilterforge.canonical import file_sha256
 from dfilterforge.catalog_runtime import bind_catalog
 from dfilterforge.catalog_runtime import freeze_catalog
 from dfilterforge.catalog_runtime import open_frozen_catalog
+from dfilterforge.catalog_runtime import unknown_names
 from dfilterforge.compiler import compile_intent
 from dfilterforge.field_catalog import CatalogError
 from dfilterforge.field_catalog import FieldType
@@ -348,6 +349,25 @@ def test_open_frozen_catalog_fails_closed_on_bad_archives(
         for entry in tmp_path.iterdir()
         if entry.name.startswith("dfilterforge-catalog-")
     ]
+
+
+def test_a_name_is_unknown_exactly_when_the_binding_refuses_it(
+    tmp_path: Path,
+) -> None:
+    """A protocol's name and a field of an unsupported type are known."""
+    path = tmp_path / "catalog.sqlite3"
+    freeze_catalog(path, _MetadataRunner())
+    names = ("tcp", "tcp.port", "tcp.time", "tcp.missing")
+    refused: set[str] = set()
+    for name in names:
+        try:
+            intents = (_intent(name, operator="exists"),)
+            bind_catalog(_MetadataRunner(), intents, path=path)
+        except CatalogError as error:
+            if error.code == "unknown_field":
+                refused.add(name)
+
+    assert unknown_names(names, path) == refused == {"tcp.missing"}
 
 
 def test_metadata_report_allowlist() -> None:

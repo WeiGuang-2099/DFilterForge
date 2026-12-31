@@ -215,6 +215,39 @@ def _definition(database: sqlite3.Connection, name: str) -> FieldDefinition:
     return apply_enum_values((fields[0],), values)[0]
 
 
+def _registrations(
+    names: Iterable[str], path: Path
+) -> dict[str, tuple[FieldDefinition, ...]]:
+    """Every definition the frozen inventory holds of each name.
+
+    Raises:
+        CatalogError: With code ``catalog_unavailable`` or
+            ``catalog_invalid`` when the inventory cannot be read.
+    """
+    try:
+        with closing(
+            sqlite3.connect(
+                f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True
+            )
+        ) as database:
+            database.execute("PRAGMA trusted_schema = OFF")
+            found: dict[str, tuple[FieldDefinition, ...]] = {}
+            for name in sorted(set(names)):
+                rows = database.execute(
+                    "SELECT record FROM fields_records WHERE name = ? "
+                    "ORDER BY rowid",
+                    (name,),
+                )
+                found[name] = tuple(
+                    parse_tshark_fields(str(row[0]) for row in rows)
+                )
+            return found
+    except (sqlite3.Error, OSError):
+        raise _unavailable() from None
+    except (ValueError, TypeError, KeyError, UnicodeError):
+        raise _invalid_metadata() from None
+
+
 def tshark_types(
     names: Iterable[str], path: Path = DEFAULT_CATALOG_PATH
 ) -> dict[str, str]:
@@ -234,34 +267,31 @@ def tshark_types(
         CatalogError: With code ``catalog_unavailable`` or
             ``catalog_invalid`` when the inventory cannot be read.
     """
-    try:
-        with closing(
-            sqlite3.connect(
-                f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True
-            )
-        ) as database:
-            database.execute("PRAGMA trusted_schema = OFF")
-            found: dict[str, str] = {}
-            for name in sorted(set(names)):
-                rows = database.execute(
-                    "SELECT record FROM fields_records WHERE name = ? "
-                    "ORDER BY rowid",
-                    (name,),
-                )
-                raw = {
-                    field.tshark_type
-                    for field in parse_tshark_fields(
-                        str(row[0]) for row in rows
-                    )
-                    if field.tshark_type is not None
-                }
-                if len(raw) == 1:
-                    found[name] = raw.pop()
-            return found
-    except (sqlite3.Error, OSError):
-        raise _unavailable() from None
-    except (ValueError, TypeError, KeyError, UnicodeError):
-        raise _invalid_metadata() from None
+    types: dict[str, str] = {}
+    for name, fields in _registrations(names, path).items():
+        raw = {f.tshark_type for f in fields if f.tshark_type is not None}
+        if len(raw) == 1:
+            types[name] = raw.pop()
+    return types
+
+
+def unknown_names(
+    names: Iterable[str], path: Path = DEFAULT_CATALOG_PATH
+) -> frozenset[str]:
+    """Returns the names the frozen inventory does not register.
+
+    These are the names :func:`bind_catalog` refuses as ``unknown_field``.
+    A protocol's name is registered although it has no tshark type.
+
+    Args:
+        names: Field names as a candidate wrote them.
+        path: The frozen inventory.
+
+    Raises:
+        CatalogError: As :func:`tshark_types`.
+    """
+    found = _registrations(names, path)
+    return frozenset(name for name, fields in found.items() if not fields)
 
 
 def _invalid_metadata() -> CatalogError:

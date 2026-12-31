@@ -61,6 +61,7 @@ include = [
   "scripts/judge_study.py",
   "scripts/list_reading.py",
   "scripts/model_run.py",
+  "scripts/name_snap.py",
   "scripts/pool_data.py",
   "scripts/pool_labels.py",
   "scripts/preference_analysis.py",
