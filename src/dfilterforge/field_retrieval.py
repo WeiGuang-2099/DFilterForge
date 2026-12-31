@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 import heapq
@@ -527,3 +527,34 @@ def retrieve_fields(
         )
         for item, state in zip(items, states, strict=True)
     )
+
+
+def named_fields(
+    path: Path, names: Collection[str]
+) -> dict[str, RetrievedFieldV1]:
+    """Each field as a list shows it, found by asking for its own name.
+
+    Args:
+        path: Frozen SQLite catalog path.
+        names: At most one batch of field names.
+
+    Returns:
+        The entry of every name, at rank 1.
+
+    Raises:
+        FieldRetrievalError: With ``field_not_shown`` if the ranker puts
+            another field first.
+    """
+    queries = [
+        FieldRetrievalItemV1(item_id=name, intent=name)
+        for name in sorted(names)
+    ]
+    entries: dict[str, RetrievedFieldV1] = {}
+    for result in retrieve_fields(path, queries, top_k=1):
+        name = result.item_id
+        if [field.abbreviation for field in result.fields] != [name]:
+            raise FieldRetrievalError(
+                "field_not_shown", f"The catalog does not show {name}"
+            )
+        entries[name] = result.fields[0]
+    return entries
