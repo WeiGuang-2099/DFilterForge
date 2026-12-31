@@ -387,3 +387,35 @@ differ, this note holds.
   effect on one field is measured while the others change too.
 - The snap knows only what the list offers. It cannot repair a name that
   exists and is wrong.
+
+## The snap's scores, 2026-12-31
+
+From `docs/results/list-consistency/name-snap.json`, by the rule that looks at
+the same protocol first. "Right" is strong exact, over a set's ready requests.
+
+| Set and row | Answers changed | Right | Silent error | Invalid still | Right before and after |
+| --- | --- | --- | --- | --- | --- |
+| `newfield`, base | 16 | 0 | 11 | 5 | 10 and 10 of 256 |
+| SFT 17 | 116 | 25 | 61 | 30 | 42 and 67 |
+| SFT 42 | 158 | 26 | 62 | 70 | 30 and 56 |
+| SFT 2026 | 152 | 25 | 55 | 72 | 29 and 54 |
+| `seenfield`, base | 14 | 0 | 6 | 8 | 10 and 10 of 256 |
+| SFT 17 | 0 | 0 | 0 | 0 | 252 and 252 |
+| SFT 42 | 0 | 0 | 0 | 0 | 253 and 253 |
+| SFT 2026 | 1 | 0 | 0 | 1 | 254 and 254 |
+| test, base | 8 | 0 | 4 | 4 | 5 and 5 of 80 |
+| SFT 17 | 11 | 1 | 5 | 5 | 27 and 28 |
+| SFT 42 | 8 | 1 | 3 | 4 | 30 and 31 |
+| SFT 2026 | 8 | 1 | 3 | 4 | 38 and 39 |
+
+- On the 145 covered requests of `newfield` the three SFT rows go from 31, 23
+  and 25 right answers to 50, 41 and 45, and base stays at 10. For reading 4
+  to be above 0 each new adapter needs more than 50, for reading 1 more than
+  31.
+- Of the 426 SFT answers changed on `newfield`, 76 become right and 178 a
+  silent error: an answer that was refused before it ran now runs and returns
+  the wrong packets.
+- By edit distance alone 47 of the 426 become right.
+
+None of this is a reading. The two that use the snap wait for the new
+adapters.

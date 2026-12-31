@@ -196,6 +196,15 @@ jobs:
           --volume "$PWD/docs:/workspace/docs:ro"
           test sh -c 'test -d /workspace/docs/results
           && python scripts/list_reading.py --check'
+      - name: Snap the unknown field names again and score the answers
+        # After the re-score above, whose outcomes say which answers change.
+        # The snapped answers are scored again with tshark, and the file must
+        # equal the committed one byte for byte.
+        run: >-
+          docker compose --profile dev run --rm
+          --volume "$PWD/docs:/workspace/docs:ro"
+          test sh -c 'test -d /workspace/docs/results
+          && python scripts/name_snap.py --check'
       - name: Rebuild the SFT analyses from the committed scores
         # After the headline, which names the rows and whose coverage split
         # and mean the analyses must reproduce; the training set is in the
