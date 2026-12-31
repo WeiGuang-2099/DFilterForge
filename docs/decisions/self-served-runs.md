@@ -659,6 +659,18 @@ gate passed after the base row's pass on A, with the three adapters
 listed. No pass met an outage, none was resumed or sent again, and no
 `docs/results/field-v1/not-run.json` is written.
 
+## List-consistency rows
+
+Added 2026-12-31, before their requests and before the three training runs
+behind them. The rows, their run ids, prompts, order, gate, outages and
+readings are in the [list-consistency note](list-consistency.md), which also
+says where the rules above hold. The server gains three adapters,
+`qwen3-1.7b-lcs-s17`, `qwen3-1.7b-lcs-s42` and `qwen3-1.7b-lcs-s2026`, and
+nothing else of the stack changes: same GPU type, dtype, vLLM version, flags
+and image, and every completed reply must carry `vllm-0.21.0-84f508c7`. For
+these rows that note's six prompt sets replace "Every row answers these two
+prompt sets" (Prompts). They change no committed row.
+
 ## Measured
 
 Each pass and each training run in the first table below ran on

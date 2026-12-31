@@ -1070,6 +1070,53 @@ all from the scored test runs. A dev round of the two new arms checks the
 pipeline and is never read. A null result is published as measured, and no
 wording, list, prompt or rule changes after the first request.
 
+## List consistency
+
+Registered 2026-12-31, before any training run or request it governs. The
+[list-consistency note](decisions/list-consistency.md), part of this
+protocol, holds the rules, the runs with their ids, the readings and what
+each outcome would mean. Its question comes from descriptive counts of the
+field-set runs, against the rule of 2026-10-18 (Training rules) that no
+training data, prompt or later design choice changes because of such counts.
+The new training lists, the flipped lists and the snap all break it, so each
+is labelled post hoc wherever it is shown. None changes a registered row,
+headline, set or training choice above.
+
+In 540 of the 1,088 ready rows of `data/train/v1` the target uses a field the
+row's list lacks, while the prompt says to use only listed names. Three
+adapters, one per SFT seed, are trained by the SFT recipe on the same rows
+with every row's list completed (`data/train/lcs-v1`), and answer the dev,
+test and field-set C4 prompts as they stand. The base model, the SFT adapters
+and the new ones also answer the field sets under flipped lists, where every
+field the reference answer needs is listed if the ranker missed it and
+missing if the ranker had it. Flipped lists are built from the reference
+answers on purpose, the second exception, after `full`, to the rule under
+Conditions that a list is never built from evaluator gold. They are an
+oracle, no candidate system, and no other run may send `flipped`. The field
+sets' cases, wordings and C4 prompts do not change. In copies of answers
+already committed, a field name the frozen catalog lacks is replaced by the
+nearest listed name and the copy is scored, as the cheap repair to compare
+with. The rule that model answers are never edited (Claim boundary) gives way
+for those copies and nothing else.
+
+The two primary readings are both the new adapters minus the SFT adapters on
+`newfield`: strong exact on the requests whose list holds every needed field,
+and how far the use of a needed field follows the list. Both are expected
+above zero. They and the note's seven other readings follow the field sets'
+rule (Field generalization) with one change: in place of the seed guard, a
+difference stands only if every row of the one side lies on that side of
+every row of the other. Some are on the covered requests alone, and the two
+primary ones are taken again without each needed field's requests, which can
+only narrow what they say. The rules that a split by retrieval coverage and
+set B by field are never read give way for those readings and nothing else.
+Everything the note does not list as a reading describes.
+`scripts/list_consistency.py`, committed before the first training run,
+computes them all from the scored runs. A null result is published as
+measured. The snap's rule and the readings that use it do not change once a
+snapped answer is scored, and no list, rule or reading changes once the first
+training run has started; the one exception is the correction of a pipeline
+defect under the note's gate.
+
 ## Claim boundary
 
 Results hold for Wireshark 4.6.8, the isolated profile, and these synthetic IPv4

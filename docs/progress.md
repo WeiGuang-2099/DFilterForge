@@ -1,24 +1,16 @@
 # Implementation Progress
 
-Last updated: 2026-12-27
+Last updated: 2026-12-31
 
 ## Current slice
 
-Slice 11, `dpo-ladder-results`: DPO on verifier-labelled pairs lost to its
-control, the same adapters trained on the right answers alone. On test C4
-strong exact it is 0.217 [0.125, 0.313] lower over three seeds
-([ladder](results/preference/ladder.json)). The owner's evaluation session of
-2026-12-27 sent all twelve runs. The branch holds:
-
-- The runs, their scores and the registered reading, which CI now rebuilds.
-- The post hoc counts of where DPO's answers went. It asked for clarification
-  in 106 of its 240 answers to ready requests, the control in 5
-  ([counts](results/preference/analysis.json)).
-- The result in the
-  [note](decisions/preference-stage.md#the-evaluation-of-2026-12-27) and the
-  README, and the session's bill.
-
-Next: the result on the training page.
+`list-consistent`, on top of `dpo-ladder-results`: does the SFT adapters'
+habit of writing field names from memory come from their training prompts,
+half of whose lists lack a field the answer uses? Registered on 2026-12-31
+([note](decisions/list-consistency.md)), before any run: three adapters
+trained on completed lists, every field-set request asked again with its list
+membership flipped, and a repair that needs no model. Nothing is trained, sent
+or scored yet.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
