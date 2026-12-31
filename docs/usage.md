@@ -920,8 +920,14 @@ run with `--conditions C4`, and each field set once more with flipped lists:
 docker compose --profile dev run --rm --volume "${PWD}/artifacts:/workspace/artifacts" test python scripts/model_run.py prepare --split newfield --conditions C4 --list-arm flipped --output-dir /workspace/artifacts/model-eval/newfield-qwen3-1.7b-flip-2026-12-31 --source-revision YOUR_REVISION
 ```
 
+Only the runs the note names may send a flipped set. The call does not check
+that, and the reading takes no other.
+
 The three trainings come first (paid), as under Training, one after another.
-Each writes `lcs-v1-s<seed>/` to the volume:
+One that fails is not run again here (the note, Runs). One that the platform
+stops is: Modal restarts a preempted one by itself, and after a timeout
+`modal volume rm -r dfilterforge-adapters lcs-v1-s<seed>` comes first. Each
+writes `lcs-v1-s<seed>/` to the volume:
 
 ```powershell
 modal run --detach modal/train_sft.py --arm lcs --seed 17
@@ -959,7 +965,9 @@ Exit 1 with `stop_reason` `transient_failure`: wake the server, then the same
 command with `--resume`. Publish and score the runs as under Base model once
 each of the 26 is complete or has its reason in
 `docs/results/list-consistency/not-run.json`: with only some of them scored the
-reading's check exits 2 (`run_not_resolved`). Then snap the new adapters'
+reading's check exits 2 (`run_not_resolved`). That file is
+`{"schema_version": "list-consistency-not-run/1.0", "runs": {"<run id>": "<reason>"}}`,
+with the registered id also where the `-r2` re-run was lost. Then snap the new adapters'
 answers with the third line of this section, and write the reading to
 `docs/results/list-consistency/reading.json`:
 

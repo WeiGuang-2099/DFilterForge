@@ -1055,8 +1055,9 @@ the model to use only the listed ones. `full` is C2 and C4 with every field
 and protocol name the reference answer tests put into the list. It is an
 oracle: its prompts hold names from the reference answers on purpose, the
 one exception to the rule under Conditions that a list is never built from
-evaluator gold, and it is no candidate system. C1 to C4 keep their meaning,
-and no other run may send `open` or `full`.
+evaluator gold (since 2026-12-31 the flipped lists of List consistency are a
+second), and it is no candidate system. C1 to C4 keep their meaning, and no
+other run may send `open` or `full`.
 
 The primary reading is, of the needed field names the ranker's list lacks,
 the share the answers use, `open` minus `closed`, pooled over the models and

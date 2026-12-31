@@ -5,11 +5,12 @@ Last updated: 2026-12-31
 ## Current slice
 
 `list-consistent`, on top of `dpo-ladder-results`: does the SFT adapters'
-habit of writing field names from memory come from their training prompts,
-half of whose lists lack a field the answer uses? Registered on 2026-12-31
-([note](decisions/list-consistency.md)), before any run: three adapters
-trained on completed lists, every field-set request asked again with its list
-membership flipped, and a repair that needs no model. The repair is scored
+habit of writing field names from memory come from their training prompts? In
+half of the ready rows the list lacks a field the answer uses. Three post hoc
+parts, registered on 2026-12-31 before any run
+([note](decisions/list-consistency.md)): three adapters trained on completed
+lists, every field-set request asked again with its list membership flipped,
+and a repair that needs no model. The repair is scored
 ([scores](results/list-consistency/name-snap.json)): it changes 426 of the
 three SFT adapters' 768 answers on new fields, makes 76 of them right and turns
 178 into silent errors. Nothing is trained or sent yet.
