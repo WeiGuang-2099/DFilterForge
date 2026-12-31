@@ -602,6 +602,63 @@ def test_prepare_list_arm_changes_the_sentence_or_the_named_entries_alone(
             assert new.retrieved_fields == shown
 
 
+@pytest.mark.parametrize("missed", [False, True])
+def test_a_flipped_prepare_needs_an_entry_for_every_item(
+    catalog: _Catalog,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    missed: bool,
+) -> None:
+    """A field-set list left as the ranker made it must not pass as flipped."""
+    ranked, flipped = (
+        RetrievedFieldV1(
+            rank=1,
+            abbreviation=name,
+            field_type=FieldType.INTEGER,
+            protocol="ip",
+            display_name=name,
+        )
+        for name in ("ip.ttl", "ip.flipped")
+    )
+
+    def _fixed(
+        path: Path, items: Sequence[FieldRetrievalItemV1], *, top_k: int = 16
+    ) -> tuple[FieldRetrievalResultV1, ...]:
+        assert path.is_file() and top_k == 16
+        return tuple(
+            FieldRetrievalResultV1(item_id=item.item_id, fields=(ranked,))
+            for item in items
+        )
+
+    names = [f"mei-{number}" for number in range(2501 + missed, 2757)]
+    path = tmp_path / "flipped.json"
+    path.write_text(
+        canonical_json(
+            FullListsV1(top_k=16, entries={name: (flipped,) for name in names})
+        ),
+        "utf-8",
+    )
+    monkeypatch.setattr(model_run, "retrieve_fields", _fixed)
+    monkeypatch.setattr(model_run, "FLIPPED_LISTS_PATH", str(path))
+    output_dir = tmp_path / "newfield-flip"
+    options = ("--split", "newfield", "--conditions", "C4")
+
+    status = _prepare(
+        catalog.path, output_dir, *options, "--list-arm", "flipped"
+    )
+
+    assert status == (2 if missed else 0)
+    if missed:
+        assert not output_dir.exists()
+        return
+    arm = _manifest(output_dir).list_arm
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert arm is not None
+    assert (arm.name, arm.lists_sha256) == ("flipped", digest)
+    prompts = _batch(output_dir, "C4").prompts
+    assert {prompt.retrieved_fields for prompt in prompts} == {(flipped,)}
+
+
 @pytest.mark.parametrize(
     ("options", "code"),
     [
@@ -611,6 +668,11 @@ def test_prepare_list_arm_changes_the_sentence_or_the_named_entries_alone(
             "list_arm_conditions",
         ),
         ((*_LIST_ARM, "open", "--split", "newfield"), "list_arm_conditions"),
+        ((*_LIST_ARM, "flipped", "--split", "newfield"), "list_arm_conditions"),
+        (
+            ("--conditions", "C4", "--list-arm", "flipped"),
+            "list_arm_conditions",
+        ),
         ((*_LIST_ARM, "full", "--top-k", "8"), "full_lists_depth"),
     ],
 )

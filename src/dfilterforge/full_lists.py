@@ -1,11 +1,12 @@
-"""The entries the full-list arm puts into the ranker's field lists.
+"""The entries two list arms put into the ranker's field lists.
 
-That arm asks what a complete field list is worth
-(``docs/decisions/list-arms.md``), so it is an oracle: its lists hold field
-names from the reference answers on purpose. ``scripts/full_list_data.py``
-reads those answers and writes the entries to one committed file. This
-module reads that file and nothing else, so the prompt side still imports
-no gold.
+The full arm asks what a complete field list is worth
+(``docs/decisions/list-arms.md``), and the flipped arm how far an answer
+follows its list (``docs/decisions/list-consistency.md``). Both are
+oracles: their lists are built from the reference answers on purpose.
+``scripts/full_list_data.py`` reads those answers and writes each arm's
+entries to a committed file. This module reads those files and nothing
+else, so the prompt side still imports no gold.
 
 An entry takes the place of the retrieved entry at its own rank: a list
 keeps its length, and every other entry keeps its place. An item the file
@@ -27,6 +28,7 @@ from dfilterforge.generation import RetrievedFieldV1
 from dfilterforge.intent_ir import FrozenModel
 
 FULL_LISTS_PATH = "data/field-lists/full.json"
+FLIPPED_LISTS_PATH = "data/field-lists/flipped.json"
 
 
 class FullListsError(DFilterForgeError):

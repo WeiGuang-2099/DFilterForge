@@ -9,10 +9,10 @@ with no socket, no gold and no catalog. Given a repair plan, it prepares
 one arm of a dev or test pass's repair round instead. That plan is a
 closed ``repair-plan/1.0`` record of the triggered item ids, their base
 outcomes and their cards, which the counterexample leak test confines.
-The full-list arm (``prepare --list-arm full``) reads the list entries
-``scripts/full_list_data.py`` took from the reference answers. These two
-are the only gold-derived inputs any step here reads, both as data, never
-deriving one.
+The full and flipped list arms (``prepare --list-arm``) read the list
+entries ``scripts/full_list_data.py`` made from the reference answers.
+These are the only gold-derived inputs any step here reads, all as data,
+never deriving one.
 
 The call step is the only one that opens a connection. It reads the
 credential from the environment, sends each prepared prompt at most once
@@ -89,6 +89,7 @@ from dfilterforge.field_retrieval import FieldRetrievalResultV1
 from dfilterforge.field_retrieval import RetrievalLimits
 from dfilterforge.field_retrieval import retrieve_fields
 from dfilterforge.full_lists import completed
+from dfilterforge.full_lists import FLIPPED_LISTS_PATH
 from dfilterforge.full_lists import FULL_LISTS_PATH
 from dfilterforge.full_lists import load_full_lists
 from dfilterforge.generation import condition_label
@@ -497,26 +498,38 @@ def _few_shot_inputs(
 
 
 def _arm_lists(
-    name: str, results: Sequence[FieldRetrievalResultV1], top_k: int
+    name: Literal["open", "full", "flipped"],
+    results: Sequence[FieldRetrievalResultV1],
+    top_k: int,
 ) -> tuple[Sequence[FieldRetrievalResultV1], ListArmV1]:
     """Gives one registered list arm its field lists.
 
     The open arm changes only the sentence about the list, so it shows the
-    retrieved lists as they are.
+    retrieved lists as they are. The full arm's file names the items whose
+    list was incomplete; the flipped arm changes every list, so its file
+    must name every item.
 
     Returns:
         One result per item, in the same order, and the arm's record.
 
     Raises:
-        RunError: If the full lists were made for another retrieval depth.
+        RunError: If the arm's lists were made for another retrieval depth,
+            or a flipped list is missing.
         FullListsError: If their file is unusable, or does not fit a list.
     """
     if name == "open":
         return results, ListArmV1(name="open")
-    lists, digest = load_full_lists(_PROJECT_ROOT / FULL_LISTS_PATH)
+    path = FULL_LISTS_PATH if name == "full" else FLIPPED_LISTS_PATH
+    lists, digest = load_full_lists(_PROJECT_ROOT / path)
     if lists.top_k != top_k:
         raise RunError(
-            "full_lists_depth", "The full lists were made for another top-k"
+            "full_lists_depth", "The arm's lists were made for another top-k"
+        )
+    if name == "flipped" and any(
+        result.item_id not in lists.entries for result in results
+    ):
+        raise RunError(
+            "flipped_lists_incomplete", "The file flips no list of some item"
         )
     return (
         tuple(
@@ -529,7 +542,7 @@ def _arm_lists(
             )
             for result in results
         ),
-        ListArmV1(name="full", lists_sha256=digest),
+        ListArmV1(name=name, lists_sha256=digest),
     )
 
 
@@ -619,14 +632,20 @@ def _prepare(arguments: argparse.Namespace) -> int:
         raise RunError(
             "few_shot_conditions", "A few-shot prepare holds C4 alone"
         )
+    shows, splits = (
+        ({"C4"}, ("seenfield", "newfield"))
+        if arguments.list_arm == "flipped"
+        else ({"C2", "C4"}, ("dev", "test"))
+    )
     if arguments.list_arm is not None and (
         cast(bool, arguments.few_shot)
-        or not conditions <= {"C2", "C4"}
-        or arguments.split not in ("dev", "test")
+        or not conditions <= shows
+        or arguments.split not in splits
     ):
         raise RunError(
             "list_arm_conditions",
-            "A list-arm prepare holds C2 and C4 alone, on dev or test",
+            "A list-arm prepare holds C2 and C4 alone, on dev or test; the"
+            " flipped arm C4 alone, on a field set",
         )
     if output_dir.exists():
         raise RunError("output_exists", "The prepare directory already exists")
@@ -2404,7 +2423,7 @@ def build_parser() -> argparse.ArgumentParser:
     prepare.add_argument("--few-shot", action="store_true")
     # The list arms (docs/decisions/list-arms.md): C2 and C4 with the open
     # sentence about the list, or with the list completed from gold.
-    prepare.add_argument("--list-arm", choices=("open", "full"))
+    prepare.add_argument("--list-arm", choices=("open", "full", "flipped"))
     prepare.set_defaults(handler=_prepare)
     call = commands.add_parser(
         "call",

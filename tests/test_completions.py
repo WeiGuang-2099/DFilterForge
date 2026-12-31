@@ -238,6 +238,8 @@ def test_a_list_arm_is_recorded_only_on_a_prepare_that_shows_lists() -> None:
     with pytest.raises(ValidationError, match="digests its lists"):
         ListArmV1(name="full")
     with pytest.raises(ValidationError, match="digests its lists"):
+        ListArmV1(name="flipped")
+    with pytest.raises(ValidationError, match="digests its lists"):
         ListArmV1(name="open", lists_sha256="a" * 64)
 
 

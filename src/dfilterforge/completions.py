@@ -381,19 +381,19 @@ class ListArmV1(FrozenModel):
     """Which registered list arm a prepare's C2 and C4 prompts belong to.
 
     The open arm shows the ranker's lists under the open sentence. The full
-    arm keeps the closed sentence and completes the lists from
-    ``data/field-lists/full.json``, whose bytes ``lists_sha256`` digests. A
-    prepare of the prompts C2 and C4 mean records no arm.
+    and flipped arms keep the closed sentence and change the lists by the
+    arm's file in ``data/field-lists``, whose bytes ``lists_sha256``
+    digests. A prepare of the prompts C2 and C4 mean records no arm.
     """
 
-    name: Literal["open", "full"]
+    name: Literal["open", "full", "flipped"]
     lists_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
     @model_validator(mode="after")
     def validate_lists(self) -> "ListArmV1":
-        """Requires the digest on the full arm and on no other."""
-        if (self.name == "full") != (self.lists_sha256 is not None):
-            raise ValueError("the full arm, and only it, digests its lists")
+        """Requires the digest on every arm but the open one."""
+        if (self.name == "open") != (self.lists_sha256 is None):
+            raise ValueError("an arm with its own lists digests its lists")
         return self
 
 

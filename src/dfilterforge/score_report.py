@@ -56,7 +56,8 @@ _COST_NOTE = (
     "Cost USD/item is derived from recorded token counts and the prices in"
     " the run manifest; it is a lower bound where usage was missing."
 )
-# What docs/decisions/list-arms.md says of the two arms' C2 and C4.
+# What docs/decisions/list-arms.md says of the open and full arms' C2 and
+# C4, and docs/decisions/list-consistency.md of the flipped arm's C4.
 _LIST_ARM_NOTES = {
     "open": (
         "List arm: open. C2 and C4 carry the open sentence about the list, not"
@@ -66,6 +67,11 @@ _LIST_ARM_NOTES = {
         "List arm: full, an oracle. The lists of C2 and C4 hold needed names"
         " from the reference answers, so no number here is a candidate"
         " system's."
+    ),
+    "flipped": (
+        "List arm: flipped, an oracle. From each list of C4 the needed names"
+        " it held are taken out and those it lacked are put in, by the"
+        " reference answers, so no number here is a candidate system's."
     ),
 }
 _CONDITIONS_HEADING = "## Conditions"

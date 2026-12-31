@@ -988,11 +988,12 @@ def test_not_expressible_only_gold_names_why_slot_match_is_missing() -> None:
 
 
 def test_a_list_arms_summary_says_what_its_lists_hold() -> None:
-    """The full arm's C2 and C4 must never pass for the frozen ones."""
+    """An oracle arm's numbers must never pass for the frozen ones."""
     summary = _summarize(_paired(2))
 
     plain = render_markdown(summary).splitlines()
     full = render_markdown(summary, "full").splitlines()
+    flipped = render_markdown(summary, "flipped").splitlines()
     opened = render_markdown(summary, "open").splitlines()
 
     assert [line for line in full if line not in plain] == [
@@ -1000,6 +1001,8 @@ def test_a_list_arms_summary_says_what_its_lists_hold() -> None:
         " from the reference answers, so no number here is a candidate"
         " system's."
     ]
+    (note,) = [line for line in flipped if line not in plain]
+    assert note.startswith("List arm: flipped, an oracle.")
     assert len(set(opened) - set(plain)) == 1
     # Above the first table, where a reader meets it before any number.
     assert full.index("## Conditions") == plain.index("## Conditions") + 1
