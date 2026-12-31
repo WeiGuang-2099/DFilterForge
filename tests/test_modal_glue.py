@@ -86,12 +86,13 @@ class _Train(Protocol):
     ADAPTER_VOLUME: str
     CACHE_ROOT: str
     REMOTE_ROOT: str
+    DATA_DIRS: dict[str, str]
     FILES: tuple[str, ...]
 
-    def output_dir(self, seed: int) -> str:
+    def output_dir(self, seed: int, arm: str = "sft") -> str:
         ...
 
-    def train_command(self, seed: int) -> list[str]:
+    def train_command(self, seed: int, arm: str = "sft") -> list[str]:
         ...
 
 
@@ -239,7 +240,10 @@ def test_the_server_serves_the_trained_revision_with_thinking_off(
     last, is on the volume; all of them follow one flag.
     """
     model = ast.literal_eval(_training_value("MODEL"))
-    finished = (("sft", 17), ("sft", 2026), ("dpo", 42), ("ctl", 17))
+    finished = (
+        *(("sft", 17), ("sft", 2026), ("dpo", 42), ("ctl", 17)),
+        ("lcs", 42),
+    )
     for arm in serve.ARMS:
         for seed in serve.SEEDS:
             run = tmp_path / serve.adapter_dir(seed, arm)
@@ -315,10 +319,11 @@ def test_the_server_start_fails_as_soon_as_vllm_exits() -> None:
 
 
 def test_training_writes_where_the_server_reads_on_the_same_gpu() -> None:
-    """One seed's run lands in the directory the server serves it from.
+    """Each arm's run lands in the directory the server serves it from.
 
     The trainer keeps the repository paths of its script and data, since
-    train_sft.py reads the data from its parent's parent.
+    train_sft.py reads the data from its parent's parent. Each arm reads
+    its own training set.
     """
     assert (trainer.GPU, trainer.SEEDS) == (serve.GPU, serve.SEEDS)
     assert (trainer.HF_CACHE_VOLUME, trainer.ADAPTER_VOLUME) == (
@@ -330,16 +335,21 @@ def test_training_writes_where_the_server_reads_on_the_same_gpu() -> None:
         "training/train_sft.py",
         "data/train/v1/sft.jsonl.gz",
         "data/train/v1/sft-manifest.json",
+        "data/train/lcs-v1/sft.jsonl.gz",
+        "data/train/lcs-v1/sft-manifest.json",
     }
     assert all((_ROOT / name).is_file() for name in trainer.FILES)
-    for seed in serve.SEEDS:
-        output = trainer.output_dir(seed)
-        served = serve.ADAPTER_ROOT / serve.adapter_dir(seed)
-        assert PurePosixPath(output) == served
-        assert trainer.train_command(seed)[1:] == [
-            f"{trainer.REMOTE_ROOT}/training/train_sft.py",
-            *("--seed", str(seed), "--output-dir", output),
-        ]
+    assert trainer.DATA_DIRS["sft"] == "data/train/v1"
+    for arm, data in trainer.DATA_DIRS.items():
+        for seed in serve.SEEDS:
+            output = trainer.output_dir(seed, arm)
+            served = serve.ADAPTER_ROOT / serve.adapter_dir(seed, arm)
+            assert PurePosixPath(output) == served
+            assert trainer.train_command(seed, arm)[1:] == [
+                f"{trainer.REMOTE_ROOT}/training/train_sft.py",
+                *("--seed", str(seed), "--data-dir", data),
+                *("--output-dir", output),
+            ]
 
 
 def test_sampling_runs_the_served_stack_on_the_trained_adapters() -> None:

@@ -61,6 +61,7 @@ COPY training/pair_rows.py training/preference_run.py \
 COPY training/tests ./training/tests
 COPY data/train/v1/sft.jsonl.gz data/train/v1/sft-manifest.json \
     ./data/train/v1/
+COPY data/train/lcs-v1 ./data/train/lcs-v1
 # What the preference trainers read: the prompts the sampler answered, each
 # seed's pairs and the published SFT adapters' digests.
 COPY data/train/sampling ./data/train/sampling

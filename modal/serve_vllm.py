@@ -11,8 +11,8 @@ which carries the chat template, at the commit training/train_sft.py
 pins, in bf16, with enable_thinking false as the server's default
 chat-template argument, because the scoring client sends no switch. LoRA
 is on for the base rows too, so base and adapter rows share the flags;
-each trained adapter on the adapters volume, a seed's SFT, DPO or control
-run, is served under its own model name, and the base keeps the hub id.
+each trained adapter on the adapters volume, one per arm and seed, is
+served under its own model name, and the base keeps the hub id.
 
 Modal's proxy checks every request, on every path, for a Proxy Auth
 Token of the owner's workspace, which the client sends unchanged as its
@@ -54,8 +54,8 @@ GPU = "L4"
 SEEDS = (17, 42, 2026)
 LORA_RANK = 16
 # The arms trained per seed: SFT, then from its adapter DPO and the control
-# (modal/train_preference.py).
-ARMS = ("sft", "dpo", "ctl")
+# (modal/train_preference.py), and SFT on consistent lists.
+ARMS = ("sft", "dpo", "ctl", "lcs")
 PORT = 8000
 SCALEDOWN_SECONDS = 5 * 60
 STARTUP_SECONDS = 15 * 60

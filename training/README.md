@@ -21,7 +21,9 @@ out-of-memory rule and the run's record.
   needs_clarification), built by `scripts/sft_dataset.py`. Each prompt is
   the C4 request scoring prepares for that row; each completion is the
   row's target envelope. It refuses the file if its lines do not match the
-  digest in `sft-manifest.json`.
+  digest in `sft-manifest.json`. `--data-dir data/train/lcs-v1` reads the
+  list-consistent set instead: the same rows and answers, with every row's
+  field list completed ([note](../docs/decisions/list-consistency.md)).
 - Renders every prompt with the Qwen3-1.7B chat template and
   `enable_thinking=False`, then appends the completion and `<|im_end|>`.
   Only completion tokens carry labels. Before training it checks that TRL

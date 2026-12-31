@@ -4,9 +4,12 @@ From the repository root, one command per seed (17, 42, 2026):
 
     modal run --detach modal/train_sft.py --seed 17
 
+`--arm lcs` trains the same recipe on the same rows with consistent field
+lists instead (docs/decisions/list-consistency.md).
+
 It runs the pre-registered QLoRA recipe on the GPU type modal/serve_vllm.py
 serves on, in the training lock's cu126 environment, and writes adapter/,
-log.jsonl and run_manifest.json to sft-v1-s<seed>/ on the adapters
+log.jsonl and run_manifest.json to <arm>-v1-s<seed>/ on the adapters
 volume, where the server finds it at its next start. The model weights are
 cached on the volume the server reads them from. Copy a run into the
 ignored artifacts/ tree with the two lines below; `modal volume get` needs
@@ -16,7 +19,7 @@ the local directory to exist, or it writes every file to the same path.
     modal volume get dfilterforge-adapters sft-v1-s17 artifacts/sft
 
 train_sft.py refuses a non-empty output directory, so a seed is trained
-again only after `modal volume rm -r dfilterforge-adapters sft-v1-s<seed>`.
+again only after `modal volume rm -r dfilterforge-adapters <arm>-v1-s<seed>`.
 
 Sources, read 2026-10-07: Image.uv_sync and add_local_file
 (modal.com/docs/reference/modal.Image); `modal volume get`
@@ -44,23 +47,31 @@ TIMEOUT_SECONDS = 3 * 60 * 60
 # train_sft.py reads its data from its parent's parent, so the files keep
 # their repository paths under REMOTE_ROOT.
 REMOTE_ROOT = "/root/dfilterforge"
+# The training set of each arm.
+DATA_DIRS = {"sft": "data/train/v1", "lcs": "data/train/lcs-v1"}
 FILES = (
     "training/train_sft.py",
-    "data/train/v1/sft.jsonl.gz",
-    "data/train/v1/sft-manifest.json",
+    *(
+        f"{folder}/{name}"
+        for folder in DATA_DIRS.values()
+        for name in ("sft.jsonl.gz", "sft-manifest.json")
+    ),
 )
 
 
-def output_dir(seed: int) -> str:
+def output_dir(seed: int, arm: str = "sft") -> str:
     """Where one seed's adapter, log and run manifest are written."""
-    return f"{ADAPTER_ROOT}/sft-v1-s{seed}"
+    return f"{ADAPTER_ROOT}/{arm}-v1-s{seed}"
 
 
-def train_command(seed: int) -> list[str]:
-    """The unchanged training script's argv for one seed."""
-    script = f"{REMOTE_ROOT}/training/train_sft.py"
-    seed_args = ["--seed", str(seed), "--output-dir", output_dir(seed)]
-    return [sys.executable, script, *seed_args]
+def train_command(seed: int, arm: str = "sft") -> list[str]:
+    """The unchanged training script's argv for one arm and seed."""
+    return [
+        sys.executable,
+        f"{REMOTE_ROOT}/training/train_sft.py",
+        *("--seed", str(seed), "--data-dir", DATA_DIRS[arm]),
+        *("--output-dir", output_dir(seed, arm)),
+    ]
 
 
 image = (
@@ -85,13 +96,15 @@ app = modal.App("dfilterforge-sft")
     },
     timeout=TIMEOUT_SECONDS,
 )
-def train(seed: int) -> None:
+def train(seed: int, arm: str) -> None:
     """Trains one seed and commits its output to the adapters volume."""
-    subprocess.run(train_command(seed), check=True)
+    subprocess.run(train_command(seed, arm), check=True)
     adapters.commit()
 
 
 @app.local_entrypoint()
-def main(seed: int) -> None:
+def main(seed: int, arm: str = "sft") -> None:
     """Runs train remotely; train_sft.py refuses a seed it does not list."""
-    train.remote(seed)
+    if arm not in DATA_DIRS:
+        raise SystemExit(f"--arm is one of {', '.join(DATA_DIRS)}")
+    train.remote(seed, arm)

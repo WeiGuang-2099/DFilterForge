@@ -7,8 +7,9 @@ One run per seed on a CUDA host, in the cu126 environment (README.md):
 It writes adapter/ (the LoRA weights after the final epoch, the
 pre-registered checkpoint), log.jsonl and run_manifest.json (dataset
 digest, model and tokenizer revisions, libraries, seed, recipe, steps,
-loss). --cpu-smoke runs the same path on CPU: a tiny random Qwen3, no
-4-bit, a few rows and steps.
+loss). --data-dir names another set built the same way, such as the
+list-consistent one. --cpu-smoke runs the same path on CPU: a tiny random
+Qwen3, no 4-bit, a few rows and steps.
 
 Prompts are the scorer's C4 messages rendered by the Qwen3-1.7B chat
 template with thinking off, as a server renders a scored request; the
@@ -220,9 +221,12 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     output: Path = args.output_dir
     if output.exists() and any(output.iterdir()):
         raise SystemExit(f"{output} is not empty")
+    data = ROOT / args.data_dir / DATA.name
+    # Resolved here, so a path the manifest cannot name fails untrained.
+    source = data.relative_to(ROOT).as_posix()
     set_seed(args.seed)
     tokenizer = load_tokenizer()
-    rows = load_rows()[: recipe["rows"]]
+    rows = load_rows(data, data.with_name(MANIFEST.name))[: recipe["rows"]]
     encoded = [encode(tokenizer, row) for row in rows]
     trainer = SFTTrainer(
         model=load_model(smoke),
@@ -252,9 +256,9 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "model": {"id": model_id[0], "revision": model_id[1]},
         "tokenizer": {"id": MODEL[0], "revision": MODEL[1]},
         "dataset": {
-            "file": DATA.relative_to(ROOT).as_posix(),
+            "file": source,
             "lines_sha256": hashlib.sha256(
-                gzip.decompress(DATA.read_bytes())
+                gzip.decompress(data.read_bytes())
             ).hexdigest(),
             "rows": len(rows),
             "max_tokens": max(len(row["input_ids"]) for row in encoded),
@@ -284,6 +288,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seed", type=int, choices=SEEDS, default=SEEDS[0])
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--data-dir", type=Path, default=DATA.parent)
     parser.add_argument("--cpu-smoke", action="store_true")
     args = parser.parse_args(argv)
     manifest = train(args)

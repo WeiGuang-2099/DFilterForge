@@ -13,6 +13,8 @@ fetches at build time.
 from pathlib import Path
 import sys
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # pylint: disable-next=wrong-import-position
@@ -21,11 +23,15 @@ import train_sft
 _THINKING_OFF = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
 
-def test_training_sequence_is_the_served_prompt_then_answer_and_stop():
+@pytest.mark.parametrize("folder", ["v1", "lcs-v1"])
+def test_training_sequence_is_the_served_prompt_then_answer_and_stop(folder):
     """Every row: render, completion, stop; labels on the completion only."""
     tokenizer = train_sft.load_tokenizer()
     assert tokenizer.eos_token == train_sft.STOP
-    rows = train_sft.load_rows()
+    data = train_sft.ROOT / "data" / "train" / folder
+    rows = train_sft.load_rows(
+        data / train_sft.DATA.name, data / train_sft.MANIFEST.name
+    )
     assert {row["status"] for row in rows} == {"ready", "needs_clarification"}
     for row in rows:
         served = tokenizer.apply_chat_template(
