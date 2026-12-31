@@ -266,23 +266,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Score snapped answers.")
     parser.add_argument("--results", type=Path, default=RESULTS)
     parser.add_argument("--check", action="store_true")
-    args = parser.parse_args(argv)
-    output = args.results / OUTPUT
+    options = parser.parse_args(argv)
     try:
-        document = build(args.results)
+        scores = build(options.results)
     except DFilterForgeError as error:
         print(f"{error.code}: {error}", file=sys.stderr)
         return _FAILURE
+    target = options.results / OUTPUT
     # Bytes, so a Windows checkout writes and compares what CI does.
-    data = (canonical_json(document) + "\n").encode("utf-8")
-    if not args.check:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_bytes(data)
-        return 0
-    if output.is_file() and output.read_bytes() == data:
-        return 0
-    print(f"{output} differs from its rebuild", file=sys.stderr)
-    return _MISMATCH
+    encoded = (canonical_json(scores) + "\n").encode("utf-8")
+    if not options.check:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(encoded)
+    elif not target.is_file() or target.read_bytes() != encoded:
+        print(f"{target} differs from its rebuild", file=sys.stderr)
+        return _MISMATCH
+    return 0
 
 
 if __name__ == "__main__":
