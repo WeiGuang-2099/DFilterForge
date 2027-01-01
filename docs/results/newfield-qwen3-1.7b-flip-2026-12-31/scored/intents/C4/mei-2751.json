@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.analysis.push_bytes_sent","kind":"predicate","operator":"eq","value":1},{"field":"cflow.ipv4_total_length","kind":"predicate","operator":"gt","value":60},{"field":"tcp","kind":"predicate","operator":"eq","value":"tcp"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"dns.question.type","kind":"predicate","operator":"eq","value":28},{"field":"tcp.payload","kind":"predicate","operator":"eq","value":0}],"kind":"any"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

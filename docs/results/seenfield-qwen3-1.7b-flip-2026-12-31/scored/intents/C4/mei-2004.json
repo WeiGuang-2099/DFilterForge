@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"a11.code","kind":"predicate","operator":"eq","value":3},{"field":"tcp.reset_cause","kind":"predicate","operator":"eq","value":1}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

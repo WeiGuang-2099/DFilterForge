@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"ip.ttl","kind":"predicate","operator":"ge","value":64},{"children":[{"field":"tcp.ece","kind":"predicate","operator":"eq","value":true},{"field":"dns.question.type","kind":"predicate","operator":"eq","value":"A"}],"kind":"any"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

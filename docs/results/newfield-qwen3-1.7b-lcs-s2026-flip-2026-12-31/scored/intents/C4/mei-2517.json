@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"udp.len","kind":"predicate","operator":"lt","value":30},{"field":"tcp.analysis.push_bytes_sent","kind":"predicate","operator":"eq","value":1}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

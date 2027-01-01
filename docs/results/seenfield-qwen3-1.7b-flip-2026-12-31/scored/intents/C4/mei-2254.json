@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.srcport","kind":"predicate","operator":"ne","value":53},{"field":"tcp.options.mptcp.nomoresubflows.flag","kind":"predicate","operator":"eq","value":1}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

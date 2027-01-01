@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"ip.len","kind":"predicate","operator":"gt","value":60},{"child":{"field":"udp.len","kind":"predicate","operator":"lt","value":30},"kind":"not"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.analysis.push_bytes_sent","kind":"predicate","operator":"eq","value":1},{"children":[{"field":"udp.length","kind":"predicate","operator":"ge","value":46},{"field":"dns","kind":"predicate","operator":"exists","value":null}],"kind":"all"}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

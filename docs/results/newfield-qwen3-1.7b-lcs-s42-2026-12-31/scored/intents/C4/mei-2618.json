@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"udp.length","kind":"predicate","operator":"ge","value":46},{"child":{"field":"tcp.ps","kind":"predicate","operator":"eq","value":true},"kind":"not"}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

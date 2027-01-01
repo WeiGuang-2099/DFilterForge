@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.dstport","kind":"predicate","operator":"ne","value":53},{"field":"tcp.dstport","kind":"predicate","operator":"ne","value":5353},{"field":"dns.resp.z.do","kind":"predicate","operator":"eq","value":false},{"field":"tcp.srcport","kind":"predicate","operator":"eq","value":443}],"kind":"all"},"ir_schema_version":"1.0","scope":"packet"}

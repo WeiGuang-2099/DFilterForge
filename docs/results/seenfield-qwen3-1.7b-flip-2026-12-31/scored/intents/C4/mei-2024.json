@@ -1,0 +1,1 @@
+{"expression":{"child":{"children":[{"field":"ip.src","kind":"predicate","operator":"ne","value":"192.0.2.0/24"},{"field":"dns.aaaa","kind":"predicate","operator":"ne","value":"0000:0000:0000:0000:0000:0000:0000:0000"},{"field":"tcp.flags.res","kind":"predicate","operator":"ne","value":true}],"kind":"all"},"kind":"not"},"ir_schema_version":"1.0","scope":"packet"}

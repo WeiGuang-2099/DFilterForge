@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"udp.port","kind":"predicate","operator":"eq","value":53},{"children":[{"field":"raw","kind":"predicate","operator":"exists","value":null},{"field":"tcp.flags.ack","kind":"predicate","operator":"eq","value":0}],"kind":"all"}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

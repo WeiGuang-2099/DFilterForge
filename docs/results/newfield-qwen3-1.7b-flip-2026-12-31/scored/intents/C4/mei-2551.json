@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"cflow.ip_total_length","kind":"predicate","operator":"eq","value":40},{"field":"ip.dst","kind":"predicate","operator":"in_subnet","value":"0.0.0.0/0"}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}

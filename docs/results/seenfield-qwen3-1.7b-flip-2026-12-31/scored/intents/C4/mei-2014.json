@@ -1,0 +1,1 @@
+{"expression":{"children":[{"field":"tcp.port","kind":"predicate","operator":"lt","value":5353},{"field":"ip.ttl","kind":"predicate","operator":"ge","value":64},{"field":"tcp","kind":"predicate","operator":"eq","value":"tcp"},{"field":"tcp.dstport","kind":"predicate","operator":"eq","value":"tcp"}],"kind":"any"},"ir_schema_version":"1.0","scope":"packet"}
