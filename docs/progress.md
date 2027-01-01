@@ -3048,8 +3048,9 @@ where an item says it is the maintainer's order.
    the adapters' repair round (PRs #48 to #50) to USD 6.32, and the base
    row's and the seeds' answers to the two field sets (registered in PR
    #53) to USD 8.06, the preference stage's two samplings to USD 9.90,
-   its six training runs with their rehearsal to USD 11.03, and its
-   evaluation session to USD 11.87 ([Measured
+   its six training runs with their rehearsal to USD 11.03, its
+   evaluation session to USD 11.87, and the list-consistency study's three
+   trainings and 26 runs to USD 17.99 ([Measured
    in the self-served note](decisions/self-served-runs.md#measured)).
 4. Done: the training data and QLoRA-SFT, three seeds, and the
    registration of verifier-labelled DPO and a continued-SFT control,
@@ -3095,12 +3096,13 @@ where an item says it is the maintainer's order.
   seed 2026's test rerun. It ran again on 2026-10-28, 2026-10-31 and
   2026-11-05: the baseline rows' passes, before and after their
   correction, and the 1.7B repair round's dev and test arms; and on
-  2026-12-19: the eight field runs, and on 2026-12-27: the preference
-  stage's twelve evaluation runs. The sampler, which needs no server,
-  ran on 2026-12-25 and again on 2026-12-26, each time once per seed,
-  and the preference trainers on 2026-12-27, a rehearsal and six runs.
-  Every bill is in the [self-served
-  note](decisions/self-served-runs.md) (Measured), USD 11.87 in all, an
+  2026-12-19: the eight field runs, on 2026-12-27: the preference
+  stage's twelve evaluation runs, and on 2027-01-01: the three
+  list-consistent trainings and the study's 26 runs. The sampler, which
+  needs no server, ran on 2026-12-25 and again on 2026-12-26, each time
+  once per seed, and the preference trainers on 2026-12-27, a rehearsal
+  and six runs. Every bill is in the [self-served
+  note](decisions/self-served-runs.md) (Measured), USD 17.99 in all, an
   app of 2026-10-29 that sent none of these requests included;
   `docs/usage.md` keeps the estimates. Not observed: a request
   without the token, which should get 401, and scale to zero, since each

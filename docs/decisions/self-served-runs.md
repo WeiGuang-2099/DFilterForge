@@ -671,6 +671,26 @@ and image, and every completed reply must carry `vllm-0.21.0-84f508c7`. For
 these rows that note's six prompt sets replace "Every row answers these two
 prompt sets" (Prompts). They change no committed row.
 
+Sent 2027-01-01. The registration, the scripts and the admissions were public
+first: by the pushing clone's reflog the branch went to GitHub at 07:44:24
+UTC, where a push to it starts no CI. Then the three trainings ran, seeds 17,
+42 and 2026, and none is a failure: each took its 246 steps, and every logged
+loss and gradient norm is finite. One session sent the 26 runs in the
+registered order, the first request at 10:48:56 UTC and the last run ending at
+15:45:46 UTC, each as one invocation at source revision 55fb4f8, and each of
+the 5,576 requests settled on its first attempt. The gate passed for the three
+new adapters: 37, 34 and 37 of their 40 dev answers parse, where the base
+row's 28 is the floor. Three items were lost, all of the base row under the
+flipped lists of `seenfield`: the replies to `mei-2002`, `mei-2055` and
+`mei-2091` were larger than the 64 KiB the client accepts
+(`response_too_large`) and score `provider_failed`. The other 5,573 replies
+carry the fingerprint `vllm-0.21.0-84f508c7`. Two hold a think tag, a closing
+one alone, at the end of the seed 17 list-consistent adapter's answers to
+`mei-2613` under either list. No pass met an outage, none was resumed or sent
+again, and no `docs/results/list-consistency/not-run.json` is written. The
+readings are in the [list-consistency
+note](list-consistency.md#result-2027-01-02).
+
 ## Measured
 
 Each pass and each training run in the first table below ran on
@@ -845,6 +865,26 @@ the server.
 | --- | --- | ---: | ---: |
 | 2026-12-27, `ap-5k7pNbBq91oi4eBPb7YlRT` | The twelve evaluation runs, the DPO and the control adapters of seeds 17, 42 and 2026 on the dev and the test prompts, C4 alone: 912 requests | 0.84 | 0.77 (62 min) |
 
+The list-consistency study's three trainings and its evaluation session ran on
+2027-01-01, one app per training, through `modal/train_sft.py`, and one
+server. Their bill was read the same way on 2027-01-02, with no app running,
+and its rows are in
+[`evidence/self-served/modal-billing-2027-01-01.json`](evidence/self-served/modal-billing-2027-01-01.json);
+the daily report showed nothing else billed from 2026-12-28 on. Modal billed
+USD 6.12 in all, against the registered estimate of about USD 8: USD 2.10 for
+the trainings, where 2.3 was expected, and USD 4.02 for the 5,576 requests,
+USD 0.72 per 1,000 where 1.03 was assumed. The minutes use USD 0.74 an hour,
+as above, and include the start of each container; the seconds are the
+training alone, from the runs' manifests. The apps are matched to the seeds by
+their order.
+
+| Session | Work | Total, USD | L4, USD (about) |
+| --- | --- | ---: | ---: |
+| 2027-01-01, `ap-FuNz1ZYhzlZofpBDOP5hYe` | `lcs-v1-s17`: 246 steps, 3 epochs, 3,084 s of training | 0.71 | 0.64 (52 min) |
+| 2027-01-01, `ap-wtfSlJYhmaPace1oGs0rY0` | `lcs-v1-s42`: 246 steps, 3 epochs, 2,998 s | 0.69 | 0.62 (51 min) |
+| 2027-01-01, `ap-BOe2ct4Tc00Jb0c1fFsDD7` | `lcs-v1-s2026`: 246 steps, 3 epochs, 3,006 s | 0.70 | 0.64 (52 min) |
+| 2027-01-01, `ap-RjuymebKETw80CmtjPP2qA` | The 26 list-consistency runs: the new adapters on dev, test and both field sets, and the base model, the SFT and the new adapters on both field sets under flipped lists, C4 alone: 5,576 requests | 4.02 | 3.70 (300 min) |
+
 ## Limits
 
 - Only `vllm` is pinned in the server image; its other packages resolve when
@@ -855,7 +895,11 @@ the server.
   608 dev and test prompts with the pinned template, thinking off, and got
   the same token ids under transformers 5.18 (training), 5.19 and 4.57;
   vLLM renders adapter requests with the base model's tokenizer and
-  template, not the copies in each adapter directory.
+  template, not the copies in each adapter directory. That check came before
+  the list-consistent training set and the field sets' prompts, flipped or
+  not. The training image's own test renders every row of both training sets;
+  it was run before the trainings of 2027-01-01 and is no step of the hosted
+  CI. Nobody has rendered the field sets' prompts.
 - Each run manifest records the endpoint host, which names the owner's
   Modal workspace. The host is public; by Modal's documentation a request
   to it without the token starts no container.
