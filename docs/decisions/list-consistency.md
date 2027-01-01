@@ -27,6 +27,7 @@ Three parts ask it:
 This note is part of the protocol (List consistency). It was written on
 2026-12-31, before any training run or request it governs and before any
 snapped answer was scored.
+(Run on 2027-01-01; what came out is under [Result](#result-2027-01-02).)
 
 ## What was known
 
@@ -423,5 +424,184 @@ the same protocol first. "Right" is strong exact, over a set's ready requests.
   the wrong packets.
 - By edit distance alone 47 of the 426 become right.
 
-None of this is a reading. The two that use the snap wait for the new
-adapters.
+None of this is a reading. The two that use the snap are under
+[Result](#result-2027-01-02).
+
+## Result, 2027-01-02
+
+The three trainings and the 26 runs of 2027-01-01 are complete, so all nine
+readings are taken ([session](self-served-runs.md#list-consistency-rows)). As
+a design the study is post hoc (What was known); its readings were fixed before
+the new answers existed. The tables quote
+[`reading.json`](../results/list-consistency/reading.json), written by
+`scripts/list_consistency.py`, which was committed before the first training
+run and has not changed since. Three numbers in a cell are seeds 17, 42 and
+2026.
+
+**Both primary readings are above 0.** In the words registered for that
+outcome: trained on completed lists, the adapters follow the list more and
+answer more of these requests right. That is evidence that the incomplete lists
+are part of the cause, by the contradiction, by the names they left out or by
+another way the two sets differ.
+
+**The same training costs right answers elsewhere.** Reading 6 is below 0: the
+completed lists cost some on the frozen test. Described below, the loss lies
+where the list lacks a needed field that training had taught, and `seenfield`
+shows it too. It is a trade. No registered row changes, and the SFT rows stay
+the headline.
+
+| | Reads | Difference [95% case bootstrap] | Cases up / down | Rows, seeds 17, 42 and 2026 | Against |
+| --- | --- | --- | ---: | --- | --- |
+| **1** | **above 0** | +0.211 [0.142, 0.280] | 39 / 1 | LCS 0.421, 0.372, 0.386 | SFT 0.214, 0.159, 0.172 |
+| **2** | **above 0** | +0.249 [0.202, 0.289] | 98 / 22 | LCS 0.436, 0.480, 0.503 | SFT 0.253, 0.205, 0.214 |
+| 3 | below 0 | -0.497 [-0.571, -0.425] | 0 / 71 | LCS 0.062, 0.055, 0.028 | SFT 0.421, 0.586, 0.628 |
+| 4 | above 0 | +0.080 [0.025, 0.138] | 23 / 10 | LCS 0.421, 0.372, 0.386 | snapped SFT 0.345, 0.283, 0.310 |
+| 5 | above 0 | +0.097 [0.044, 0.152] | 25 / 8 | snapped LCS 0.441, 0.393, 0.393 | snapped SFT 0.345, 0.283, 0.310 |
+| 6 | below 0 | -0.125 [-0.196, -0.054] | 5 / 19 | LCS 0.288, 0.300, 0.225 | SFT 0.338, 0.375, 0.475 |
+| 7 | above 0 | +0.597 [0.556, 0.642] | 126 / 0 | LCS 0.641, 0.572, 0.635 | SFT 0.008, 0.015, 0.035 |
+| 8 | below 0 | -0.400 [-0.444, -0.356] | 6 / 117 | SFT 0.253, 0.205, 0.214 | base 0.624 |
+| 9 | below 0 | -0.680 [-0.720, -0.638] | 0 / 128 | SFT 0.008, 0.015, 0.035 | base 0.699 |
+
+1 and 2 rest on no single field: each stays above 0 with any one field's
+requests left out. The lowest values are +0.137 [0.078, 0.195] for 1, without
+`udp.length`, and +0.171 [0.116, 0.220] for 2, without `ip.len`.
+
+Each seed's own difference:
+
+| | Seed 17 | Seed 42 | Seed 2026 |
+| --- | --- | --- | --- |
+| 1 | +0.207 [0.124, 0.296] | +0.214 [0.130, 0.288] | +0.214 [0.130, 0.295] |
+| 2 | +0.184 [0.119, 0.243] | +0.275 [0.217, 0.323] | +0.288 [0.235, 0.333] |
+| 3 | -0.359 [-0.458, -0.270] | -0.531 [-0.614, -0.446] | -0.600 [-0.685, -0.513] |
+| 4 | +0.076 [0.013, 0.147] | +0.090 [0.015, 0.168] | +0.076 [0.000, 0.143] |
+| 5 | +0.097 [0.038, 0.159] | +0.110 [0.038, 0.189] | +0.083 [0.007, 0.154] |
+| 6 | -0.050 [-0.163, 0.050] | -0.075 [-0.163, 0.013] | -0.250 [-0.350, -0.138] |
+| 7 | +0.633 [0.587, 0.679] | +0.557 [0.508, 0.611] | +0.601 [0.557, 0.645] |
+| 8 | -0.371 [-0.421, -0.324] | -0.419 [-0.466, -0.372] | -0.410 [-0.454, -0.364] |
+| 9 | -0.691 [-0.730, -0.647] | -0.684 [-0.727, -0.641] | -0.665 [-0.706, -0.621] |
+
+What moved in the list effects:
+
+| | Use when listed | Cases up / down | Use when not listed | Cases up / down |
+| --- | --- | ---: | --- | ---: |
+| 2 | +0.274 [0.238, 0.309] | 111 / 4 | +0.025 [-0.027, 0.080] | 59 / 59 |
+| 7 | -0.003 [-0.007, 0.001] | 1 / 5 | -0.600 [-0.645, -0.559] | 0 / 126 |
+| 8 | -0.114 [-0.167, -0.064] | 41 / 75 | +0.286 [0.248, 0.321] | 110 / 3 |
+| 9 | +0.257 [0.219, 0.298] | 89 / 0 | +0.937 [0.921, 0.953] | 128 / 0 |
+
+- Reading 2 rises because the new adapters use listed new fields more. Their
+  use of new fields that the list lacks did not move.
+- Reading 7 rises for the other reason. Trained fields were used nearly always
+  when listed and still are. When the list lacks them the new adapters use them
+  much less.
+- Readings 8 and 9 say with the lists changed what the counts under What was
+  known suggest: SFT follows the list less than base does, for new fields and
+  for trained ones. The new adapters stand between the two.
+- Reading 3: on the covered requests the new adapters write a name the catalog
+  lacks in 9, 8 and 4 of 145 answers, where the SFT adapters did in 61, 85 and
+  91.
+- Readings 4 and 5: the new training gives 61, 54 and 56 right answers there
+  and the snap gives the SFT adapters 50, 41 and 45. With the new answers
+  snapped too it is 64, 57 and 57. Both readings are secondary, and they stand
+  less firmly than 1: looked up afterwards, without the requests of `mdns`
+  neither reads above 0, and without those of `udp.port` 4 does not.
+- Reading 6: the seeds lose 0.050, 0.075 and 0.250, and only the last interval
+  excludes 0. Seed 2026 had been the best SFT row on test and is the lowest new
+  one.
+
+### Described, not read
+
+Outcomes of every ready request under the ranker's lists, split by whether the
+list holds every needed field. On dev, 24 ready requests, SFT has 5, 4 and 6
+right and LCS 4, 3 and 5.
+
+| Ready requests | Adapters | Right | Silent error | Unknown name | Invalid otherwise | Malformed | Abstained |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `newfield`, covered, 145 | SFT | 31 / 23 / 25 | 48 / 33 / 25 | 61 / 85 / 91 | 0 / 1 / 3 | 5 / 3 / 1 | 0 / 0 / 0 |
+| `newfield`, covered, 145 | LCS | 61 / 54 / 56 | 66 / 73 / 78 | 9 / 8 / 4 | 0 / 1 / 1 | 9 / 9 / 6 | 0 / 0 / 0 |
+| `newfield`, not covered, 111 | SFT | 11 / 7 / 4 | 25 / 14 / 17 | 55 / 73 / 61 | 0 / 5 / 2 | 4 / 3 / 6 | 16 / 9 / 21 |
+| `newfield`, not covered, 111 | LCS | 12 / 5 / 10 | 21 / 45 / 49 | 43 / 35 / 24 | 5 / 3 / 3 | 4 / 12 / 18 | 26 / 11 / 7 |
+| `seenfield`, covered, 108 | SFT | 105 / 108 / 108 | 3 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `seenfield`, covered, 108 | LCS | 107 / 108 / 107 | 1 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `seenfield`, not covered, 148 | SFT | 147 / 145 / 146 | 1 / 2 / 1 | 0 / 0 / 1 | 0 / 0 / 0 | 0 / 1 / 0 | 0 / 0 / 0 |
+| `seenfield`, not covered, 148 | LCS | 51 / 51 / 48 | 19 / 19 / 28 | 62 / 61 / 46 | 16 / 16 / 25 | 0 / 1 / 1 | 0 / 0 / 0 |
+| test, covered, 28 | SFT | 12 / 11 / 16 | 13 / 9 / 8 | 2 / 4 / 2 | 0 / 0 / 0 | 1 / 4 / 2 | 0 / 0 / 0 |
+| test, covered, 28 | LCS | 14 / 14 / 11 | 10 / 11 / 14 | 1 / 1 / 3 | 3 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 0 |
+| test, not covered, 52 | SFT | 15 / 19 / 22 | 19 / 23 / 17 | 9 / 4 / 6 | 2 / 4 / 3 | 1 / 2 / 1 | 6 / 0 / 3 |
+| test, not covered, 52 | LCS | 9 / 10 / 7 | 16 / 19 / 20 | 18 / 11 / 16 | 4 / 6 / 4 | 2 / 5 / 2 | 3 / 1 / 3 |
+
+The gain sits where the list holds the new fields, the losses where it lacks a
+trained one. On the covered requests of `newfield` more than the right answers
+rises: over the three seeds they go from 79 to 171 and the silent errors from
+106 to 217, so of the answers that run about the same share is right as before,
+0.44 against 0.43.
+
+Needed fields used, by the list that was shown:
+
+| Needed fields used | Base | SFT | LCS |
+| --- | ---: | ---: | ---: |
+| `newfield`, in the ranker's list, of 517 | 327 | 328 / 223 / 211 | 427 / 418 / 431 |
+| `newfield`, in the flipped list, of 123 | 83 | 81 / 85 / 79 | 89 / 91 / 91 |
+| `newfield`, not in the ranker's list, of 123 | 0 | 26 / 26 / 8 | 17 / 12 / 19 |
+| `newfield`, not in the flipped list, of 517 | 12 | 225 / 155 / 150 | 224 / 191 / 184 |
+| `seenfield`, in the ranker's list, of 459 | 332 | 459 / 458 / 459 | 459 / 459 / 457 |
+| `seenfield`, in the flipped list, of 181 | 141 | 181 / 180 / 181 | 179 / 180 / 179 |
+| `seenfield`, not in the ranker's list, of 181 | 1 | 181 / 179 / 180 | 61 / 63 / 62 |
+| `seenfield`, not in the flipped list, of 459 | 28 | 453 / 449 / 439 | 167 / 209 / 165 |
+
+The covered requests of `newfield` by field, a request counted under each of
+its fields (`data` is never listed):
+
+| Field | Covered requests | Right, SFT | Right, LCS | Unknown name, SFT | Unknown name, LCS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `tcp.flags` | 88 | 14 / 8 / 7 | 23 / 21 / 21 | 42 / 57 / 63 | 9 / 7 / 3 |
+| `ip.len` | 56 | 20 / 16 / 18 | 36 / 30 / 31 | 20 / 27 / 29 | 2 / 3 / 1 |
+| `dns.flags` | 46 | 5 / 1 / 2 | 6 / 6 / 6 | 16 / 31 / 37 | 2 / 1 / 0 |
+| `udp.length` | 43 | 1 / 0 / 0 | 19 / 17 / 15 | 37 / 43 / 43 | 2 / 3 / 2 |
+| `udp.port` | 42 | 9 / 4 / 5 | 14 / 14 / 15 | 19 / 25 / 27 | 1 / 1 / 0 |
+| `tcp.flags.push` | 31 | 14 / 10 / 11 | 19 / 18 / 20 | 11 / 15 / 16 | 3 / 2 / 1 |
+| `frame.len` | 25 | 7 / 10 / 8 | 17 / 15 / 14 | 11 / 12 / 9 | 2 / 3 / 1 |
+| `mdns` | 20 | 1 / 2 / 4 | 9 / 7 / 9 | 3 / 6 / 8 | 0 / 0 / 0 |
+
+The snap on the new adapters' answers, by the rule that looks at the same
+protocol first:
+
+| Set and row | Answers changed | Right | Silent error | Invalid still | Right before and after |
+| --- | --- | --- | --- | --- | --- |
+| `newfield`, LCS 17 | 52 | 5 | 32 | 15 | 73 and 78 of 256 |
+| LCS 42 | 43 | 5 | 20 | 18 | 59 and 64 |
+| LCS 2026 | 28 | 3 | 14 | 11 | 66 and 69 |
+| `seenfield`, LCS 17 | 62 | 0 | 26 | 36 | 158 and 158 of 256 |
+| LCS 42 | 61 | 0 | 28 | 33 | 159 and 159 |
+| LCS 2026 | 46 | 1 | 26 | 19 | 155 and 156 |
+| test, LCS 17 | 19 | 0 | 8 | 11 | 23 and 23 of 80 |
+| LCS 42 | 12 | 1 | 3 | 8 | 24 and 25 |
+| LCS 2026 | 19 | 2 | 5 | 12 | 18 and 20 |
+
+### Looked up after the scores were known
+
+Named nowhere before the runs. They decide nothing.
+
+- Over the 592 ready requests of the three sets together, SFT has 321, 313 and
+  321 right answers, the snapped SFT rows 347, 340 and 347, and LCS 254, 242
+  and 239. The sum weighs each set by its size and stands for no real mix of
+  requests. In the same order the silent errors are 109, 81 and 68; 175, 146
+  and 126; and 133, 167 and 189.
+- Of the SFT adapters' 237 answers with an unknown name on the covered requests
+  of `newfield`, the same seed's new adapter answers 74 right and 125 with a
+  silent error; 23 are invalid and 15 malformed.
+- A list entry gives a field's name and type. For `dns.flags` and `tcp.flags`,
+  whole flags words, it says no more than "Flags" and "integer", and 156 of the
+  new adapters' 217 silent errors on those requests compare one of the two with
+  0 or 1. So do 47 of the SFT adapters' 106.
+
+### Limits of the result
+
+Those above hold. Two more:
+
+- The base row lost three replies under the flipped lists of `seenfield`, and a
+  lost reply uses no field. Had they been answered, reading 9 could have moved
+  by at most 0.012.
+- The completed lists differ from the first ones in two ways at once: no target
+  breaks the prompt's rule any more, and 842 names were added. Nothing here
+  tells the two apart.
