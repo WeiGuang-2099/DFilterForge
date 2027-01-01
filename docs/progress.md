@@ -1,6 +1,6 @@
 # Implementation Progress
 
-Last updated: 2026-12-31
+Last updated: 2027-01-02
 
 ## Current slice
 
@@ -10,10 +10,20 @@ half of the ready rows the list lacks a field the answer uses. Three post hoc
 parts, registered on 2026-12-31 before any run
 ([note](decisions/list-consistency.md)): three adapters trained on completed
 lists, every field-set request asked again with its list membership flipped,
-and a repair that needs no model. The repair is scored
-([scores](results/list-consistency/name-snap.json)): it changes 426 of the
-three SFT adapters' 768 answers on new fields, makes 76 of them right and turns
-178 into silent errors. Nothing is trained or sent yet.
+and a repair that needs no model. The owner's session of 2027-01-01 trained the
+adapters and sent all 26 runs, USD 6.12.
+
+In part, it seems, and at a cost
+([readings](results/list-consistency/reading.json)). Both primary readings are
+above 0: on the 145 new-field requests whose list holds every needed field the
+new adapters' strong exact is 0.211 [0.142, 0.280] above the SFT adapters', and
+how far a model follows its list rises by 0.249 [0.202, 0.289]. On the frozen
+test strong exact falls by 0.125 [0.054, 0.196]. The branch holds:
+
+- The three training records, the 26 runs and their scores, the snapped copies
+  of the new adapters' answers and the nine readings, which CI rebuilds.
+- The result in the [note](decisions/list-consistency.md#result-2027-01-02) and
+  the README, and the session's bill.
 
 ## Completed: pilot oracle, up to 2026-09-14
 
