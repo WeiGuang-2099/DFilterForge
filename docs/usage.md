@@ -507,9 +507,11 @@ session ends first, the test arms run in a later session.
 ### Field generalization rows
 
 The note's Field generalization rows register these eight runs, the
-base row and the three SFT adapters on each field set; its Rules hold.
-First, with no key and no GPU, copy each run's prompt set to where the
-call step reads it:
+base row and the three SFT adapters on each field set; its Rules hold. All
+eight ran on 2026-12-19, for USD 1.74
+([bill](decisions/self-served-runs.md#measured)), and none is due; this section
+is the record of how. First, with no key and no GPU, copy each run's prompt set
+to where the call step reads it:
 
 ```powershell
 foreach ($id in (Get-ChildItem docs/results -Directory | Where-Object { $_.Name -match '^(seenfield|newfield)-qwen3-1\.7b(-sft-s[0-9]+)?-2026-12-19$' }).Name) { New-Item -ItemType Directory -Force "artifacts/model-eval/$id" | Out-Null; Copy-Item "docs/results/$id/prepare.json", "docs/results/$id/prepared" "artifacts/model-eval/$id" -Recurse -Force }
@@ -903,9 +905,11 @@ uv run --frozen python scripts/preference_ladder.py --check
 The [list-consistency note](decisions/list-consistency.md) registers these
 runs: three adapters trained on consistent field lists answer the dev, test
 and field-set prompts, and every row answers the field sets under flipped
-lists. What they are made from is written in the test image, with no key: the
-training set, the entries of the flipped lists, and the snapped answers'
-scores.
+lists. The three trainings and all 26 runs ran on 2027-01-01, for USD 6.12
+([bill](decisions/self-served-runs.md#measured)), and none is due; this section
+is the record of how. What they are made from is written in the test image, with
+no key: the training set, the entries of the flipped lists, and the snapped
+answers' scores.
 
 ```powershell
 docker compose --profile dev run --rm --volume "${PWD}/data:/workspace/data" test python scripts/sft_dataset.py --lists consistent
