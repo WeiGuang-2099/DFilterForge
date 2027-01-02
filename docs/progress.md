@@ -18,7 +18,8 @@ In part, it seems, and at a cost
 above 0: on the 145 new-field requests whose list holds every needed field the
 new adapters' strong exact is 0.211 [0.142, 0.280] above the SFT adapters', and
 how far a model follows its list rises by 0.249 [0.202, 0.289]. On the frozen
-test strong exact falls by 0.125 [0.054, 0.196]. The branch holds:
+test strong exact falls by 0.125 [0.054, 0.196], a secondary reading. The branch
+holds:
 
 - The three training records, the 26 runs and their scores, the snapped copies
   of the new adapters' answers and the nine readings, which CI rebuilds.

@@ -424,8 +424,8 @@ the same protocol first. "Right" is strong exact, over a set's ready requests.
   the wrong packets.
 - By edit distance alone 47 of the 426 become right.
 
-None of this is a reading. The two that use the snap are under
-[Result](#result-2027-01-02).
+None of this is a reading. The two that use the snap wait for the new adapters.
+(Read on 2027-01-02; they are under [Result](#result-2027-01-02).)
 
 ## Result, 2027-01-02
 
@@ -433,10 +433,11 @@ The three trainings and the 26 runs of 2027-01-01 are complete, so all nine
 readings are taken ([session](self-served-runs.md#list-consistency-rows)). As
 a design the study is post hoc (What was known); its readings were fixed before
 the new answers existed. The tables quote
-[`reading.json`](../results/list-consistency/reading.json), written by
-`scripts/list_consistency.py`, which was committed before the first training
-run and has not changed since. Three numbers in a cell are seeds 17, 42 and
-2026.
+[`reading.json`](../results/list-consistency/reading.json), and the one on the
+snap [`name-snap.json`](../results/list-consistency/name-snap.json). The first
+is written by `scripts/list_consistency.py`, which was committed before the
+first training run and has not changed since. Three numbers in a cell are seeds
+17, 42 and 2026.
 
 **Both primary readings are above 0.** In the words registered for that
 outcome: trained on completed lists, the adapters follow the list more and
@@ -444,11 +445,11 @@ answer more of these requests right. That is evidence that the incomplete lists
 are part of the cause, by the contradiction, by the names they left out or by
 another way the two sets differ.
 
-**The same training costs right answers elsewhere.** Reading 6 is below 0: the
-completed lists cost some on the frozen test. Described below, the loss lies
-where the list lacks a needed field that training had taught, and `seenfield`
-shows it too. It is a trade. No registered row changes, and the SFT rows stay
-the headline.
+**The same training costs right answers elsewhere.** Reading 6, a secondary one,
+is below 0: the completed lists cost some on the frozen test. Described below,
+the loss lies where the list lacks a needed field that training had taught, and
+`seenfield` shows it too. It is a trade. No registered row changes, and the SFT
+rows stay the headline.
 
 | | Reads | Difference [95% case bootstrap] | Cases up / down | Rows, seeds 17, 42 and 2026 | Against |
 | --- | --- | --- | ---: | --- | --- |
@@ -490,7 +491,10 @@ What moved in the list effects:
 | 9 | +0.257 [0.219, 0.298] | 89 / 0 | +0.937 [0.921, 0.953] | 128 / 0 |
 
 - Reading 2 rises because the new adapters use listed new fields more. Their
-  use of new fields that the list lacks did not move.
+  use of new fields that the list lacks is not shown to have moved on average.
+  By field, looked up afterwards, it fell for some (`ip.len`, from 0.91 to 0.11
+  of the requests that need it) and rose for others (`dns.flags`, from 0.21 to
+  0.87).
 - Reading 7 rises for the other reason. Trained fields were used nearly always
   when listed and still are. When the list lacks them the new adapters use them
   much less.
@@ -531,10 +535,20 @@ right and LCS 4, 3 and 5.
 | test, not covered, 52 | LCS | 9 / 10 / 7 | 16 / 19 / 20 | 18 / 11 / 16 | 4 / 6 / 4 | 2 / 5 / 2 | 3 / 1 / 3 |
 
 The gain sits where the list holds the new fields, the losses where it lacks a
-trained one. On the covered requests of `newfield` more than the right answers
-rises: over the three seeds they go from 79 to 171 and the silent errors from
-106 to 217, so of the answers that run about the same share is right as before,
-0.44 against 0.43.
+trained one. Over a whole set, unknown names fall on `newfield` alone: on
+`seenfield` they go from 0, 0 and 1 of 256 answers to 62, 61 and 46, all where
+the list lacks a needed field, and on test from 11, 8 and 8 of 80 to 19, 12 and
+19. On the covered requests of `newfield` more than the right answers rises:
+over the three seeds they go from 79 to 171 and the silent errors from 106 to
+217, so of the answers that run about the same share is right as before, 0.44
+against 0.43.
+
+Under the flipped lists, an oracle and no candidate system's score, `newfield`
+has 38, 23 and 30 of 256 right for SFT and 20, 17 and 17 for LCS (base 2), and
+`seenfield` 247, 244 and 234 for SFT and 72, 90 and 65 for LCS (base 1).
+Abstentions do not carry the list effects: on `newfield` SFT only asks in 17, 11
+and 25 answers to the flipped lists and LCS in 25, 16 and 11, near their counts
+above; base never does, and on `seenfield` no row does.
 
 Needed fields used, by the list that was shown:
 
@@ -578,6 +592,9 @@ protocol first:
 | LCS 42 | 12 | 1 | 3 | 8 | 24 and 25 |
 | LCS 2026 | 19 | 2 | 5 | 12 | 18 and 20 |
 
+By edit distance alone the snap makes as many of these answers right, row by
+row.
+
 ### Looked up after the scores were known
 
 Named nowhere before the runs. They decide nothing.
@@ -590,18 +607,36 @@ Named nowhere before the runs. They decide nothing.
 - Of the SFT adapters' 237 answers with an unknown name on the covered requests
   of `newfield`, the same seed's new adapter answers 74 right and 125 with a
   silent error; 23 are invalid and 15 malformed.
-- A list entry gives a field's name and type. For `dns.flags` and `tcp.flags`,
-  whole flags words, it says no more than "Flags" and "integer", and 156 of the
-  new adapters' 217 silent errors on those requests compare one of the two with
-  0 or 1. So do 47 of the SFT adapters' 106.
+- 156 of the new adapters' 217 silent errors on the covered requests of
+  `newfield` compare `dns.flags` or `tcp.flags`, whole flags words, with 0 or 1,
+  and so do 47 of the SFT adapters' 106. For all but one of these 203 answers
+  the request gives the word's value in hexadecimal, which no training request
+  does, and the reference filter compares the same word with it: in that
+  comparison the name is right and the value is wrong, and some of these answers
+  err elsewhere too. On the 80 covered requests with a hexadecimal value the
+  silent errors go from 55 to 157 over the three seeds, on the other 65 from 51
+  to 60.
+- The same comparison stands in 46 of the new adapters' 171 right answers on
+  those 145 requests and in 18 of the SFT adapters' 79. No reference filter
+  compares either word with 0 or 1, so these agree with the labels although the
+  value is wrong. Right answers that test the reference filter's own predicates
+  go from 40 to 97 of 435.
 
 ### Limits of the result
 
-Those above hold. Two more:
+Those above hold. Three more:
 
 - The base row lost three replies under the flipped lists of `seenfield`, and a
   lost reply uses no field. Had they been answered, reading 9 could have moved
   by at most 0.012.
-- The completed lists differ from the first ones in two ways at once: no target
-  breaks the prompt's rule any more, and 842 names were added. Nothing here
-  tells the two apart.
+- The completed lists differ from the first ones in more than one way at once:
+  no target breaks the prompt's rule any more, 842 names were added, and as many
+  entries left, the lowest-ranked ones the filter does not test. Nothing here
+  tells these apart.
+- Base's place depends on how an answer without a stored typed IR counts: 366 of
+  its 1,024 answers to the two sets are malformed or lost, and scoring stored
+  none for those. If such an answer counts as using no field, the list effects
+  of base, SFT and LCS are 0.470, 0.220 and 0.454 on `newfield` and 0.383, 0.020
+  and 0.617 on `seenfield`: SFT stays lowest on both, and LCS no longer stands
+  below base on `seenfield`. Over the answers that have one, base stays highest
+  on both.
